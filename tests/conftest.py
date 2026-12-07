@@ -8,12 +8,6 @@ from researchlens.api import create_app
 from researchlens.mining import MiningEngine
 
 
-@pytest.fixture(autouse=True)
-def isolate_optional_services(monkeypatch):
-    """Tests opt into a mocked Solr service explicitly, regardless of shell config."""
-    monkeypatch.delenv("SOLR_URL", raising=False)
-
-
 @pytest.fixture
 def papers():
     rows = [

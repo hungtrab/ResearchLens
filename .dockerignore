@@ -13,3 +13,4 @@ __pycache__
 data/*.db*
 data/conferences/raw
 **/*.sqlite*
+data/conferences/progress.json

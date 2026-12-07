@@ -1,4 +1,4 @@
-"""Offline conference catalog, public-source adapter and explicit import contracts."""
+"""Offline conference catalog, the OpenAlex adapter, catalog import and the crawler parsers."""
 import copy
 import json
 import sqlite3
@@ -202,7 +202,7 @@ def test_openalex_http_errors_are_actionable_source_failures(monkeypatch, status
     assert source.cache == {}
 
 
-def test_openalex_invalid_json_network_and_not_found(monkeypatch):
+def test_openalex_invalid_json_and_network_failures(monkeypatch):
     def invalid(url, **kwargs):
         return httpx.Response(200, text="<html>unavailable</html>", request=httpx.Request("GET", url))
     monkeypatch.setattr("researchlens.sources.httpx.get", invalid)
@@ -213,41 +213,23 @@ def test_openalex_invalid_json_network_and_not_found(monkeypatch):
     monkeypatch.setattr("researchlens.sources.httpx.get", unavailable)
     with pytest.raises(SourceUnavailable):
         OpenAlex().search("graph")
-    respond(monkeypatch, {}, 404)
-    with pytest.raises(KeyError):
-        OpenAlex().paper("W123")
-    with pytest.raises(ValueError):
-        OpenAlex().paper("../../etc/passwd")
 
 
 @pytest.mark.parametrize("payload", [[], {}, {"results": None, "meta": {"count": 1}}, {"results": [None], "meta": {"count": 1}}])
-def test_malformed_online_search_payload_returns_service_error(client, monkeypatch, payload):
+def test_malformed_enrichment_payload_keeps_official_metadata(client, app_config, catalog_rows, monkeypatch, payload):
+    populate_catalog(client, app_config, catalog_rows)
     respond(monkeypatch, payload)
-    response = client.get("/api/online/search", params={"q": "graph"})
-    assert response.status_code == 503
+    response = client.post("/api/discovery/import", json={"id": "C1"})
+    assert response.status_code == 200 and response.json()["id"] == "C1" and response.json()["warning"]
     assert client.get("/api/search?q=graph").status_code == 200
 
 
-@pytest.mark.parametrize("change", [{"authorships": [None]}, {"referenced_works": None}, {"abstract_inverted_index": {"graph": None}}])
-def test_malformed_online_paper_import_does_not_mutate_workspace(client, monkeypatch, work, change):
-    work.update(change)
-    respond(monkeypatch, work)
-    response = client.post("/api/discovery/import", json={"id": "W12345", "source": "openalex"})
-    assert response.status_code == 503
-    assert len(client.app.state.engine.ids) == 6 and client.app.state.store.imported() == []
-
-
-def test_remote_year_type_cannot_poison_workspace_filters_or_statistics(client, monkeypatch, work):
+def test_remote_year_type_cannot_poison_workspace_filters_or_statistics(client, app_config, catalog_rows, monkeypatch, work):
     work["publication_year"] = "2025"
-    respond(monkeypatch, work)
-    response = client.post("/api/discovery/import", json={"id": "W12345", "source": "openalex"})
-    # Either reject malformed metadata at the source boundary or normalize it;
-    # never persist a type that makes otherwise-valid local endpoints fail.
-    assert response.status_code in {200, 503}
-    if response.status_code == 200:
-        assert client.app.state.engine.by_id["W12345"]["year"] == 2025
-    else:
-        assert "W12345" not in client.app.state.engine.pos
+    populate_catalog(client, app_config, [dict(catalog_rows[0], title=work["title"], year=2025)])
+    respond(monkeypatch, {"results": [work], "meta": {"count": 1}})
+    assert client.post("/api/discovery/import", json={"id": "C1"}).status_code == 200
+    assert client.app.state.engine.by_id["W12345"]["year"] == 2025
     assert client.get("/api/stats").status_code == 200
     assert client.get("/api/facets").status_code == 200
     assert client.get("/api/search?year_min=2024").status_code == 200
@@ -279,74 +261,54 @@ def test_catalog_api_status_filters_and_benchmark_separation(client, app_config,
     assert "C1" not in client.app.state.engine.pos
 
 
-@pytest.mark.parametrize("path,params", [
-    ("/api/catalog/search", {"conference": "Unknown"}),
-    ("/api/catalog/search", {"year_min": 2025, "year_max": 2020}),
-    ("/api/catalog/search", {"offset": -1}),
-    ("/api/catalog/search", {"limit": 101}),
-    ("/api/online/search", {"q": " "}),
-    ("/api/online/search", {"q": "x"}),
-    ("/api/online/search", {"q": "graph", "offset": 1}),
-    ("/api/online/search", {"q": "graph", "offset": 10000}),
-    ("/api/online/search", {"q": "graph", "year_min": 2026, "year_max": 2020}),
-])
-def test_discovery_api_validation_without_network(client, path, params):
-    assert client.get(path, params=params).status_code == 422
+@pytest.mark.parametrize("params", [{"conference": "Unknown"}, {"year_min": 2025, "year_max": 2020}, {"offset": -1}, {"limit": 101}])
+def test_catalog_api_validation_without_network(client, params):
+    assert client.get("/api/catalog/search", params=params).status_code == 422
 
 
-def test_online_api_live_result_is_not_imported_and_errors_do_not_break_local_search(client, monkeypatch, work):
-    calls = respond(monkeypatch, {"results": [work], "meta": {"count": 1}})
-    result = client.get("/api/online/search", params={"q": " graph "})
-    assert result.status_code == 200 and result.json()["items"][0]["workspace_id"] is None
-    assert calls[0]["params"]["search"] == "graph"
-    assert "W12345" not in client.app.state.engine.pos
-    respond(monkeypatch, {}, 429)
-    assert client.get("/api/online/search", params={"q": "different"}).status_code == 503
-    assert client.get("/api/search?q=graph").status_code == 200
-
-
-def test_catalog_import_persists_and_can_be_used_in_projects_without_exposing_private_state(client, app_config, catalog_rows):
+def test_catalog_import_persists_and_stays_out_of_other_libraries(client, app_config, catalog_rows):
     populate_catalog(client, app_config, catalog_rows)
-    response = client.post("/api/discovery/import", json={"id": "C1", "source": "catalog", "enrich": False})
+    response = client.post("/api/discovery/import", json={"id": "C1", "enrich": False})
     assert response.status_code == 200 and response.json()["added"] is True
     assert response.json()["workspace_papers"] == 7
     assert client.get("/api/papers/C1").status_code == 200
     assert client.post("/api/library/C1").status_code == 200
-    client.put("/api/papers/C1/reading", json={"notes": "Private imported-paper note"})
-    project = client.post("/api/projects", json={"title": "Discovery project"}).json()
-    assert client.post(f"/api/projects/{project['id']}/papers/C1").status_code == 200
     assert client.get("/api/catalog/papers/C1").json()["workspace_id"] == "C1"
-    assert not client.post("/api/discovery/import", json={"id": "C1", "source": "catalog", "enrich": False}).json()["added"]
+    assert not client.post("/api/discovery/import", json={"id": "C1", "enrich": False}).json()["added"]
     profile = client.cookies["rl_profile"]
     with TestClient(create_app(**app_config)) as other:
         assert other.get("/api/papers/C1").status_code == 200
         assert other.get("/api/library").json()["ids"] == []
-        assert other.get("/api/projects").json()["items"] == []
-        assert other.get("/api/papers/C1/reading").json()["notes"] == ""
         status = other.get("/api/discovery/status").json()
         assert status["benchmark_papers"] == 6 and status["workspace_papers"] == 7
         other.cookies.clear()
         other.cookies.set("rl_profile", profile)
         assert other.get("/api/library").json()["ids"] == ["C1"]
-        assert other.get("/api/papers/C1/reading").json()["notes"] == "Private imported-paper note"
 
 
 def test_import_deduplicates_existing_doi_and_remembers_external_alias(client, app_config, catalog_rows):
     row = dict(catalog_rows[0], doi="https://doi.org/10.1234/P1")
     populate_catalog(client, app_config, [row])
-    response = client.post("/api/discovery/import", json={"id": "C1", "source": "catalog", "enrich": False})
+    response = client.post("/api/discovery/import", json={"id": "C1", "enrich": False})
     assert response.json()["id"] == "P1" and response.json()["added"] is False
     assert len(client.app.state.engine.ids) == 6
     assert client.app.state.store.imported_alias("C1") == "P1"
     assert client.get("/api/catalog/papers/C1").json()["workspace_id"] == "P1"
 
 
-def test_online_import_normalized_metadata_and_reference_edges(client, monkeypatch, work):
-    # The imported reference resolves once the target exists in the workspace.
+def by_title(*works):
+    """A stand-in for OpenAlex title search that returns the normalized work with that title."""
+    records = {w["title"]: normalize_work(w) for w in works}
+    return lambda q, *args, **kwargs: {"items": [records[q]] if q in records else []}
+
+
+def test_enriched_import_adds_reference_edges(client, app_config, catalog_rows, monkeypatch, work):
     target = dict(work, id="https://openalex.org/W999", title="Earlier graph mining foundations", doi="https://doi.org/10.1234/earlier", referenced_works=[])
-    monkeypatch.setattr(client.app.state.online, "paper", lambda pid: normalize_work(target if pid == "W999" else work))
-    assert client.post("/api/discovery/import", json={"id": "W999", "source": "openalex"}).json()["added"]
-    assert client.post("/api/discovery/import", json={"id": "W12345", "source": "openalex"}).json()["added"]
+    rows = [dict(catalog_rows[0], id="C1", title=target["title"], year=2024), dict(catalog_rows[1], id="C2", title=work["title"], year=2024)]
+    populate_catalog(client, app_config, rows)
+    monkeypatch.setattr(client.app.state.online, "search", by_title(target, work))
+    assert client.post("/api/discovery/import", json={"id": "C1"}).json()["id"] == "W999"
+    assert client.post("/api/discovery/import", json={"id": "C2"}).json()["id"] == "W12345"
     assert client.app.state.engine.graph.has_edge("W12345", "W999")
     assert client.get("/api/papers/W12345").json()["abstract"] == "Graph discovery methods"
 
@@ -355,7 +317,7 @@ def test_catalog_enrichment_preserves_official_fields_and_tracks_both_aliases(cl
     official = dict(catalog_rows[0], title=work["title"], year=2024, url="https://proceedings.mlr.press/official.html", pdf_url="https://proceedings.mlr.press/official.pdf")
     populate_catalog(client, app_config, [official])
     monkeypatch.setattr(client.app.state.online, "search", lambda *args: {"items": [normalize_work(work)]})
-    response = client.post("/api/discovery/import", json={"id": "C1", "source": "catalog"})
+    response = client.post("/api/discovery/import", json={"id": "C1"})
     assert response.json()["id"] == "W12345" and response.json()["warning"] is None
     imported = client.app.state.engine.by_id["W12345"]
     assert imported["official_url"] == official["url"] and imported["pdf_url"] == official["pdf_url"]
@@ -372,27 +334,18 @@ def test_enrichment_failure_keeps_official_metadata_with_warning(client, app_con
             raise SourceUnavailable("offline")
         return {"items": []}
     monkeypatch.setattr(client.app.state.online, "search", search)
-    response = client.post("/api/discovery/import", json={"id": "C1", "source": "catalog"})
+    response = client.post("/api/discovery/import", json={"id": "C1"})
     assert response.status_code == 200 and response.json()["id"] == "C1"
     assert response.json()["added"] and response.json()["warning"]
 
 
-@pytest.mark.parametrize("body,status", [
-    ({"id": "absent", "source": "catalog", "enrich": False}, 404),
-    ({"id": "../escape", "source": "catalog"}, 422),
-    ({"id": "P1", "source": "invalid"}, 422),
-    ({"id": "NOT_OPENALEX", "source": "openalex"}, 422),
-])
+@pytest.mark.parametrize("body,status", [({"id": "absent", "enrich": False}, 404), ({"id": "../escape"}, 422), ({"id": ""}, 422)])
 def test_import_validation(client, body, status):
     assert client.post("/api/discovery/import", json=body).status_code == status
 
 
-def test_online_import_source_failures_and_cross_origin_writes(client, monkeypatch):
-    respond(monkeypatch, {}, 404)
-    assert client.post("/api/discovery/import", json={"id": "W404", "source": "openalex"}).status_code == 404
-    respond(monkeypatch, {}, 503)
-    assert client.post("/api/discovery/import", json={"id": "W503", "source": "openalex"}).status_code == 503
-    response = client.post("/api/discovery/import", json={"id": "W1", "source": "openalex"}, headers={"Origin": "https://attacker.example"})
+def test_cross_origin_import_is_rejected(client):
+    response = client.post("/api/discovery/import", json={"id": "C1"}, headers={"Origin": "https://attacker.example"})
     assert response.status_code == 403
 
 
@@ -403,55 +356,55 @@ def test_failed_import_persistence_keeps_existing_engine(client, app_config, cat
         raise sqlite3.OperationalError("simulated disk failure")
     monkeypatch.setattr(client.app.state.store, "persist_import", failure)
     with pytest.raises(sqlite3.OperationalError):
-        client.post("/api/discovery/import", json={"id": "C1", "source": "catalog", "enrich": False})
+        client.post("/api/discovery/import", json={"id": "C1", "enrich": False})
     assert client.app.state.engine is before
     assert "C1" not in before.pos and client.app.state.store.imported() == []
 
 
-def test_concurrent_import_of_same_paper_commits_once(client, monkeypatch, work):
-    barrier = Barrier(2)
-    def fetch(pid):
+def wait_in_catalog_lookup(client, monkeypatch):
+    """Make two concurrent imports reach the catalog lookup together."""
+    barrier, lookup = Barrier(2), client.app.state.catalog.get
+    def get(pid):
         barrier.wait(timeout=5)
-        return normalize_work(copy.deepcopy(work))
-    monkeypatch.setattr(client.app.state.online, "paper", fetch)
-    def submit():
-        return client.post("/api/discovery/import", json={"id": "W12345", "source": "openalex"})
+        return lookup(pid)
+    monkeypatch.setattr(client.app.state.catalog, "get", get)
+
+
+def test_concurrent_import_of_same_paper_commits_once(client, app_config, catalog_rows, monkeypatch):
+    populate_catalog(client, app_config, catalog_rows)
+    wait_in_catalog_lookup(client, monkeypatch)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        responses = list(pool.map(lambda _: submit(), range(2)))
+        responses = list(pool.map(lambda _: client.post("/api/discovery/import", json={"id": "C1", "enrich": False}), range(2)))
     assert all(r.status_code == 200 for r in responses)
     assert sorted(r.json()["added"] for r in responses) == [False, True]
     assert len(client.app.state.engine.ids) == 7
     assert len(client.app.state.store.imported()) == 1
 
 
-def test_concurrent_distinct_imports_do_not_lose_updates(client, monkeypatch, work):
-    barrier = Barrier(2)
-    def fetch(pid):
-        barrier.wait(timeout=5)
-        metadata = dict(work, id="https://openalex.org/" + pid, title="Research discovery " + pid,
-                        doi="https://doi.org/10.1234/" + pid)
-        return normalize_work(metadata)
-    monkeypatch.setattr(client.app.state.online, "paper", fetch)
-    def submit(pid):
-        return client.post("/api/discovery/import", json={"id": pid, "source": "openalex"})
+def test_concurrent_distinct_imports_do_not_lose_updates(client, app_config, catalog_rows, monkeypatch):
+    populate_catalog(client, app_config, catalog_rows)
+    wait_in_catalog_lookup(client, monkeypatch)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        responses = list(pool.map(submit, ["W101", "W102"]))
+        responses = list(pool.map(lambda pid: client.post("/api/discovery/import", json={"id": pid, "enrich": False}), ["C1", "C3"]))
     assert all(r.status_code == 200 and r.json()["added"] for r in responses)
-    assert {"W101", "W102"}.issubset(client.app.state.engine.pos)
+    assert {"C1", "C3"}.issubset(client.app.state.engine.pos)
     assert len(client.app.state.engine.ids) == 8
-    assert {p["id"] for p in client.app.state.store.imported()} == {"W101", "W102"}
+    assert {p["id"] for p in client.app.state.store.imported()} == {"C1", "C3"}
 
 
-@pytest.mark.parametrize("order", [("W101", "W102"), ("W102", "W101")])
+@pytest.mark.parametrize("order", [("C7", "C4"), ("C4", "C7")])
 def test_import_aliases_resolve_citations_before_and_after_restart(client, app_config, catalog_rows, work, monkeypatch, order):
-    official = dict(catalog_rows[0], title="Graph structure discovery in research papers", doi=None)
-    populate_catalog(client, app_config, [official])
-    assert client.post("/api/discovery/import", json={"id": "C1", "source": "catalog", "enrich": False}).json()["added"]
-    alias = dict(work, id="https://openalex.org/W101", title=official["title"], publication_year=official["year"])
+    title = "Graph structure discovery in research papers"
+    alias = dict(work, id="https://openalex.org/W101", title=title, publication_year=2024, doi=None)
     citing = dict(work, id="https://openalex.org/W102", title="New citation discovery algorithms", doi="https://doi.org/10.1234/new", referenced_works=["https://openalex.org/W101"])
-    monkeypatch.setattr(client.app.state.online, "paper", lambda pid: normalize_work(alias if pid == "W101" else citing))
+    rows = [dict(catalog_rows[0], id="C1", title=title, year=2024, doi=None),
+            dict(catalog_rows[0], id="C7", title=title, year=2024, doi=None),
+            dict(catalog_rows[1], id="C4", title=citing["title"], year=2024, doi=None)]
+    populate_catalog(client, app_config, rows)
+    assert client.post("/api/discovery/import", json={"id": "C1", "enrich": False}).json()["added"]
+    monkeypatch.setattr(client.app.state.online, "search", by_title(alias, citing))
     for pid in order:
-        assert client.post("/api/discovery/import", json={"id": pid, "source": "openalex"}).status_code == 200
+        assert client.post("/api/discovery/import", json={"id": pid}).status_code == 200
     assert client.app.state.store.imported_alias("W101") == "C1"
     assert "W101" not in client.app.state.engine.pos
     assert client.app.state.engine.graph.has_edge("W102", "C1")

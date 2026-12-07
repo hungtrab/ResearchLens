@@ -1,6 +1,7 @@
 {
   "tasks": 120,
   "ndcg_at_10": {
+    "popular": 0.037941687220830585,
     "content": 0.07031909723071225,
     "graph": 0.17439497273737295,
     "cocitation": 0.3051036846430671,
@@ -8,6 +9,10 @@
     "fusion": 0.25932654481934186
   },
   "hits": {
+    "popular": {
+      "hit5": 0.125,
+      "hit10": 0.19166666666666668
+    },
     "content": {
       "hit5": 0.175,
       "hit10": 0.21666666666666667
@@ -48,6 +53,9 @@
   "rows": [
     {
       "paper_id": "W1486317198",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -66,6 +74,9 @@
     },
     {
       "paper_id": "W1914583973",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -84,6 +95,9 @@
     },
     {
       "paper_id": "W192920577",
+      "popular": 0.14126697285982898,
+      "popular_hit5": 0.0,
+      "popular_hit10": 1.0,
       "content": 0.23463936301137822,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -102,6 +116,9 @@
     },
     {
       "paper_id": "W1980283324",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -120,6 +137,9 @@
     },
     {
       "paper_id": "W1989279326",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -138,6 +158,9 @@
     },
     {
       "paper_id": "W1999322447",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -156,6 +179,9 @@
     },
     {
       "paper_id": "W2003303386",
+      "popular": 0.17723928678404774,
+      "popular_hit5": 0.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -174,6 +200,9 @@
     },
     {
       "paper_id": "W2009077327",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -192,6 +221,9 @@
     },
     {
       "paper_id": "W2019759670",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -210,6 +242,9 @@
     },
     {
       "paper_id": "W2031634675",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -228,6 +263,9 @@
     },
     {
       "paper_id": "W206679605",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -246,6 +284,9 @@
     },
     {
       "paper_id": "W2070689335",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -264,6 +305,9 @@
     },
     {
       "paper_id": "W2081030963",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.23463936301137822,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -282,6 +326,9 @@
     },
     {
       "paper_id": "W2103285838",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -300,6 +347,9 @@
     },
     {
       "paper_id": "W2106365165",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -318,6 +368,9 @@
     },
     {
       "paper_id": "W2108646579",
+      "popular": 0.21689524588991285,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.11838279295536291,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -336,6 +389,9 @@
     },
     {
       "paper_id": "W2111275322",
+      "popular": 0.19342640361727081,
+      "popular_hit5": 0.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -354,6 +410,9 @@
     },
     {
       "paper_id": "W2113501460",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -372,6 +431,9 @@
     },
     {
       "paper_id": "W2127412976",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.23463936301137822,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -390,6 +452,9 @@
     },
     {
       "paper_id": "W2144807535",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -408,6 +473,9 @@
     },
     {
       "paper_id": "W2146338426",
+      "popular": 0.18154179253735267,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -426,6 +494,9 @@
     },
     {
       "paper_id": "W2163382007",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -444,6 +515,9 @@
     },
     {
       "paper_id": "W2171960770",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -462,6 +536,9 @@
     },
     {
       "paper_id": "W2227530665",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -480,6 +557,9 @@
     },
     {
       "paper_id": "W2345493290",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -498,6 +578,9 @@
     },
     {
       "paper_id": "W2460574608",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.9197207891481876,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -516,6 +599,9 @@
     },
     {
       "paper_id": "W2471920251",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -534,6 +620,9 @@
     },
     {
       "paper_id": "W2571253853",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.38685280723454163,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -552,6 +641,9 @@
     },
     {
       "paper_id": "W2587438143",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.6131471927654584,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -570,6 +662,9 @@
     },
     {
       "paper_id": "W2743243853",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -588,6 +683,9 @@
     },
     {
       "paper_id": "W2751124354",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -606,6 +704,9 @@
     },
     {
       "paper_id": "W2767547957",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -624,6 +725,9 @@
     },
     {
       "paper_id": "W2776202098",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -642,6 +746,9 @@
     },
     {
       "paper_id": "W2782358642",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -660,6 +767,9 @@
     },
     {
       "paper_id": "W2793690612",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -678,6 +788,9 @@
     },
     {
       "paper_id": "W2804315081",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -696,6 +809,9 @@
     },
     {
       "paper_id": "W2883163376",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.38685280723454163,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -714,6 +830,9 @@
     },
     {
       "paper_id": "W2889234142",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -732,6 +851,9 @@
     },
     {
       "paper_id": "W2901218091",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -750,6 +872,9 @@
     },
     {
       "paper_id": "W2903963001",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.3065735963827292,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -768,6 +893,9 @@
     },
     {
       "paper_id": "W2905810301",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.23719771276929622,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -786,6 +914,9 @@
     },
     {
       "paper_id": "W2912065849",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -804,6 +935,9 @@
     },
     {
       "paper_id": "W2914721378",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -822,6 +956,9 @@
     },
     {
       "paper_id": "W291512641",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -840,6 +977,9 @@
     },
     {
       "paper_id": "W2919912236",
+      "popular": 0.2960819109658652,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -858,6 +998,9 @@
     },
     {
       "paper_id": "W2921819864",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -876,6 +1019,9 @@
     },
     {
       "paper_id": "W2943959761",
+      "popular": 0.18154179253735267,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -894,6 +1040,9 @@
     },
     {
       "paper_id": "W2947411064",
+      "popular": 0.23719771276929622,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.6131471927654584,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -912,6 +1061,9 @@
     },
     {
       "paper_id": "W2955238243",
+      "popular": 0.20438239758848611,
+      "popular_hit5": 0.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -930,6 +1082,9 @@
     },
     {
       "paper_id": "W2962886429",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -948,6 +1103,9 @@
     },
     {
       "paper_id": "W2963503534",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -966,6 +1124,9 @@
     },
     {
       "paper_id": "W2969886764",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -984,6 +1145,9 @@
     },
     {
       "paper_id": "W2970183009",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.2640681225725909,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -1002,6 +1166,9 @@
     },
     {
       "paper_id": "W2972167903",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.24630238874073,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -1020,6 +1187,9 @@
     },
     {
       "paper_id": "W2972535098",
+      "popular": 0.07834851647149513,
+      "popular_hit5": 0.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1038,6 +1208,9 @@
     },
     {
       "paper_id": "W2974182162",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.38685280723454163,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -1056,6 +1229,9 @@
     },
     {
       "paper_id": "W2981038142",
+      "popular": 0.22400556151517556,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.13886244387355456,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -1074,6 +1250,9 @@
     },
     {
       "paper_id": "W3003533476",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1092,6 +1271,9 @@
     },
     {
       "paper_id": "W3010556302",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1110,6 +1292,9 @@
     },
     {
       "paper_id": "W3012000912",
+      "popular": 0.08431423425588572,
+      "popular_hit5": 0.0,
+      "popular_hit10": 1.0,
       "content": 0.28293142797029985,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -1128,6 +1313,9 @@
     },
     {
       "paper_id": "W3012544020",
+      "popular": 0.2960819109658652,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1146,6 +1334,9 @@
     },
     {
       "paper_id": "W3037946710",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1164,6 +1355,9 @@
     },
     {
       "paper_id": "W3067834475",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1182,6 +1376,9 @@
     },
     {
       "paper_id": "W3091129453",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1200,6 +1397,9 @@
     },
     {
       "paper_id": "W3092103025",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1218,6 +1418,9 @@
     },
     {
       "paper_id": "W3096932862",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.4935232796777481,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -1236,6 +1439,9 @@
     },
     {
       "paper_id": "W3097300053",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1254,6 +1460,9 @@
     },
     {
       "paper_id": "W3123909522",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1272,6 +1481,9 @@
     },
     {
       "paper_id": "W3125664696",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1290,6 +1502,9 @@
     },
     {
       "paper_id": "W3150570724",
+      "popular": 0.1100458831490401,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1308,6 +1523,9 @@
     },
     {
       "paper_id": "W3152231500",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1326,6 +1544,9 @@
     },
     {
       "paper_id": "W3154445493",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1344,6 +1565,9 @@
     },
     {
       "paper_id": "W3158520854",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1362,6 +1586,9 @@
     },
     {
       "paper_id": "W3158952485",
+      "popular": 0.2640681225725909,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1380,6 +1607,9 @@
     },
     {
       "paper_id": "W3163841364",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1398,6 +1628,9 @@
     },
     {
       "paper_id": "W3167292670",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1416,6 +1649,9 @@
     },
     {
       "paper_id": "W3174048174",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.6131471927654584,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -1434,6 +1670,9 @@
     },
     {
       "paper_id": "W3175971420",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1452,6 +1691,9 @@
     },
     {
       "paper_id": "W3183845133",
+      "popular": 0.2640681225725909,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1470,6 +1712,9 @@
     },
     {
       "paper_id": "W3192421672",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1488,6 +1733,9 @@
     },
     {
       "paper_id": "W3201713395",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1506,6 +1754,9 @@
     },
     {
       "paper_id": "W3203375555",
+      "popular": 0.2960819109658652,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1524,6 +1775,9 @@
     },
     {
       "paper_id": "W3206450082",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1542,6 +1796,9 @@
     },
     {
       "paper_id": "W3207981989",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1560,6 +1817,9 @@
     },
     {
       "paper_id": "W3209128423",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.20438239758848611,
       "content_hit5": 0.0,
       "content_hit10": 1.0,
@@ -1578,6 +1838,9 @@
     },
     {
       "paper_id": "W3210179814",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1596,6 +1859,9 @@
     },
     {
       "paper_id": "W4206730766",
+      "popular": 0.15101961822780524,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.13905617951077562,
       "content_hit5": 0.0,
       "content_hit10": 1.0,
@@ -1614,6 +1880,9 @@
     },
     {
       "paper_id": "W4211186029",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1632,6 +1901,9 @@
     },
     {
       "paper_id": "W4220758630",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.123151194370365,
       "content_hit5": 0.0,
       "content_hit10": 1.0,
@@ -1650,6 +1922,9 @@
     },
     {
       "paper_id": "W4220868306",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1668,6 +1943,9 @@
     },
     {
       "paper_id": "W4221160815",
+      "popular": 0.20438239758848611,
+      "popular_hit5": 0.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1686,6 +1964,9 @@
     },
     {
       "paper_id": "W4225321042",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1704,6 +1985,9 @@
     },
     {
       "paper_id": "W4226006895",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1722,6 +2006,9 @@
     },
     {
       "paper_id": "W4288062335",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1740,6 +2027,9 @@
     },
     {
       "paper_id": "W4291746941",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1758,6 +2048,9 @@
     },
     {
       "paper_id": "W4292092796",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1776,6 +2069,9 @@
     },
     {
       "paper_id": "W4294023446",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1794,6 +2090,9 @@
     },
     {
       "paper_id": "W4297964528",
+      "popular": 0.34519134224686937,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1812,6 +2111,9 @@
     },
     {
       "paper_id": "W4310273071",
+      "popular": 0.16812753627111746,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1830,6 +2132,9 @@
     },
     {
       "paper_id": "W4315977496",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.38113435412202007,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -1848,6 +2153,9 @@
     },
     {
       "paper_id": "W4318677156",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1866,6 +2174,9 @@
     },
     {
       "paper_id": "W4362579589",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1884,6 +2195,9 @@
     },
     {
       "paper_id": "W4362722548",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1902,6 +2216,9 @@
     },
     {
       "paper_id": "W4366607195",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1920,6 +2237,9 @@
     },
     {
       "paper_id": "W4368755500",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1938,6 +2258,9 @@
     },
     {
       "paper_id": "W4385414156",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1956,6 +2279,9 @@
     },
     {
       "paper_id": "W4385571689",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.38685280723454163,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -1974,6 +2300,9 @@
     },
     {
       "paper_id": "W4386028223",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -1992,6 +2321,9 @@
     },
     {
       "paper_id": "W4388776291",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -2010,6 +2342,9 @@
     },
     {
       "paper_id": "W4388922836",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -2028,6 +2363,9 @@
     },
     {
       "paper_id": "W4391661565",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.2640681225725909,
       "content_hit5": 1.0,
       "content_hit10": 1.0,
@@ -2046,6 +2384,9 @@
     },
     {
       "paper_id": "W4393065402",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -2064,6 +2405,9 @@
     },
     {
       "paper_id": "W4393147025",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -2082,6 +2426,9 @@
     },
     {
       "paper_id": "W4394589830",
+      "popular": 0.09162544430476362,
+      "popular_hit5": 0.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -2100,6 +2447,9 @@
     },
     {
       "paper_id": "W4400261301",
+      "popular": 0.14606834984270645,
+      "popular_hit5": 1.0,
+      "popular_hit10": 1.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -2118,6 +2468,9 @@
     },
     {
       "paper_id": "W4401567681",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.09803928583135704,
       "content_hit5": 0.0,
       "content_hit10": 1.0,
@@ -2136,6 +2489,9 @@
     },
     {
       "paper_id": "W4401834466",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -2154,6 +2510,9 @@
     },
     {
       "paper_id": "W4403731508",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.13012668333070054,
       "content_hit5": 0.0,
       "content_hit10": 1.0,
@@ -2172,6 +2531,9 @@
     },
     {
       "paper_id": "W4406152263",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,
@@ -2190,6 +2552,9 @@
     },
     {
       "paper_id": "W4412492106",
+      "popular": 0.0,
+      "popular_hit5": 0.0,
+      "popular_hit10": 0.0,
       "content": 0.0,
       "content_hit5": 0.0,
       "content_hit10": 0.0,

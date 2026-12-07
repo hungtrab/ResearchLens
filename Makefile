@@ -1,41 +1,63 @@
-.PHONY: install run test collect evaluate figures documents verify solr solr-index docker clean slm
+.PHONY: install run test collect conferences evaluate rankers figures results screenshots documents verify docker package clean
+TORCH = --with sentence-transformers --with torch --index https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match
+
 install:
 	uv sync --frozen --extra dev
 run:
 	uv run uvicorn researchlens.api:app --host 127.0.0.1 --port 8765
 test:
 	uv run pytest -q --cov=researchlens --cov-report=term-missing
+
+# Data collection from the web. Responses are cached, so a second run reads the cache.
 collect:
 	uv run python scripts/collect.py --per-topic 400
 conferences:
 	uv run python scripts/crawl_conferences.py --from-year 2020 --to-year 2026
+
+# Offline evaluation. Every number in the report and slides comes from a file these steps write to artifacts/.
 evaluate:
 	uv run python scripts/evaluate.py --tasks 120
+	uv run python -m scripts.evaluate_holdout_fusion
+	uv run python -m scripts.evaluate_temporal
+	uv run python -m scripts.evaluate_author_next
+	uv run $(TORCH) python scripts/embed_specter.py
+	uv run python -m scripts.decision_model
+	uv run python -m scripts.decision_model --query
+	uv run python -m scripts.evaluate_temporal --cutoff 2021
+	uv run python -m scripts.evaluate_temporal --cutoff 2022
+	uv run --with xgboost-cpu python -m scripts.decision_model --compare-learners
+	uv run python -m scripts.benchmark_recommend
+	uv run python scripts/evaluate_catalog.py
+	uv run python scripts/check_future_witnesses.py
+# Language models as rankers: a local GGUF model for the SLM, and NVIDIA_API_KEY in llm_api/.env for the LLM.
+rankers:
+	uv run --with llama-cpp-python python -m scripts.evaluate_slm_ranker
+	uv run python -m scripts.evaluate_llm_ranker --graph
+
 figures:
-	uv run python scripts/figures.py
-	uv run python scripts/report_figures.py
-	cp artifacts/figures/*_table.tex report/generated/
+	uv run python -m scripts.figures
+results:
+	uv run python -m scripts.results_md
+# Needs the app running on port 8765 (make run) and a Chromium for Playwright.
+screenshots:
+	uv run python -m scripts.screenshots
 documents: figures
 	latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd report/main.tex
-	latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd slides/main.tex
 	latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd report/progress.tex
+	latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd slides/main.tex
 	mkdir -p deliverables
-	cp report/main.pdf deliverables/ResearchLens_Report.pdf
-	cp slides/main.pdf deliverables/ResearchLens_Slides.pdf
+	cp report/main.pdf deliverables/Group05_Finalreport.pdf
 	cp report/progress.pdf deliverables/Group05_ProgressReport.pdf
+	cp slides/main.pdf deliverables/Group05_Slide.pdf
+	test $$(pdfinfo deliverables/Group05_Finalreport.pdf | awk '/^Pages/ {print $$2}') -le 25
+	test $$(pdfinfo deliverables/Group05_Slide.pdf | awk '/^Pages/ {print $$2}') -le 15
 verify:
 	uv run python scripts/verify_artifacts.py
-solr:
-	docker compose --profile solr up -d solr
-solr-index:
-	uv run python scripts/solr_index.py
 docker:
 	docker compose up -d --build app
-# Optional SLM + RAG explanations: llama.cpp and Qwen2.5-0.5B-Instruct (Q4_K_M, about 0.4 GB) in the Hugging Face cache.
-slm:
-	uv sync --extra dev --extra slm
-	uv run --with huggingface_hub python -c "from huggingface_hub import hf_hub_download; print(hf_hub_download('Qwen/Qwen2.5-0.5B-Instruct-GGUF', 'qwen2.5-0.5b-instruct-q4_k_m.gguf'))"
-
+package: documents
+	uv run python scripts/package.py
 clean:
 	latexmk -c -cd report/main.tex
+	latexmk -c -cd report/progress.tex
 	latexmk -c -cd slides/main.tex

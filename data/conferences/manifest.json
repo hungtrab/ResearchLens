@@ -1,0 +1,1213 @@
+{
+  "collected_at": "2026-10-14T11:19:44.875012+00:00",
+  "years": [
+    2020,
+    2026
+  ],
+  "papers": 129596,
+  "sha256": "02bcc466ef86f72cef48f0c95daf7f793671c05de6955d84889f3a2513517a98",
+  "acl_commit": "a75fcdc07381dca29654bb8fc588e7bc1cd34c95",
+  "coverage": [
+    {
+      "conference": "ICML",
+      "year": 2020,
+      "papers": 1144
+    },
+    {
+      "conference": "ICML",
+      "year": 2021,
+      "papers": 1256
+    },
+    {
+      "conference": "ICML",
+      "year": 2022,
+      "papers": 1233
+    },
+    {
+      "conference": "ICML",
+      "year": 2023,
+      "papers": 1828
+    },
+    {
+      "conference": "ICML",
+      "year": 2024,
+      "papers": 2610
+    },
+    {
+      "conference": "ICML",
+      "year": 2025,
+      "papers": 3330
+    },
+    {
+      "conference": "ICML",
+      "year": 2026,
+      "papers": 6552
+    },
+    {
+      "conference": "NeurIPS",
+      "year": 2020,
+      "papers": 1909
+    },
+    {
+      "conference": "NeurIPS",
+      "year": 2021,
+      "papers": 2367
+    },
+    {
+      "conference": "NeurIPS",
+      "year": 2022,
+      "papers": 2928
+    },
+    {
+      "conference": "NeurIPS",
+      "year": 2023,
+      "papers": 3584
+    },
+    {
+      "conference": "NeurIPS",
+      "year": 2024,
+      "papers": 4538
+    },
+    {
+      "conference": "NeurIPS",
+      "year": 2025,
+      "papers": 5907
+    },
+    {
+      "conference": "NeurIPS",
+      "year": 2026,
+      "papers": 6567
+    },
+    {
+      "conference": "ICLR",
+      "year": 2020,
+      "papers": 720
+    },
+    {
+      "conference": "ICLR",
+      "year": 2021,
+      "papers": 918
+    },
+    {
+      "conference": "ICLR",
+      "year": 2022,
+      "papers": 1095
+    },
+    {
+      "conference": "ICLR",
+      "year": 2023,
+      "papers": 1584
+    },
+    {
+      "conference": "ICLR",
+      "year": 2024,
+      "papers": 2296
+    },
+    {
+      "conference": "ICLR",
+      "year": 2025,
+      "papers": 3830
+    },
+    {
+      "conference": "ICLR",
+      "year": 2026,
+      "papers": 5468
+    },
+    {
+      "conference": "AAAI",
+      "year": 2020,
+      "papers": 1864
+    },
+    {
+      "conference": "AAAI",
+      "year": 2021,
+      "papers": 2330
+    },
+    {
+      "conference": "AAAI",
+      "year": 2022,
+      "papers": 1619
+    },
+    {
+      "conference": "AAAI",
+      "year": 2023,
+      "papers": 2021
+    },
+    {
+      "conference": "AAAI",
+      "year": 2024,
+      "papers": 2866
+    },
+    {
+      "conference": "AAAI",
+      "year": 2025,
+      "papers": 3486
+    },
+    {
+      "conference": "AAAI",
+      "year": 2026,
+      "papers": 4913
+    },
+    {
+      "conference": "EMNLP",
+      "year": 2020,
+      "papers": 1256
+    },
+    {
+      "conference": "EMNLP",
+      "year": 2021,
+      "papers": 1322
+    },
+    {
+      "conference": "EMNLP",
+      "year": 2022,
+      "papers": 1491
+    },
+    {
+      "conference": "EMNLP",
+      "year": 2023,
+      "papers": 2249
+    },
+    {
+      "conference": "EMNLP",
+      "year": 2024,
+      "papers": 2453
+    },
+    {
+      "conference": "EMNLP",
+      "year": 2025,
+      "papers": 3498
+    },
+    {
+      "conference": "EMNLP",
+      "year": 2026,
+      "papers": 0
+    },
+    {
+      "conference": "NAACL",
+      "year": 2020,
+      "papers": 0
+    },
+    {
+      "conference": "NAACL",
+      "year": 2021,
+      "papers": 563
+    },
+    {
+      "conference": "NAACL",
+      "year": 2022,
+      "papers": 747
+    },
+    {
+      "conference": "NAACL",
+      "year": 2023,
+      "papers": 0
+    },
+    {
+      "conference": "NAACL",
+      "year": 2024,
+      "papers": 958
+    },
+    {
+      "conference": "NAACL",
+      "year": 2025,
+      "papers": 1378
+    },
+    {
+      "conference": "NAACL",
+      "year": 2026,
+      "papers": 0
+    },
+    {
+      "conference": "ACL",
+      "year": 2020,
+      "papers": 873
+    },
+    {
+      "conference": "ACL",
+      "year": 2021,
+      "papers": 1252
+    },
+    {
+      "conference": "ACL",
+      "year": 2022,
+      "papers": 1110
+    },
+    {
+      "conference": "ACL",
+      "year": 2023,
+      "papers": 2156
+    },
+    {
+      "conference": "ACL",
+      "year": 2024,
+      "papers": 2013
+    },
+    {
+      "conference": "ACL",
+      "year": 2025,
+      "papers": 3364
+    },
+    {
+      "conference": "ACL",
+      "year": 2026,
+      "papers": 4823
+    },
+    {
+      "conference": "CVPR",
+      "year": 2020,
+      "papers": 1475
+    },
+    {
+      "conference": "CVPR",
+      "year": 2021,
+      "papers": 1678
+    },
+    {
+      "conference": "CVPR",
+      "year": 2022,
+      "papers": 2095
+    },
+    {
+      "conference": "CVPR",
+      "year": 2023,
+      "papers": 2381
+    },
+    {
+      "conference": "CVPR",
+      "year": 2024,
+      "papers": 2748
+    },
+    {
+      "conference": "CVPR",
+      "year": 2025,
+      "papers": 2908
+    },
+    {
+      "conference": "CVPR",
+      "year": 2026,
+      "papers": 4042
+    }
+  ],
+  "sources": [
+    {
+      "conference": "ICML",
+      "year": null,
+      "source": "OpenAlex",
+      "status": "fetched",
+      "records": 385,
+      "urls": [
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4306419644%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=%2A",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4306419644%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMwMzQ3OTU1NzAnXSI%3D"
+      ]
+    },
+    {
+      "conference": "ICML",
+      "year": 2020,
+      "source": "Official",
+      "status": "fetched",
+      "records": 1084,
+      "urls": [
+        "https://proceedings.mlr.press/v119/"
+      ]
+    },
+    {
+      "conference": "ICML",
+      "year": 2021,
+      "source": "Official",
+      "status": "fetched",
+      "records": 1183,
+      "urls": [
+        "https://proceedings.mlr.press/v139/"
+      ]
+    },
+    {
+      "conference": "ICML",
+      "year": 2022,
+      "source": "Official",
+      "status": "fetched",
+      "records": 1233,
+      "urls": [
+        "https://proceedings.mlr.press/v162/"
+      ]
+    },
+    {
+      "conference": "ICML",
+      "year": 2023,
+      "source": "Official",
+      "status": "fetched",
+      "records": 1828,
+      "urls": [
+        "https://proceedings.mlr.press/v202/"
+      ]
+    },
+    {
+      "conference": "ICML",
+      "year": 2024,
+      "source": "Official",
+      "status": "fetched",
+      "records": 2610,
+      "urls": [
+        "https://proceedings.mlr.press/v235/"
+      ]
+    },
+    {
+      "conference": "ICML",
+      "year": 2025,
+      "source": "Official",
+      "status": "fetched",
+      "records": 3330,
+      "urls": [
+        "https://proceedings.mlr.press/v267/"
+      ]
+    },
+    {
+      "conference": "ICML",
+      "year": 2026,
+      "source": "Official",
+      "status": "fetched",
+      "records": 6552,
+      "urls": [
+        "https://proceedings.mlr.press/v306/"
+      ]
+    },
+    {
+      "conference": "NeurIPS",
+      "year": null,
+      "source": "OpenAlex",
+      "status": "fetched",
+      "records": 17204,
+      "urls": [
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=%2A",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgOTAsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNzEzMzI0MjI1NSddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNTMsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNzEzMzI2MjcwMSddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMzgsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNzEzMzIwNjgxNyddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMjYsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDQxNTc5OTExMiddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTgsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNzEzMzE4NzcwOCddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTEsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNzE5NjkzMDAzMyddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAyNSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTMzMjIyOTY3J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxOCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMjExNjU4NjA5J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxNSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTMzMjA3NDU4J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxMiwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE1Nzk4NjQxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE1Nzk4MDg1J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA5LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyMzgyNDgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA3LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTQ4NTkxNDMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA2LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTQ3ODg2NzYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA2LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyMzMxMzcnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA1LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyMTMyNDYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyMDI3NDMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAxMSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMjExNzQ0OTI2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCA4LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyMzM4NzInXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCA1LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTU3OTU1MTQnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTU3OTg3OTAnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTU3OTczNDInXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyMDkwMjknXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA4LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMyMTI5MTEwMTMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA2LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyMjAxNTQnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA1LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyNTQ5NTcnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyMjQwMTQnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTU3OTg4MDAnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDczMDk1NjgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTU3OTcyMDAnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTYyNDg1MTYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyMTM2NTUnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxOTY5NzE3NzInXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDM2MjI5MzgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTU3OTgxMzInXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyNDA2NjAnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTU3OTc0MzQnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyMDEwNTYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyNDY2MDEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTQ5ODc1NjEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTU3OTU4MzYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTU3OTczNjAnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTU3OTg4NzgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTYyNDQ4MjgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTczNTMxNzEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyMDM2NDQnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyMjczNTknXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxOTY5Mjc5NzYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxOTY5Njc5NDMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxOTcwNDkyNjQnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMyMTQ1ODczODQnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTUwODk4ODknXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTU3OTkwMTAnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzMyMTY4NDEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5My4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMwOTg0NDg3NDYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMjEyMzQ0NDA1J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDA3MjA4OTc2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE0Njg0NjYxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE0OTgxMDk5J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE1MTg2NDE5J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE1Nzk1Mjc0J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE1Nzk2MzA0J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE1Nzk3MTMxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE1Nzk4MTQ0J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE1Nzk5MDMxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE1OTYwMTkyJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE2MTU5MzUzJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE2NTU2MTI3J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE3MDk3MzIzJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE3MzI0MDk5J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTMzMTg5ODU4J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTMzMjAwNTcxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTMzMjEwNDU2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTMzMjIwODEwJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTMzMjMxODg1J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTMzMjQ0MjUxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTk2OTMwMDY2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTk2OTM4MDE0J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTk2OTQ3MDUzJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTk2OTU1NzgxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTk2OTY1MzEwJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTk2OTc4MjE0J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTk2OTk3NDcyJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTk3MDE1NDM2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTk3MDM1MTMyJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363606243%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTk3MDUyNTI0J10i"
+      ]
+    },
+    {
+      "conference": "NeurIPS",
+      "year": 2020,
+      "source": "Official",
+      "status": "fetched",
+      "records": 2004,
+      "urls": [
+        "https://neurips.cc/static/virtual/data/neurips-2020-orals-posters.json"
+      ]
+    },
+    {
+      "conference": "NeurIPS",
+      "year": 2021,
+      "source": "Official",
+      "status": "fetched",
+      "records": 2649,
+      "urls": [
+        "https://neurips.cc/static/virtual/data/neurips-2021-orals-posters.json"
+      ]
+    },
+    {
+      "conference": "NeurIPS",
+      "year": 2022,
+      "source": "Official",
+      "status": "fetched",
+      "records": 3442,
+      "urls": [
+        "https://neurips.cc/static/virtual/data/neurips-2022-orals-posters.json"
+      ]
+    },
+    {
+      "conference": "NeurIPS",
+      "year": 2023,
+      "source": "Official",
+      "status": "fetched",
+      "records": 3661,
+      "urls": [
+        "https://neurips.cc/static/virtual/data/neurips-2023-orals-posters.json"
+      ]
+    },
+    {
+      "conference": "NeurIPS",
+      "year": 2024,
+      "source": "Official",
+      "status": "fetched",
+      "records": 4610,
+      "urls": [
+        "https://neurips.cc/static/virtual/data/neurips-2024-orals-posters.json"
+      ]
+    },
+    {
+      "conference": "NeurIPS",
+      "year": 2025,
+      "source": "Official",
+      "status": "fetched",
+      "records": 6002,
+      "urls": [
+        "https://neurips.cc/static/virtual/data/neurips-2025-orals-posters.json"
+      ]
+    },
+    {
+      "conference": "NeurIPS",
+      "year": 2026,
+      "source": "Official",
+      "status": "fetched",
+      "records": 9228,
+      "urls": [
+        "https://neurips.cc/static/virtual/data/neurips-2026-orals-posters.json"
+      ]
+    },
+    {
+      "conference": "ICLR",
+      "year": null,
+      "source": "OpenAlex",
+      "status": "fetched",
+      "records": 280,
+      "urls": [
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4306419637%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=%2A",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4306419637%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5My4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzI5OTY1MjIwNDInXSI%3D"
+      ]
+    },
+    {
+      "conference": "ICLR",
+      "year": 2020,
+      "source": "Official",
+      "status": "fetched",
+      "records": 687,
+      "urls": [
+        "https://iclr.cc/static/virtual/data/iclr-2020-orals-posters.json"
+      ]
+    },
+    {
+      "conference": "ICLR",
+      "year": 2021,
+      "source": "Official",
+      "status": "fetched",
+      "records": 913,
+      "urls": [
+        "https://iclr.cc/static/virtual/data/iclr-2021-orals-posters.json"
+      ]
+    },
+    {
+      "conference": "ICLR",
+      "year": 2022,
+      "source": "Official",
+      "status": "fetched",
+      "records": 1150,
+      "urls": [
+        "https://iclr.cc/static/virtual/data/iclr-2022-orals-posters.json"
+      ]
+    },
+    {
+      "conference": "ICLR",
+      "year": 2023,
+      "source": "Official",
+      "status": "fetched",
+      "records": 1832,
+      "urls": [
+        "https://iclr.cc/static/virtual/data/iclr-2023-orals-posters.json"
+      ]
+    },
+    {
+      "conference": "ICLR",
+      "year": 2024,
+      "source": "Official",
+      "status": "fetched",
+      "records": 2382,
+      "urls": [
+        "https://iclr.cc/static/virtual/data/iclr-2024-orals-posters.json"
+      ]
+    },
+    {
+      "conference": "ICLR",
+      "year": 2025,
+      "source": "Official",
+      "status": "fetched",
+      "records": 4040,
+      "urls": [
+        "https://iclr.cc/static/virtual/data/iclr-2025-orals-posters.json"
+      ]
+    },
+    {
+      "conference": "ICLR",
+      "year": 2026,
+      "source": "Official",
+      "status": "fetched",
+      "records": 5691,
+      "urls": [
+        "https://iclr.cc/static/virtual/data/iclr-2026-orals-posters.json"
+      ]
+    },
+    {
+      "conference": "AAAI",
+      "year": null,
+      "source": "OpenAlex",
+      "status": "fetched",
+      "records": 19100,
+      "urls": [
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=%2A",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMjAwLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzI5OTY3NzExMTknXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTM0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzODIzMTg0NjknXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzI5OTc5MDkyOTMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgODEsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDIyMTE2NjY4MSddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNjcsICdodHRwczovL29wZW5hbGV4Lm9yZy9XMjk5NzcwNzQ4MSddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNTYsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDI4MzgxOTE1NCddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNDYsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDM5MzE1NDk4NiddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMzYsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDM5MzE2MDI5NCddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMjYsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDM5MzE0Nzc4MCddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTYsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDQwOTM0NjU0MyddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA1MSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMjEzNjE4MzEwJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAzOSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1cyOTk3MjQ1NDU5J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAzMywgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMTM1NTYyMjc4J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAyOSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1cyOTk4MTg1MjcxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAyNiwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0MzgyMjM5NDE4J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAyMywgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0MjgzODA2OTI1J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAyMSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0MzkzMTU2MzMzJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxOCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0MjgzNzk4MDIzJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxNiwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0MzgyMjM3NTM3J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxNCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0MzgyMjAyNzAyJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxMywgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0MzkzMTU5MjU2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxMSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0MzgyMzE3NzM1J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0MzkzMTYwNDMzJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA4LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDkzNDY3MzcnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA3LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzgxODk5MTUnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA1LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzc5Njc4MDInXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAyNCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1cyOTk4MDcwMjY4J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAxNywgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMTc1MTYxODA3J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAxNCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMjAyMjM5Njk4J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAxMSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1cyOTk3MjE1NDc3J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCA5LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMyMDA3MzEzNDgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCA4LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzOTMxNTg3MDgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCA2LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzOTMxNTQ4NzUnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCA1LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDkzNjgzMDQnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDkzNjM3NjgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAxNiwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1cyOTk3NjE0MDQwJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAxMSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0MzgyMjAyNzMxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA5LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQyODM4MDI2OTEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA3LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMwOTA5MTU4MTgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA2LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMxNDE2MDk0NzgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA2LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzOTMxNjA4NDYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA1LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzOTMxNjAxNDgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzOTMxNjAyNDQnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzOTMxNjE3MzMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDkzNDY0ODcnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzc4MzExNzQnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzgyODE2NzMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCA4LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzI5OTY5NDc1MTknXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCA2LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzg2ODUzNTk4NyddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMwOTQwNDkyMzMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzOTMxNjAzNDYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzOTMxNDc1MjQnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDkzNjM2MTInXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzOTMxNDY2NjEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDkzNjE2MjEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzgyMTcwMDgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDkzNjE4MDgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDkzNjY5MzcnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzc5MzQ0NzcnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzgxMDYyOTUnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzgyOTc4NzgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxMzg2MjQ0OTEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NS4wLCA2LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzI5OTc5ODcxNzEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NS4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMwMzc3MTE5MjUnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMxNzQxODk0NDAnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQyODM4MTY4MjEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzI5OTg0MDAzMDEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzOTMxNDY5ODAnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDkzNDc1MjMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5My4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzI5OTgwNzE5NDYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5My4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMwMzc0NzE3OTknXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5My4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQyODM4MDk4MzAnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMDM3NjM4NzI2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0MzgyMjAyODEyJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0MzkzMTUyMzM0J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDA5MzQ4Mzk1J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDA5MzYyMTAxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDA5MzY0Njk3J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDA5MzgxODE5J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM3ODQ3MDQyJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM3OTA1NDk2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM3OTYzNDYwJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM4MDE2NzQ2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM4MDczMDQ0J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM4MTMzMjA0J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM4MTg5ODkzJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM4MjUwMTI5J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM4MzA2NzU1J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM4MzYzNTU3J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM4NDI3MDk3J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM4NzI0MjM5J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM4ODc3NTU4J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM4OTIzOTAzJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM4OTkzMzYzJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210191458%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTM5MDg5NjAzJ10i"
+      ]
+    },
+    {
+      "conference": "EMNLP",
+      "year": null,
+      "source": "OpenAlex",
+      "status": "fetched",
+      "records": 6575,
+      "urls": [
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=%2A",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTEyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzODk1MTg2ODYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNjQsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDQwNDc4Mjg4MiddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNDAsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDM4NTU3MzIwMCddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA1OCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMTAwNDc1OTg2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAzMywgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0Mzg5NTIwNzAzJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAyNCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0Mzg1NTcyODEyJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxOCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMjA0NjY5OTY4J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxNCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDA0NzgyMTk5J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDA0NzgzMjcyJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA2LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDQ3ODM1MTMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAxNywgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMjEwNzc5NjI4J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAxMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMjE0NzAyOTc2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCA3LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDQ3ODMwMDMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDQ3ODIzNDAnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA5LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMxOTcxMTgzMjInXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA2LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzODU1NzM0OTcnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzODk1MTkxODMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDQ3ODQ0MTEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTYwMzY1MzEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzODU1NzQyMTgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzODU1NzI3MjMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTYwMzU1NjEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTYwMzU0MjUnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTYwMzY0ODEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NS4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMxMDI0MzEyMzcnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzODk1MjAzMDAnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5My4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMwOTE4NDE3NzknXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0Mzg5NTI0MzcxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE2MDM1MTE0J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE2MDM1NjM5J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE2MDM2MzM5J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608991%7CS4306418267%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE2MDM2NzQ3J10i"
+      ]
+    },
+    {
+      "conference": "EMNLP",
+      "year": 2020,
+      "source": "Official",
+      "status": "fetched",
+      "records": 1234,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2020.emnlp.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2020.findings.xml"
+      ]
+    },
+    {
+      "conference": "EMNLP",
+      "year": 2021,
+      "source": "Official",
+      "status": "fetched",
+      "records": 1319,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2021.emnlp.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2021.findings.xml"
+      ]
+    },
+    {
+      "conference": "EMNLP",
+      "year": 2022,
+      "source": "Official",
+      "status": "fetched",
+      "records": 1489,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2022.emnlp.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2022.findings.xml"
+      ]
+    },
+    {
+      "conference": "EMNLP",
+      "year": 2023,
+      "source": "Official",
+      "status": "fetched",
+      "records": 2241,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2023.emnlp.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2023.findings.xml"
+      ]
+    },
+    {
+      "conference": "EMNLP",
+      "year": 2024,
+      "source": "Official",
+      "status": "fetched",
+      "records": 2450,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2024.emnlp.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2024.findings.xml"
+      ]
+    },
+    {
+      "conference": "EMNLP",
+      "year": 2025,
+      "source": "Official",
+      "status": "fetched",
+      "records": 3491,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2025.emnlp.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2025.findings.xml"
+      ]
+    },
+    {
+      "conference": "EMNLP",
+      "year": 2026,
+      "source": "Official",
+      "status": "no_published_records",
+      "records": 0,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2026.findings.xml"
+      ]
+    },
+    {
+      "conference": "NAACL",
+      "year": null,
+      "source": "OpenAlex",
+      "status": "fetched",
+      "records": 1582,
+      "urls": [
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608774%7CS4306420633%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=%2A",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608774%7CS4306420633%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMzksICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDQwMTA0MjY1NSddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608774%7CS4306420633%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAyNSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDAxMDQyNzUxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608774%7CS4306420633%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxMiwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDAxMDQ0MDEwJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608774%7CS4306420633%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCA4LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQyODQ3MDA0MzQnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608774%7CS4306420633%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA1LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQyODA1ODcxOTUnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608774%7CS4306420633%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDEwNDM1NjEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608774%7CS4306420633%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDEwNDI4MDEnXSI%3D"
+      ]
+    },
+    {
+      "conference": "NAACL",
+      "year": 2020,
+      "source": "Official",
+      "status": "no_published_records",
+      "records": 0,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2020.findings.xml"
+      ]
+    },
+    {
+      "conference": "NAACL",
+      "year": 2021,
+      "source": "Official",
+      "status": "fetched",
+      "records": 560,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2021.findings.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2021.naacl.xml"
+      ]
+    },
+    {
+      "conference": "NAACL",
+      "year": 2022,
+      "source": "Official",
+      "status": "fetched",
+      "records": 747,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2022.findings.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2022.naacl.xml"
+      ]
+    },
+    {
+      "conference": "NAACL",
+      "year": 2023,
+      "source": "Official",
+      "status": "no_published_records",
+      "records": 0,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2023.findings.xml"
+      ]
+    },
+    {
+      "conference": "NAACL",
+      "year": 2024,
+      "source": "Official",
+      "status": "fetched",
+      "records": 958,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2024.findings.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2024.naacl.xml"
+      ]
+    },
+    {
+      "conference": "NAACL",
+      "year": 2025,
+      "source": "Official",
+      "status": "fetched",
+      "records": 1378,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2025.findings.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2025.naacl.xml"
+      ]
+    },
+    {
+      "conference": "NAACL",
+      "year": 2026,
+      "source": "Official",
+      "status": "no_published_records",
+      "records": 0,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2026.findings.xml"
+      ]
+    },
+    {
+      "conference": "ACL",
+      "year": null,
+      "source": "OpenAlex",
+      "status": "fetched",
+      "records": 8391,
+      "urls": [
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=%2A",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTI1LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMxOTI0MDU4MjInXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNjgsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDIyMzYyMjU1MCddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNDMsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDIyMTE0ODkzOSddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMjEsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDQwMjY3MTQ5NCddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAzNywgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMDM0Nzc2NDczJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAyNSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0Mzg1NTcxMjkxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxOCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0Mjg1MjM1MTA1J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxNCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDAyNjcxNjEwJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDAyNjcxOTk0J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA3LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTI5NDUyNTAnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAyMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1cyOTg2MDA0NTAwJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAxMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0Mjg1MjI1OTY5J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCA2LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDI2NjcxMjUnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTI5NDQ3ODAnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA3LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMxOTExOTMyNjQnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQyODUxMzEyNDMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTI5NDQ3OTUnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTI5NDU0NzknXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzODU1NzEzODInXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzODU1NzE1NzcnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzODU1NzA4MjcnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTI4ODk3OTgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTI5NDU3MTgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzcxNjY4NjkyODUnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzODU1NjUyNjcnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTI5NDU0OTYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDAyNjcxMjcyJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDEyODg3MDUxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDEyODg5OTAxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDEyOTQ1MzU1J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDE1ODczNDQyJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTY2Nzk3MjEyJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTY2ODA2NjI4J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTY2ODE0ODU1J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTY2ODI1MDU1J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTY2ODMzOTA2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTY2ODQzMzMwJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTY2ODUyNzUxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTY2ODYyOTE5J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTY2ODcyNDg2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4363608652%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c3MTY2ODgyMTcwJ10i"
+      ]
+    },
+    {
+      "conference": "ACL",
+      "year": 2020,
+      "source": "Official",
+      "status": "fetched",
+      "records": 871,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2020.acl.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2020.findings.xml"
+      ]
+    },
+    {
+      "conference": "ACL",
+      "year": 2021,
+      "source": "Official",
+      "status": "fetched",
+      "records": 1252,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2021.acl.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2021.findings.xml"
+      ]
+    },
+    {
+      "conference": "ACL",
+      "year": 2022,
+      "source": "Official",
+      "status": "fetched",
+      "records": 1105,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2022.acl.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2022.findings.xml"
+      ]
+    },
+    {
+      "conference": "ACL",
+      "year": 2023,
+      "source": "Official",
+      "status": "fetched",
+      "records": 2150,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2023.acl.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2023.findings.xml"
+      ]
+    },
+    {
+      "conference": "ACL",
+      "year": 2024,
+      "source": "Official",
+      "status": "fetched",
+      "records": 2005,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2024.acl.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2024.findings.xml"
+      ]
+    },
+    {
+      "conference": "ACL",
+      "year": 2025,
+      "source": "Official",
+      "status": "fetched",
+      "records": 3353,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2025.acl.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2025.findings.xml"
+      ]
+    },
+    {
+      "conference": "ACL",
+      "year": 2026,
+      "source": "Official",
+      "status": "fetched",
+      "records": 4813,
+      "urls": [
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2026.acl.xml",
+        "https://raw.githubusercontent.com/acl-org/acl-anthology/a75fcdc07381dca29654bb8fc588e7bc1cd34c95/data/xml/2026.findings.xml"
+      ]
+    },
+    {
+      "conference": "CVPR",
+      "year": null,
+      "source": "OpenAlex",
+      "status": "fetched",
+      "records": 13191,
+      "urls": [
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=%2A",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNjMzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMwMzQ0NzU3NjEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNDE4LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzI5OTQ3MjUwMzEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMzExLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMwMzQ0Nzk2MjgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMjU2LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzMTI5OTM3NDInXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMjIxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMxODQ3ODQ0MTgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTk0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDI3MTU5MjMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTcyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzMxNTQzNTYyMjQnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTUyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDI3MzM1NzYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTM3LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDI3Nzc2NDEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTI0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzMTIyMzM2NjEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTE0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDI3NTM5NDgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTMxNDU3OTMnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgOTUsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDMxMjQwNzgxMyddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgODgsICdodHRwczovL29wZW5hbGV4Lm9yZy9XMzE3NzE2NTY1NiddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgODIsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDM4NjA2NjQzNCddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNzcsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDQwMjgxNjkzMyddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNzEsICdodHRwczovL29wZW5hbGV4Lm9yZy9XMzIxNTUyMjU2OCddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNjYsICdodHRwczovL29wZW5hbGV4Lm9yZy9XMzAwNzI1NTYxNSddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNjEsICdodHRwczovL29wZW5hbGV4Lm9yZy9XMzAzNTAwMzU2MiddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNTcsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDQwMjcyNjk5MyddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNTIsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDMxMjI5NDY1NiddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNDgsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDIyNjQxOTg3MCddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNDUsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDQwMjc1MzUxOSddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgNDEsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDM4NjA3NjU2NyddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMzcsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDM4NjA3MTYwNSddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMzMsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDM4NjA3NjIyMCddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMjksICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDQwMjcwMjk3NiddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMjUsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDQwMjcyNzgwMSddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMjAsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDQwMjcxNTk0MSddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsxMDAuMCwgMTUsICdodHRwczovL29wZW5hbGV4Lm9yZy9XNDQxMzE0NzgxNCddIg%3D%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA1NSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMDM1Mzk2MjU0J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA0MiwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0MzEyNjE4Njk2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAzNiwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMTc3MzUyMjk4J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAzMiwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0Mzg2MDc2MjgzJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAyOSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0Mzg2MDc2MDMwJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAyNiwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0Mzg2MDcxNjg2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAyMywgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMDM0MzE2NDU4J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAyMSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0Mzg2MDY2MTAwJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxOSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0MzEyMzY3MzY0J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxOCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDAyNzI3NDc4J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxNiwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0Mzg2MDcxNjE3J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxNSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDAyNzUzNjU1J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxMywgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0Mzg2MDc2NDUzJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxMiwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDAyODE2NTU0J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCAxMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDAyNzE2MjQ5J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA5LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTMxNDQ1OTknXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA4LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTMxNDcyNjYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA3LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTMxNTgzNzYnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA1LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTMxNDU2NTcnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OS4wLCA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTMxNTc4MDcnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAxNCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0Mzg2MDc2MDMxJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCAxMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDAyNzE2Mzk2J10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCA3LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDI3MTYwMTInXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCA1LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDI3Mjc2NTInXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5OC4wLCA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTMxNTY5NDcnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAxMSwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1czMDM1MDA1MDczJ10i",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA2LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQzODYwNjU2NDgnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCA0LCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDI3NTQyOTInXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTMxNTU4ODAnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ny4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTMxNTY0NDUnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAzLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDI3MDMwODknXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAyLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTMxNDY3NDInXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5Ni4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MTMxNDY4OTUnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=Ils5NC4wLCAxLCAnaHR0cHM6Ly9vcGVuYWxleC5vcmcvVzQ0MDI3Mjc2NTEnXSI%3D",
+        "https://api.openalex.org/works?filter=primary_location.source.id%3AS4210176548%2Cpublication_year%3A2020-2026&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cbest_oa_location%2Cabstract_inverted_index%2Creferenced_works%2Ccited_by_count%2Ctopics%2Copen_access&per-page=200&cursor=IlsnLUluZmluaXR5JywgMCwgJ2h0dHBzOi8vb3BlbmFsZXgub3JnL1c0NDEzMTQ0ODY5J10i"
+      ]
+    },
+    {
+      "conference": "CVPR",
+      "year": 2020,
+      "source": "Official",
+      "status": "fetched",
+      "records": 1466,
+      "urls": [
+        "https://openaccess.thecvf.com/CVPR2020",
+        "https://openaccess.thecvf.com/CVPR2020.py?day=2020-06-16",
+        "https://openaccess.thecvf.com/CVPR2020.py?day=2020-06-17",
+        "https://openaccess.thecvf.com/CVPR2020.py?day=2020-06-18"
+      ]
+    },
+    {
+      "conference": "CVPR",
+      "year": 2021,
+      "source": "Official",
+      "status": "fetched",
+      "records": 1660,
+      "urls": [
+        "https://openaccess.thecvf.com/CVPR2021?day=all"
+      ]
+    },
+    {
+      "conference": "CVPR",
+      "year": 2022,
+      "source": "Official",
+      "status": "fetched",
+      "records": 2074,
+      "urls": [
+        "https://openaccess.thecvf.com/CVPR2022?day=all"
+      ]
+    },
+    {
+      "conference": "CVPR",
+      "year": 2023,
+      "source": "Official",
+      "status": "fetched",
+      "records": 2353,
+      "urls": [
+        "https://openaccess.thecvf.com/CVPR2023?day=all"
+      ]
+    },
+    {
+      "conference": "CVPR",
+      "year": 2024,
+      "source": "Official",
+      "status": "fetched",
+      "records": 2716,
+      "urls": [
+        "https://openaccess.thecvf.com/CVPR2024?day=all"
+      ]
+    },
+    {
+      "conference": "CVPR",
+      "year": 2025,
+      "source": "Official",
+      "status": "fetched",
+      "records": 2871,
+      "urls": [
+        "https://openaccess.thecvf.com/CVPR2025?day=all"
+      ]
+    },
+    {
+      "conference": "CVPR",
+      "year": 2026,
+      "source": "Official",
+      "status": "fetched",
+      "records": 4042,
+      "urls": [
+        "https://openaccess.thecvf.com/CVPR2026?day=all"
+      ]
+    }
+  ],
+  "scope": "All records returned by completed official bulk indexes and exhausted OpenAlex conference-source cursors in the selected years. Coverage is not a claim that all accepted papers are indexed; missing/unpublished editions and source failures are explicit. No bulk PDF download. Exact normalized title dedup within conference/year; OpenAlex IDs retained when matched."
+}

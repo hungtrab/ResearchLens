@@ -4,13 +4,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from researchlens.api import create_app
+from researchlens.evaluation import METHODS
 
 
 def test_lifespan_health_headers_and_frontend(client):
     response = client.get("/api/health")
     health = response.json()
-    assert isinstance(health.pop("slm"), bool)  # true only where llama.cpp and the model file are installed
-    assert health == {"status": "ok", "papers": 6, "review_model": True, "solr_enabled": False}
+    assert health == {"status": "ok", "papers": 6, "review_model": True, "decision_model": True}
     assert response.headers["Cache-Control"] == "no-store"
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
@@ -181,3 +181,9 @@ def test_replacing_corpus_hides_stale_library_ids_and_exports(app_config, papers
         assert "@article{P1," not in client.get("/api/library/export").text
         response = client.post("/api/recommendations", json={"seeds": library["ids"]})
         assert response.status_code == 200
+
+
+def test_experiments_show_every_method_on_the_three_tests(client):
+    rows = client.get("/api/experiments").json()["tests"]
+    assert [r["method"] for r in rows] == list(METHODS)
+    assert all(len(r["ndcg"]) == len(r["hit"]) == 3 for r in rows)

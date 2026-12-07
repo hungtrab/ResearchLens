@@ -36,7 +36,7 @@ function mountCitationGraph(svg, graph, width, height, interactive=true) {
    const box={x:n.x+(n.x>width*.6?-180:10),y:n.y};const collides=labelBoxes.some(b=>Math.abs(b.y-box.y)<17&&Math.abs(b.x-box.x)<190);const show=active&&(labels||n.id===focus||query||(i<5&&!collides));if(show)labelBoxes.push(box);el.querySelector('text').style.opacity=show?'1':'0';
   });
   lines.forEach((el,i)=>{const e=edges[i],active=focus&&(e.source===focus||e.target===focus);el.classList.toggle('highlight',!!active);el.classList.toggle('dimmed',!!focus&&!active);});
-  if(detail){const n=byId.get(selected);detail.innerHTML=n?`<div><strong>${esc(n.title)}</strong><span>${n.year||'Undated'} · ${adjacency.get(n.id).size-1} neighbors in view${n.member?' · In this project':''}</span></div><button type="button" data-read="${esc(n.id)}">Read paper ↗</button>`:`<span>${nodes.length?`${nodes.length} papers · ${edges.length} observed citations · Select a node to inspect`:'Add papers to build your citation map.'}</span>`;}
+  if(detail){const n=byId.get(selected);detail.innerHTML=n?`<div><strong>${esc(n.title)}</strong><span>${n.year||'Undated'} · ${adjacency.get(n.id).size-1} neighbors in view</span></div><button type="button" data-paper="${esc(n.id)}">Open paper</button>`:`<span>${nodes.length?`${nodes.length} papers · ${edges.length} observed citations · Select a node to inspect`:'No papers in this view.'}</span>`;}
  }
  position();paint();
  if(!interactive)return;

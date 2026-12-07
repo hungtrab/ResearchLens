@@ -1,5 +1,23 @@
 # Nhật ký tiến độ ResearchLens
 
+## 07/12/2026: Final report, slide và đơn giản hóa code
+
+- Nộp theo yêu cầu môn học: `deliverables/Group05_Finalreport.pdf` (20 trang, giới hạn 25) và `deliverables/Group05_Slide.pdf` (15 trang, cho 10 phút), cả hai bằng tiếng Anh. Report có link mã nguồn (https://github.com/hungtrab/ResearchLens) và link kết quả (`RESULTS.md` trên nhánh `main`). Progress report giữ nguyên.
+- Report xoay quanh trọng tâm môn học: thu thập dữ liệu từ web (harvester OpenAlex, crawler 8 hội nghị), link analysis (PageRank, PPR, HITS, Louvain, đồng trích dẫn), recommender và opinion mining trên peer review. Hai RQ giữ như progress report.
+- Đã bỏ: Projects, PDF reader và ghi chú, câu tóm tắt do SLM viết cho từng gợi ý, Solr, OpenAlex live search, các thí nghiệm Reader. Code của app, scripts và tests giảm từ khoảng 11.300 xuống khoảng 5.700 dòng. Trạng thái cũ nằm ở tag `before-simplify`.
+- Thí nghiệm mới: XGBoost thay learner của decision model (validation 0,262 so với 0,258; trên test chỉ hơn ở Test 1, +0,015 [0,002; 0,027]), nên app giữ scikit-learn. Test 1 chạy lại với mốc cắt 2021 và 2022: decision model có topic vẫn hơn fusion ở mọi mốc, khoảng tin cậy trên 0.
+- Sửa một chỗ lệch: `scripts/evaluate.py` tự cài lại cách xếp hạng và phá hòa theo ID, nên text similarity trên Test 3 ra 0,063, còn qua app ra 0,070. Nguyên nhân là nhiều bài có tiêu đề chung chung (68 bài tên "Information Retrieval", 48 bài không có abstract) nên điểm TF-IDF bằng nhau. Giờ script gọi `recommend()` của app. Số MMR đổi nhẹ: nDCG 0,130, độ phủ 9,93%.
+- Trang Evaluation của app hiện bảng 8 phương pháp trên 3 test, đúng như report, đọc từ cùng một hàm `results_table`.
+- `RESULTS.md` sinh tự động bằng `make results`. `tests/test_report_numbers.py` dựng lại từng dòng bảng từ `artifacts/` và so với report, slide. **300 test đạt**, coverage 99%.
+- Snapshot dữ liệu (`data/papers.jsonl`, `data/reviews.jsonl`, `data/provenance.json`, manifest của catalog) đã đưa vào repo để bản clone chạy được ngay. Catalog 250 MB không đưa lên; `make conferences` crawl lại. Dockerfile build được cả khi chưa có catalog.
+- Gói `deliverables/ResearchLens_Source.zip` giờ lấy đúng danh sách file của git, nên trùng với repo. Checksum ở `deliverables/manifest.json`.
+
+### Phần còn mở
+
+- Chưa deploy demo public. App chạy local bằng một lệnh Docker.
+- Chưa có user study hay log người đọc thật; mọi test vẫn dùng trích dẫn làm đại diện cho việc đọc.
+- Report chưa có bảng phân công theo tên, vì vai trò M1 đến M4 trong proposal chưa gắn với thành viên cụ thể.
+
 ## 23/11/2026 (chiều) — Progress report cho người chưa biết project, repo public
 
 - Progress report (`deliverables/Group05_ProgressReport.pdf`, 3 trang) viết lại cho người đọc chưa biết gì về project: bài toán, dữ liệu, cách đo bằng trích dẫn bị ẩn (Test 1, 2, 3 giải thích bằng lời), bốn hướng tiếp cận, kết quả, trạng thái hệ thống, bước tiếp theo (gồm dựng web demo public).

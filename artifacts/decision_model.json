@@ -30,14 +30,7 @@
     "2018": 219
   },
   "validation_cutoff": 2018,
-  "validation_ndcg": {
-    "gbdt_rank": 0.25769611764217476,
-    "gbdt_rank_fusion": 0.26556577142147547,
-    "gbdt_rank_fusion_large": 0.30273500120527286,
-    "gbdt_rank_fusion_fast": 0.2689632432464112
-  },
-  "best_on_validation": "gbdt_rank_fusion_large",
-  "chosen": "gbdt_rank",
+  "validation_ndcg": 0.25769611764217476,
   "test": {
     "E2": {
       "tasks": 219,

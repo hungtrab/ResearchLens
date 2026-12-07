@@ -9,7 +9,7 @@ graphs, so the deltas are paired per task. The decision model is scored twice: o
 third of its top 10 lies outside fusion's 20.
 Pre-registered: the SLM ranker beats the decision model only if its nDCG@10 is higher with a paired 95% CI
 excluding 0 on at least two of the three suites.
-Run: uv run --extra slm python -m scripts.evaluate_slm_ranker [--models 0.5b 1.5b] [--limit N]
+Run: uv run --with llama-cpp-python python -m scripts.evaluate_slm_ranker [--models 0.5b 1.5b] [--limit N]
 --rescore recomputes the baselines and deltas of slm_ranker.json from its stored per-task scores."""
 import argparse
 import glob
@@ -22,7 +22,6 @@ import numpy as np
 
 from researchlens.decision import DecisionModel, citation_links
 from researchlens.evaluation import bootstrap_mean, ranking_metrics
-from researchlens.explain import describe
 from researchlens.mining import MiningEngine
 from scripts.evaluate_author_next import year
 
@@ -31,6 +30,12 @@ POOL, SEEDS_SHOWN, THREADS = 20, 30, 8
 BASELINES = ("decision_pool", "decision", "fusion")  # decision_pool: the decision model on the same 20 candidates
 SYSTEM = "You help a researcher decide which paper to read next."
 RULE = "beats the decision model if nDCG@10 delta CI95 > 0 on at least 2 of 3 suites"
+
+
+def describe(paper, words=45):
+    """Title, year and the first words of the abstract, as the language models see a paper."""
+    abstract = " ".join((paper.get("abstract") or "").split()[:words])
+    return f"{paper['title']} ({paper.get('year') or 'n.d.'}). {abstract}".strip()
 
 
 class Ranker:

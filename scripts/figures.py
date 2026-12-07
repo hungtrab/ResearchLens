@@ -1,79 +1,262 @@
-"""Generate report-ready vector charts exclusively from recorded measurements."""
+"""Report and slide figures, drawn only from saved artifacts.
+
+House style from figures4papers (github.com/ChenLiu-1996/figures4papers): a sans font, no top or right spines,
+frameless legends, blue for the learned models, red for baselines, neutral gray for reference, vector PDF plus a
+300 dpi PNG. Figures carry no titles; the LaTeX captions say what they show.
+Run: uv run python -m scripts.figures  (writes artifacts/figures/)"""
 import json
-from collections import Counter
 from pathlib import Path
+
 import matplotlib
-matplotlib.use('Agg')
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch,FancyArrowPatch
-import numpy as np
 import networkx as nx
+import numpy as np
+from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+
+from researchlens.evaluation import METHODS, TESTS, results_table
 from researchlens.mining import MiningEngine
-ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'artifacts/figures';OUT.mkdir(exist_ok=True,parents=True)
-r=json.load(open(ROOT/'artifacts/results.json'))
-plt.rcParams.update({'font.family':'DejaVu Sans','font.size':12,'axes.spines.top':False,'axes.spines.right':False,'axes.labelcolor':'#263e4c','text.color':'#172b3a','xtick.color':'#52636c','ytick.color':'#52636c','axes.edgecolor':'#b8c5cb','savefig.facecolor':'white','pdf.fonttype':42})
-RED='#bd2636';BLUE='#476e80';GRAY='#aebcc4';TEAL='#37887e'
-def save(fig,name):
-    fig.savefig(OUT/f'{name}.pdf',bbox_inches='tight',pad_inches=.15)
-    fig.savefig(OUT/f'{name}.png',dpi=200,bbox_inches='tight',pad_inches=.15)
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "artifacts/figures"
+PALETTE = {"blue_main": "#0F4D92", "blue_secondary": "#3775BA", "green_1": "#DDF3DE", "green_2": "#AADCA9",
+           "green_3": "#8BCF8B", "red_1": "#F6CFCB", "red_2": "#E9A6A1", "red_strong": "#B64342",
+           "neutral": "#CFCECE", "gray": "#767676", "dark": "#272727", "teal": "#42949E", "violet": "#9A4D8E"}
+BLUES = LinearSegmentedColormap.from_list("blues", ["#FFFFFF", PALETTE["blue_secondary"], PALETTE["blue_main"]])
+plt.rcParams.update({"font.family": ["Liberation Sans", "DejaVu Sans"], "font.size": 15,
+                     "axes.spines.right": False, "axes.spines.top": False, "axes.linewidth": 2,
+                     "legend.frameon": False, "pdf.fonttype": 42, "svg.fonttype": "none"})
+SUITES = ("E2", "E2b", "E3")
+# Each method's class: 0 single signal, 1 fixed combination, 2 learned ranking.
+GROUP = {"popular": 0, "content": 0, "graph": 0, "cocitation": 0, "hybrid": 1, "fusion": 1, "decision": 2,
+         "decision_topic": 2}
+CLASSES = (("Single signal", "#8DB4DE"), ("Fixed combination", PALETTE["blue_secondary"]),
+           ("Learned ranking", PALETTE["blue_main"]))
+
+
+def load(name):
+    return json.loads((ROOT / "artifacts" / name).read_text())
+
+
+def save(fig, name, rect=(0, 0, 1, 1)):
+    OUT.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout(pad=1, rect=rect)
+    fig.savefig(OUT / f"{name}.pdf", metadata={"CreationDate": None})
+    fig.savefig(OUT / f"{name}.png", dpi=300)
     plt.close(fig)
-def compare(name,rows,metric,labels,title,ylabel):
-    fig,ax=plt.subplots(figsize=(9,4.5));values=[s[metric] for s in rows];ci=np.array([s[metric+'_ci95'] for s in rows]);x=np.arange(len(rows));colors=[RED if v==max(values) else BLUE for v in values]
-    ax.bar(x,values,color=colors,width=.58);ax.errorbar(x,values,yerr=np.vstack([values-ci[:,0],ci[:,1]-values]),fmt='none',ecolor='#263e4c',capsize=5,lw=1.2)
-    for i,v in enumerate(values):ax.text(i,ci[i,1]+.014,f'{v:.3f}',ha='center',fontsize=12,fontweight='bold')
-    ax.set_xticks(x,labels);ax.set_ylim(0,max(ci[:,1])*1.22+.025);ax.set_ylabel(ylabel);ax.set_title(title,loc='left',fontweight='bold',pad=20);ax.grid(axis='y',alpha=.12);ax.set_axisbelow(True)
-    ax.text(0,-.22,'Error bars: 95% bootstrap intervals. Source: artifacts/results.json',transform=ax.transAxes,fontsize=9,color='#65737c')
-    fig.tight_layout();save(fig,name)
-compare('retrieval',r['retrieval']['summary'],'ndcg_at_10',['TF-IDF','BM25'],'BM25 ranks relevant scientific evidence higher','nDCG@10')
-compare('recommendation',r['recommendation']['summary'],'ndcg_at_10',['Popularity','Content','Personalized\nPageRank','Hybrid','Hybrid\n+ MMR'],'Citation proximity leads on hidden-reference recovery','nDCG@10')
-compare('opinion',r['opinion']['summary'],'macro_f1',['Majority','Aspect lexicon','TF-IDF +\nlogistic regression'],'Review polarity remains a difficult prediction task','Macro-F1')
-fig,ax=plt.subplots(figsize=(8,4.7));m=np.array(r['opinion']['summary'][-1]['confusion_matrix']);im=ax.imshow(m,cmap='Blues',vmin=0);labels=r['opinion']['labels'];ax.set_xticks(range(3),labels);ax.set_yticks(range(3),labels);ax.set_xlabel('Predicted rating-derived polarity');ax.set_ylabel('Observed rating-derived polarity');ax.set_title('Confusion concentrates around mixed judgments',loc='left',pad=18,fontweight='bold')
-for i in range(3):
- for j in range(3):ax.text(j,i,str(m[i,j]),ha='center',va='center',fontsize=20,color='white' if m[i,j]>m.max()/2 else '#172b3a')
-fig.colorbar(im,ax=ax,label='Test reviews');fig.tight_layout();save(fig,'confusion')
-fig,ax=plt.subplots(figsize=(8.5,4.6))
-for s in r['recommendation']['summary']:
- ax.scatter(s['diversity'],s['ndcg_at_10'],s=1800*s['catalog_coverage']+60,color=RED if s['method']=='graph' else BLUE,edgecolors='white',zorder=3)
- ax.annotate({'popular':'Popularity','content':'Content','graph':'PPR','hybrid':'Hybrid','hybrid_mmr':'Hybrid + MMR'}[s['method']],(s['diversity'],s['ndcg_at_10']),xytext=(9,5),textcoords='offset points',fontsize=11)
-ax.set(xlabel='Intra-list diversity (1 − mean cosine)',ylabel='nDCG@10',xlim=(.25,1.12),ylim=(0,.22));ax.set_title('MMR improves diversity and coverage of the hybrid',loc='left',pad=18,fontweight='bold');ax.grid(alpha=.13);ax.text(0,-.21,'Bubble area reflects catalog coverage. Diversity is a text-similarity proxy.',transform=ax.transAxes,fontsize=9);fig.tight_layout();save(fig,'diversity')
-fig,axs=plt.subplots(1,2,figsize=(11,4.2),gridspec_kw={'width_ratios':[1.3,1]});topics=r['graph']['topics'];shorts={'graph neural networks':'Graph neural networks','information retrieval':'Information retrieval','recommender systems':'Recommender systems','sentiment analysis':'Sentiment analysis','large language models':'Large language models','deep learning':'Deep learning','reinforcement learning':'Reinforcement learning','knowledge graphs':'Knowledge graphs','peer review':'PeerRead additions'}
-axs[0].barh(list(range(len(topics))),list(topics.values()),color=BLUE);axs[0].set_yticks(range(len(topics)),[shorts[t] for t in topics],fontsize=10);axs[0].invert_yaxis();axs[0].set_xlabel('Unique papers, assigned to first collection query')
-years={int(y):v for y,v in r['graph']['years'].items() if int(y)>=2000};axs[1].bar(years.keys(),years.values(),color=BLUE,width=.8);axs[1].set_xlabel('Publication year');axs[1].set_ylabel('Papers');fig.suptitle('A focused collection, not a representative publication census',x=.05,ha='left',fontweight='bold',fontsize=14);fig.tight_layout();save(fig,'corpus')
-fig,ax=plt.subplots(figsize=(8.5,4));rows=r['latency']['summary'];x=np.arange(len(rows));ax.bar(x-.16,[s['p50_ms'] for s in rows],width=.3,label='p50',color=BLUE);ax.bar(x+.16,[s['p95_ms'] for s in rows],width=.3,label='p95',color=RED);ax.set_xticks(x,[s['method'].upper() for s in rows]);ax.set_ylabel('Milliseconds');ax.set_title('Warm local search is measured in milliseconds',loc='left',fontweight='bold',pad=18);ax.legend(frameon=False);ax.grid(axis='y',alpha=.13);ax.set_axisbelow(True);ax.text(0,-.19,'80 queries/method; filtering + ranking; excludes HTTP and browser. CPU run.',transform=ax.transAxes,fontsize=9);fig.tight_layout();save(fig,'latency')
-papers=[json.loads(x) for x in open(ROOT/'data/papers.jsonl',encoding='utf8') if x.strip()];e=MiningEngine(papers);ids=sorted(e.ids,key=lambda p:-e.pagerank[p])[:160];g=e.graph.subgraph(ids);pos=nx.spring_layout(g.to_undirected(),seed=42,iterations=180,k=.65)
-fig,ax=plt.subplots(figsize=(10,6));palette=['#476e80','#bd5260','#76a08b','#baa16c','#7c88a6','#937888'];nx.draw_networkx_edges(g,pos,ax=ax,width=.65,alpha=.18,arrows=True,arrowsize=5,node_size=50);nx.draw_networkx_nodes(g,pos,ax=ax,node_size=[50+750*e.pagerank[p]/max(e.pr) for p in g],node_color=[palette[e.communities[p]%6] for p in g],edgecolors='white',linewidths=.8)
-for p in ids[:5]:
- title=e.by_id[p]['title'];ax.annotate(title[:42]+('…' if len(title)>42 else ''),pos[p],xytext=(9,9),textcoords='offset points',fontsize=9,bbox=dict(fc='white',ec='none',alpha=.85))
-ax.axis('off');ax.set_title('Citation structure of the 160 highest-PageRank papers',loc='left',fontweight='bold');fig.text(.13,.02,'Real observed edges · Node area: local PageRank · Colors: Louvain communities',fontsize=10,color='#65737c');save(fig,'network')
-fig,ax=plt.subplots(figsize=(12,4.8));ax.set_xlim(0,12);ax.set_ylim(0,5);ax.axis('off')
-def box(x,y,w,h,title,body,accent=False):
- ax.add_patch(FancyBboxPatch((x,y),w,h,boxstyle='round,pad=0.08,rounding_size=0.08',fc='#f2f5f6',ec=RED if accent else '#c4d0d5',lw=1.3))
- ax.text(x+.15,y+h-.35,title,fontsize=12,fontweight='bold',color=RED if accent else '#172b3a');ax.text(x+.15,y+h-.7,body,fontsize=10,va='top',linespacing=1.6)
-def arrow(a,b):ax.add_patch(FancyArrowPatch(a,b,arrowstyle='-|>',mutation_scale=14,color='#71858f',lw=1.4))
-box(.15,2.5,2.3,1.5,'PUBLIC SOURCES','OpenAlex works\nPeerRead scored reviews');box(3,2.5,2.45,1.5,'INGEST + CLEAN','JSONL cache + SHA-256\nDeduplication + provenance');box(6.05,2.5,2.5,1.5,'MINING CORE','Sparse retrieval + graphs\nReview model + ranking',True);box(9.15,2.5,2.6,1.5,'WORKSPACE','FastAPI + browser UI\nSQLite library + BibTeX');arrow((2.45,3.25),(3,3.25));arrow((5.45,3.25),(6.05,3.25));arrow((8.55,3.25),(9.15,3.25));box(3,.2,2.45,1.3,'APACHE SOLR','Optional Lucene BM25\nDocker profile');box(6.05,.2,2.5,1.3,'EXPERIMENTS','SciFact + reference holdout\nPaper-disjoint review test');arrow((4.2,2.5),(4.2,1.5));arrow((5.45,.85),(6.05,2.5));arrow((7.3,2.5),(7.3,1.5));box(9.15,.2,2.6,1.3,'ARTIFACTS','Per-query scores + intervals\nCharts + report + slides');arrow((8.55,.85),(9.15,.85));save(fig,'architecture')
-# Dynamic TeX fragments prevent transcription drift in the documents.
-def tex(s):return str(s).replace('_',r'\_').replace('%',r'\%').replace('&',r'\&')
-def tab(name,rows,keys):
- text='\n'.join(' & '.join(tex(row[k]) if isinstance(row[k],str) else f'{row[k]:.3f}' for k in keys)+r' \\' for row in rows)
- (OUT/f'{name}.tex').write_text(text+'\n')
-tab('retrieval_table',r['retrieval']['summary'],['method','ndcg_at_10','map','precision_at_10','recall_at_10'])
-tab('recommendation_table',r['recommendation']['summary'],['method','recall_at_10','ndcg_at_10','mrr','diversity','catalog_coverage'])
-tab('opinion_table',r['opinion']['summary'],['method','accuracy','macro_f1'])
-tab('latency_table',r['latency']['summary'],['method','p50_ms','p95_ms'])
-print('Saved figures and tables:',OUT)
-# Larger chart labels for projection; action titles are supplied by Beamer.
-plt.rcParams.update({'font.size':16,'axes.labelsize':17,'xtick.labelsize':15,'ytick.labelsize':15})
-for name,rows,metric,labels in [
- ('recommendation',r['recommendation']['summary'],'ndcg_at_10',['Popular','Content','PPR','Hybrid','Hybrid\n+ MMR']),
- ('retrieval',r['retrieval']['summary'],'ndcg_at_10',['TF-IDF','BM25']),
- ('opinion',r['opinion']['summary'],'macro_f1',['Majority','Lexicon','Logistic\nregression'])]:
- fig,ax=plt.subplots(figsize=(7.3,4.5));values=[s[metric] for s in rows];ci=np.array([s[metric+'_ci95'] for s in rows]);x=np.arange(len(rows))
- ax.bar(x,values,width=.6,color=[RED if v==max(values) else BLUE for v in values]);ax.errorbar(x,values,yerr=np.vstack([values-ci[:,0],ci[:,1]-values]),fmt='none',capsize=5,color='#172b3a',lw=1.5)
- for i,v in enumerate(values):ax.text(i,ci[i,1]+.012,f'{v:.3f}',ha='center',fontsize=16,fontweight='bold')
- ax.set_xticks(x,labels);ax.set_ylim(0,max(ci[:,1])*1.23+.015);ax.set_ylabel('Macro-F1' if metric=='macro_f1' else 'nDCG@10');ax.grid(axis='y',alpha=.15);ax.set_axisbelow(True);fig.tight_layout();save(fig,'slide_'+name)
-fig,ax=plt.subplots(figsize=(7.3,4.5))
-for s in r['recommendation']['summary']:
- ax.scatter(s['diversity'],s['ndcg_at_10'],s=2400*s['catalog_coverage']+80,color=RED if s['method']=='graph' else BLUE,zorder=3,edgecolors='white')
- ax.annotate({'popular':'Popular','content':'Content','graph':'PPR','hybrid':'Hybrid','hybrid_mmr':'Hybrid + MMR'}[s['method']],(s['diversity'],s['ndcg_at_10']),xytext=(-8,12) if s['method']=='hybrid_mmr' else (7,-16),textcoords='offset points',fontsize=14)
-ax.set(xlim=(.26,1.14),ylim=(.01,.22),xlabel='Intra-list diversity',ylabel='nDCG@10');ax.grid(alpha=.15);fig.tight_layout();save(fig,'slide_diversity')
-fig,ax=plt.subplots(figsize=(7.3,4.5));rows=r['latency']['summary'];x=np.arange(len(rows));ax.bar(x-.17,[s['p50_ms'] for s in rows],width=.3,color=BLUE,label='p50');ax.bar(x+.17,[s['p95_ms'] for s in rows],width=.3,color=RED,label='p95');ax.set_xticks(x,[s['method'].upper() for s in rows]);ax.set_ylabel('Milliseconds');ax.legend(frameon=False,ncol=2,loc='upper left');ax.set_ylim(0,max(s['p95_ms'] for s in rows)*1.35);ax.grid(axis='y',alpha=.12);ax.set_axisbelow(True);fig.tight_layout();save(fig,'slide_latency')
+
+
+def bars(ax, labels, values, colors, fmt="{:.3f}", errors=None, fontsize=12):
+    x = np.arange(len(values))
+    ax.bar(x, values, color=colors, edgecolor="black", linewidth=1.5, width=0.7)
+    if errors is not None:
+        low, high = np.array(errors).T
+        ax.errorbar(x, values, yerr=[np.array(values) - low, high - np.array(values)], fmt="none", ecolor="black",
+                    capsize=4, lw=1.5)
+    tops = np.array(errors)[:, 1] if errors is not None else np.array(values)
+    for i, v in enumerate(values):
+        ax.text(i, tops[i] + 0.012 * max(tops), fmt.format(v), ha="center", va="bottom", fontsize=fontsize)
+    ax.set_xticks(x, labels)
+    ax.set_ylim(0, max(tops) * 1.18)
+
+
+def panels(name, columns):
+    """nDCG@10 of every method, one panel per column, with the same method order and colors in every panel.
+    Only the best single signal (cocitation) and the best learned model carry their value."""
+    fig, axes = plt.subplots(1, len(columns), figsize=(3.9 * len(columns) + 2.6, 4.6), sharey=True)
+    y = np.arange(len(METHODS))[::-1]
+    for ax, (title, values) in zip(axes, columns):
+        scores = [values[m] for m in METHODS]
+        ax.barh(y, scores, height=0.72, color=[CLASSES[GROUP[m]][1] for m in METHODS])
+        best = max(values["decision"], values["decision_topic"])
+        for yy, m, v in zip(y, METHODS, scores):
+            if m == "cocitation" or v == best:
+                ax.text(v + 0.007, yy, f"{v:.3f}", va="center", fontsize=12, color=PALETTE["dark"])
+        ax.set_title(title, fontsize=14)
+        ax.set_xlim(0, 0.37)
+        ax.set_xticks([0, 0.1, 0.2, 0.3])
+        ax.set_xlabel("nDCG@10")
+        ax.tick_params(axis="y", length=0)
+    axes[0].set_yticks(y, list(METHODS.values()), fontsize=13)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=color) for _, color in CLASSES]
+    fig.legend(handles, [label for label, _ in CLASSES], loc="lower center", ncol=3, fontsize=13)
+    save(fig, name, rect=(0, 0.07, 1, 1))
+
+
+def results():
+    """The eight methods on the three tests."""
+    rows = results_table(ROOT / "artifacts")
+    panels("results", [(test, {r["method"]: r["ndcg"][i] for r in rows}) for i, test in enumerate(TESTS)])
+
+
+def cut_years():
+    """Test 1 repeated with the graph cut at 2020, 2021 and 2022."""
+    names = {2020: "temporal_recovery.json", 2021: "temporal_recovery_2021.json", 2022: "temporal_recovery_2022.json"}
+    panels("cut_years", [(f"Cut at {year}", {m: v["ndcg"] for m, v in load(name)["summary"].items()})
+                         for year, name in names.items()])
+
+
+def cost():
+    """Mean nDCG@10 over the three suites against the median time per request (log scale)."""
+    latency = load("latency_recommend.json")["summary"]
+    slm20, text20, graph20 = load("slm_ranker.json"), load("llm_ranker.json"), load("llm_ranker_graph.json")
+    slm100, graph100 = load("slm_ranker_pool100.json"), load("llm_ranker_graph_pool100.json")
+    mean = lambda per_suite, key=None: np.mean([(per_suite[s][key] if key else per_suite[s])["ndcg"] for s in SUITES])
+    model = lambda result, size: next(m for n, m in result["models"].items() if f"-{size}-" in n)
+    points = [("Fusion", latency["fusion"]["p50_ms"] / 1000, mean(text20["baselines"], "fusion"), PALETTE["gray"]),
+              ("Decision model (20)", latency["decision"]["p50_ms"] / 1000, mean(text20["baselines"], "decision_pool"),
+               PALETTE["blue_main"]),
+              ("Decision model (100)", latency["decision"]["p50_ms"] / 1000,
+               mean(graph100["baselines"], "decision_pool"), PALETTE["blue_main"])]
+    for size, label in (("0.5b", "SLM 0.5B"), ("1.5b", "SLM 1.5B")):
+        for result, pool in ((slm20, 20), (slm100, 100)):
+            m = model(result, size)
+            points.append((f"{label} ({pool})", m["seconds_per_request"]["p50"], mean(m["suites"]), PALETTE["red_strong"]))
+    for result, label in ((text20, "LLM, text (20)"), (graph20, "LLM + graph RAG (20)"),
+                          (graph100, "LLM + graph RAG (100)")):
+        points.append((label, result["seconds_per_request"]["p50"], mean(result["suites"]), PALETTE["teal"]))
+    fig, ax = plt.subplots(figsize=(10, 5))
+    offsets = {"Decision model (100)": (8, 6), "Decision model (20)": (8, -16), "Fusion": (8, -4),
+               "LLM + graph RAG (100)": (-165, 6), "LLM + graph RAG (20)": (12, -5), "LLM, text (20)": (-30, -24)}
+    for label, seconds, value, color in points:
+        ax.scatter(seconds, value, s=140, color=color, edgecolor="black", linewidth=1.2, zorder=3)
+        ax.annotate(label, (seconds, value), xytext=offsets.get(label, (8, 4)), textcoords="offset points", fontsize=11)
+    ax.set_xscale("log")
+    ax.set_xlabel("Median seconds per request (log scale)")
+    ax.set_ylabel("Mean nDCG@10, three tests")
+    ax.set_xlim(0.01, 5000)
+    ax.set_ylim(0, 0.28)
+    save(fig, "cost")
+
+
+def retrieval_and_reviews(results):
+    rows = results["retrieval"]["summary"]
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.4), gridspec_kw={"width_ratios": [1, 1.5]})
+    bars(axes[0], ["TF-IDF", "BM25"], [r["ndcg_at_10"] for r in rows], [PALETTE["red_2"], PALETTE["blue_main"]],
+         errors=[r["ndcg_at_10_ci95"] for r in rows])
+    axes[0].set_ylabel("nDCG@10")
+    axes[0].set_xlabel("SciFact, 300 test queries", labelpad=8)
+    rows = results["opinion"]["summary"]
+    bars(axes[1], ["Majority class", "Aspect lexicon", "TF-IDF +\nlogistic regression"], [r["macro_f1"] for r in rows],
+         [PALETTE["neutral"], PALETTE["red_2"], PALETTE["blue_main"]], errors=[r["macro_f1_ci95"] for r in rows])
+    axes[1].set_ylabel("Macro F1")
+    axes[1].set_xlabel("PeerRead ICLR 2017, 115 test reviews", labelpad=8)
+    save(fig, "retrieval_reviews")
+    fig, ax = plt.subplots(figsize=(6.4, 5))
+    matrix = np.array(rows[-1]["confusion_matrix"])
+    image = ax.imshow(matrix, cmap=BLUES, vmin=0)
+    labels = results["opinion"]["labels"]
+    ax.set_xticks(range(3), labels)
+    ax.set_yticks(range(3), labels)
+    ax.set_xlabel("Predicted label")
+    ax.set_ylabel("Label from the review score")
+    for i in range(3):
+        for j in range(3):
+            ax.text(j, i, str(matrix[i, j]), ha="center", va="center", fontsize=18,
+                    color="white" if matrix[i, j] > matrix.max() / 2 else "black")
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    fig.colorbar(image, ax=ax, label="Test reviews")
+    save(fig, "confusion")
+
+
+def corpus(results):
+    topics = results["graph"]["topics"]
+    short = {"peer review": "PeerRead additions"}
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.6), gridspec_kw={"width_ratios": [1.2, 1]})
+    axes[0].barh(range(len(topics)), list(topics.values()), color=PALETTE["blue_secondary"], edgecolor="black",
+                 linewidth=1.2)
+    axes[0].set_yticks(range(len(topics)), [short.get(t, t.capitalize()) for t in topics], fontsize=12)
+    axes[0].invert_yaxis()
+    axes[0].set_xlabel("Papers, by first collection query")
+    years = {int(y): v for y, v in results["graph"]["years"].items() if int(y) >= 2000}
+    axes[1].bar(list(years), list(years.values()), color=PALETTE["blue_secondary"], edgecolor="black", linewidth=0.8,
+                width=0.8)
+    axes[1].set_xlabel("Publication year")
+    axes[1].set_ylabel("Papers")
+    save(fig, "corpus")
+
+
+def network():
+    papers = [json.loads(x) for x in (ROOT / "data/papers.jsonl").open(encoding="utf8") if x.strip()]
+    engine = MiningEngine(papers)
+    ids = sorted(engine.ids, key=lambda p: -engine.pagerank[p])[:160]
+    graph = engine.graph.subgraph(ids)
+    pos = nx.spring_layout(graph.to_undirected(), seed=42, iterations=180, k=0.65)
+    colors = [PALETTE[c] for c in ("blue_main", "red_strong", "green_3", "teal", "violet", "gray")]
+    fig, ax = plt.subplots(figsize=(10, 6))
+    nx.draw_networkx_edges(graph, pos, ax=ax, width=0.6, alpha=0.2, arrows=True, arrowsize=5, node_size=50)
+    nx.draw_networkx_nodes(graph, pos, ax=ax, node_size=[40 + 700 * engine.pagerank[p] / max(engine.pr) for p in graph],
+                           node_color=[colors[engine.communities[p] % 6] for p in graph], edgecolors="black",
+                           linewidths=0.5)
+    for p in ids[:3]:
+        title = engine.by_id[p]["title"]
+        ax.annotate(title[:42] + ("..." if len(title) > 42 else ""), pos[p], xytext=(9, 9), textcoords="offset points",
+                    fontsize=10, bbox=dict(fc="white", ec="none", alpha=0.85))
+    ax.axis("off")
+    save(fig, "network")
+
+
+def architecture():
+    fig, ax = plt.subplots(figsize=(12, 4.1))
+    ax.set_xlim(0, 12)
+    ax.set_ylim(0.1, 4.1)
+    ax.axis("off")
+
+    def box(x, y, w, h, title, body, key=False):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.06,rounding_size=0.06",
+                                    fc=PALETTE["blue_main"] if key else "white", ec="black", lw=1.5))
+        color = "white" if key else "black"
+        ax.text(x + 0.15, y + h - 0.35, title, fontsize=12, fontweight="bold", color=color)
+        ax.text(x + 0.15, y + h - 0.72, body, fontsize=10.5, va="top", linespacing=1.6, color=color)
+
+    def arrow(a, b):
+        ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=14, color="black", lw=1.3))
+
+    box(0.15, 2.5, 2.3, 1.5, "Web sources", "OpenAlex API\nConference websites\nPeerRead reviews")
+    box(3.0, 2.5, 2.45, 1.5, "Crawler, harvester", "Cached requests\nResume, deduplicate")
+    box(6.05, 2.5, 2.5, 1.5, "Mining core", "Link analysis\nRecommenders\nOpinion mining", key=True)
+    box(9.15, 2.5, 2.6, 1.5, "Web app", "FastAPI, browser UI\nSQLite library")
+    box(3.0, 0.2, 2.45, 1.3, "Conference catalog", "SQLite FTS5 index\nImport into corpus")
+    box(6.05, 0.2, 2.5, 1.3, "Experiments", "Hidden citation tests\nBootstrap intervals")
+    box(9.15, 0.2, 2.6, 1.3, "Results", "JSON per task\nFigures, report")
+    for a, b in (((2.45, 3.25), (3.0, 3.25)), ((5.45, 3.25), (6.05, 3.25)), ((8.55, 3.25), (9.15, 3.25)),
+                 ((4.2, 2.5), (4.2, 1.5)), ((5.45, 1.2), (6.3, 2.5)), ((7.3, 2.5), (7.3, 1.5)),
+                 ((8.55, 0.85), (9.15, 0.85))):
+        arrow(a, b)
+    save(fig, "architecture")
+
+
+def catalog():
+    data = load("catalog_results.json")
+    conferences = list(dict.fromkeys(c["conference"] for c in data["coverage"]))
+    years = sorted({c["year"] for c in data["coverage"]})
+    counts = {(c["conference"], c["year"]): c["papers"] for c in data["coverage"]}
+    values = np.array([[counts.get((c, y), 0) for y in years] for c in conferences])
+    fig, ax = plt.subplots(figsize=(11, 5.2))
+    ax.imshow(values, cmap=BLUES, vmin=0, vmax=values.max() * 1.1, aspect="auto")
+    for i in range(len(conferences)):
+        for j in range(len(years)):
+            ax.text(j, i, f"{values[i, j]:,}", ha="center", va="center", fontsize=12,
+                    color="white" if values[i, j] > 0.45 * values.max() else "black")
+    ax.set_xticks(range(len(years)), years)
+    ax.set_yticks(range(len(conferences)), conferences)
+    ax.tick_params(length=0)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    save(fig, "catalog")
+
+
+if __name__ == "__main__":
+    metrics = load("results.json")
+    results()
+    cut_years()
+    cost()
+    retrieval_and_reviews(metrics)
+    corpus(metrics)
+    architecture()
+    catalog()
+    network()
+    print("figures written to", OUT)

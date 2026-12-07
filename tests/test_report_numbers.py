@@ -1,331 +1,331 @@
-"""Every recommendation number quoted in the report (English decimals) and slides (Vietnamese decimals) must come from an artifact."""
+"""Every number in the final report and the slides must come from a saved result file.
+
+Each table row is rebuilt from artifacts/ and must appear whole, so a wrong cell cannot hide behind the same value
+quoted elsewhere. When a script is rerun and a number moves, these tests name the text that needs updating."""
 import json
+import re
 from pathlib import Path
 
-import numpy as np
 import pytest
 
-from researchlens.evaluation import bootstrap_mean
+from researchlens.evaluation import METHODS, results_table
+from scripts.results_md import render
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = (ROOT / "report/main.tex").read_text()
 SLIDES = (ROOT / "slides/main.tex").read_text()
+SUITES = ("E2", "E2b", "E3")
 
 
 def load(name):
     return json.loads((ROOT / "artifacts" / name).read_text())
 
 
-def vn(x, digits=3):
-    """Vietnamese decimal as LaTeX prints it; negatives appear as $-0{,}046$, so match the magnitude."""
-    text = f"{abs(x):.{digits}f}".replace(".", ",")
-    return text if x >= 0 else text.replace(",", "{,}")
-
-
-def en(x, digits=3):
-    """English decimal; negatives are typeset as $-0.046$, so match the magnitude."""
-    return f"{abs(x):.{digits}f}"
-
-
-def signed_en(x):
-    return f"$-{en(x)}$" if x < 0 else en(x)
-
-
-def interval_en(stats):
-    low, high = stats["ci95"]
-    return f"[{signed_en(low)}, {signed_en(high)}]"
-
-
-def span_en(d):
-    return f"{signed_en(d['mean'])} [{signed_en(d['ci95'][0])}, {signed_en(d['ci95'][1])}]"
-
-
-def interval(stats):
-    low, high = stats["ci95"]
-    return f"[{vn(low)}; {vn(high)}]" if low >= 0 else f"[$-{vn(low)}$; {vn(high)}]"
-
-
-TEMPORAL, AUTHOR, LTR, HOLDOUT = load("temporal_recovery.json"), load("author_next.json"), load("ltr.json"), load("holdout_fusion.json")
-SPECTER = load("specter_eval.json")
-DECISION = load("decision_model.json")
-ROUND1, ROUND2, TOPIC = load("decision_model_round1.json"), load("decision_model_round2.json"), load("decision_query_model.json")
-
-
-def temporal_claims():
-    s = TEMPORAL["summary"]
-    yield from (en(s[m][k]) for m in s for k in ("ndcg", "recall"))
-    yield en(s["fusion"]["ndcg_app_default"])
-    yield en(s["hybrid"]["ndcg_app_default"])
-    for key in ("paired_fusion_minus_hybrid", "paired_fusion_minus_cocitation", "paired_cocitation_minus_ppr"):
-        yield "+" + en(TEMPORAL[key]["mean"]) + " " + interval_en(TEMPORAL[key])
-    obs = TEMPORAL["observations"]
-    halves = [sum(t["methods"]["fusion"]["ndcg"] for t in h) / len(h) for h in (obs[:110], obs[110:])]
-    yield f"({en(halves[0])} and {en(halves[1])})"
-
-
-def hit(task_list, method):
-    return sum(bool(set(t["methods"][method]["top10"]) & set(t["targets"])) for t in task_list) / len(task_list)
-
-
-def author_claims():
-    for m, s in AUTHOR["summary"].items():
-        yield from (en(s[k]) for k in ("ndcg", "recall", "hit"))
-        yield en(hit(TEMPORAL["observations"], m))
-    for key in ("paired_fusion_minus_hybrid", "paired_cocitation_minus_content"):
-        yield "+" + en(AUTHOR[key]["mean"]) + " " + interval_en(AUTHOR[key])
-    for name, run in LTR.items():
-        yield en(run["ndcg"])
-        yield "+" + en(run["ltr_minus_fusion"]["mean"]) + " " + interval_en(run["ltr_minus_fusion"])
-        if name in ("reference_recovery", "author_next"):
-            yield from (en(run[k]) for k in ("recall", "hit"))
-    weights = LTR["author_next"]["weights"]
-    yield f"age (${'-' if weights['age'] < 0 else ''}{en(weights['age'], 2)}$)"
-    yield f"citation count ({en(weights['citation_count'], 2)})"
-
-
-def holdout_claims():
-    yield from (en(v) for v in HOLDOUT["ndcg_at_10"].values())
-    yield "+" + en(HOLDOUT["paired"]["fusion_minus_hybrid"]["mean"]) + " " + interval_en(HOLDOUT["paired"]["fusion_minus_hybrid"])
-    behind = HOLDOUT["paired"]["fusion_minus_cocitation"]
-    assert behind["ci95"][1] < 0
-    yield f"beats fusion by {en(behind['mean'])} [{en(behind['ci95'][1])}, {en(behind['ci95'][0])}]"
-
-
-def specter_claims():
-    for protocol in ("reference_recovery", "author_next"):
-        delta = SPECTER[protocol]["content"]["specter_minus_tfidf"]
-        yield "+" + en(delta["mean"]) + " " + interval_en(delta)
-    worse = SPECTER["reference_recovery"]["fusion"]["specter_minus_tfidf"]
-    yield f"on E2 by {en(worse['mean'])} [{en(worse['ci95'][1])}, {en(worse['ci95'][0])}]"
-
-
-@pytest.mark.parametrize("claim", [*temporal_claims(), *author_claims(), *holdout_claims(), *specter_claims()])
-def test_report_quotes_artifact(claim):
-    assert claim in REPORT, f"report/main.tex should quote {claim!r} from artifacts/; rerun the script and update the text"
-
-
-@pytest.mark.parametrize("method", ["popular", "content", "graph", "hybrid", "cocitation", "fusion"])
-def test_slides_quote_temporal_table(method):
-    assert vn(TEMPORAL["summary"][method]["ndcg"]) in SLIDES
-
-
-def test_slides_quote_ltr():
-    for run in (LTR["reference_recovery"], LTR["author_next"]):
-        assert vn(run["ndcg"]) in SLIDES
-        assert interval(run["ltr_minus_fusion"]) in SLIDES
-
-
-ROW_NAMES = {"popular": "Global PageRank", "content": "Content", "graph": "Personalized PageRank", "hybrid": "Hybrid",
-             "cocitation": "Cocitation", "fusion": "Fusion"}
-
-
-@pytest.mark.parametrize("method", ROW_NAMES)
-def test_e2_e2b_table_rows_match_artifacts(method):
-    """A whole row must match, so a wrong cell cannot hide behind the same number quoted elsewhere."""
-    t, a = TEMPORAL["summary"][method], AUTHOR["summary"][method]
-    cells = [t["ndcg"], t["recall"], hit(TEMPORAL["observations"], method), a["ndcg"], a["recall"], a["hit"]]
-    row = " & ".join([ROW_NAMES[method], *map(en, cells)]) + "\\\\"
-    assert row in REPORT, f"table tab:author should contain {row!r}"
-
-
-def test_ltr_table_row_matches_artifact():
-    e2, e2b = LTR["reference_recovery"], LTR["author_next"]
-    cells = [e2["ndcg"], e2["recall"], e2["hit"], e2b["ndcg"], e2b["recall"], e2b["hit"]]
-    assert "Logistic regression & " + " & ".join(f"\\textbf{{{en(c)}}}" for c in cells) in REPORT
-
-
-@pytest.mark.parametrize("suite", ["E2", "E2b", "E3"])
-def test_decision_table_row_matches_artifact(suite):
-    r = DECISION["test"][suite]
-    cells = f"{en(r['fusion_ndcg'])} & \\textbf{{{en(r['ndcg'])}}} & +{en(r['minus_fusion']['mean'])} {interval_en(r['minus_fusion'])} & {en(r['hit'])}\\\\"
-    assert cells in REPORT, f"table tab:decision should contain {cells!r}"
-    assert "+" + vn(r["minus_fusion"]["mean"]) + " " + interval(r["minus_fusion"]) in SLIDES
-
-
-def test_decision_validation_numbers_are_quoted():
-    for run in (ROUND1, ROUND2, TOPIC):
-        for variant, value in run["validation_ndcg"].items():
-            if variant in (run["chosen"], run.get("best_on_validation", run["chosen"])) or run is ROUND1:
-                assert en(value) in REPORT, (variant, en(value))
-    shipped = {suite: {k: v for k, v in r.items() if k != "hit5"} for suite, r in DECISION["test"].items()}
-    assert shipped == ROUND1["test"], "the app model must be the round-1 model the report describes"
-
-
-def test_round2_numbers_are_quoted():
-    for suite in ("E2", "E2b", "E3"):
-        assert en(ROUND2["test"][suite]["ndcg"]) in REPORT
-
-
-@pytest.mark.parametrize("suite", ["E2", "E2b", "E3"])
-def test_topic_table_row_matches_artifacts(suite):
-    t, d = TOPIC["test"][suite], DECISION["test"][suite]
-    row = f"{suite} & {en(t['fusion_ndcg'])} & {en(t['bm25_only_ndcg'])} & {en(d['ndcg'])} & \\textbf{{{en(t['ndcg'])}}} & {en(t['hit'])}\\\\"
-    assert row in REPORT, f"table tab:topic should contain {row!r}"
-    assert "+" + en(t["minus_fusion"]["mean"]) + " " + interval_en(t["minus_fusion"]) in REPORT
-    assert "+" + vn(t["minus_fusion"]["mean"]) + " " + interval(t["minus_fusion"]) in SLIDES
-    assert f"{sum(DECISION['tasks_per_cutoff'].values()):,} tasks" in REPORT
-
-
-def hit_at(task_list, method, k):
-    return sum(bool(set(t["methods"][method]["top10"][:k]) & set(t["targets"])) for t in task_list) / len(task_list)
-
-
-def test_hit_table_matches_artifacts():
-    fusion = {"E2": (hit_at(TEMPORAL["observations"], "fusion", 10), hit_at(TEMPORAL["observations"], "fusion", 5)),
-              "E2b": (hit_at(AUTHOR["observations"], "fusion", 10), hit_at(AUTHOR["observations"], "fusion", 5)),
-              "E3": (HOLDOUT["hits"]["fusion"]["hit10"], HOLDOUT["hits"]["fusion"]["hit5"])}
-    for suite, (f10, f5) in fusion.items():
-        d, t = DECISION["test"][suite], TOPIC["test"][suite]
-        cells = [f10, d["hit"], t["hit"], f5, d["hit5"], t["hit5"]]
-        row = f"{suite} & " + " & ".join(map(en, cells)) + "\\\\"
-        assert row in REPORT, f"table tab:hit should contain {row!r}"
-        assert f"{round(100 * t['hit'])}\\%" in REPORT  # the abstract quotes the topic model in percent
-
-
-SLM = {r: load(f) for r, f in (("1", "explainer_round1.json"), ("2", "explainer_round2.json"), ("3", "explainer.json"))}
-SLM_AUDIT, SLM_AUDIT2 = load("explainer_audit.json"), load("explainer_round2_audit.json")
+TEMPORAL, AUTHOR, HOLDOUT = load("temporal_recovery.json"), load("author_next.json"), load("holdout_fusion.json")
+CUTS = {2020: TEMPORAL, 2021: load("temporal_recovery_2021.json"), 2022: load("temporal_recovery_2022.json")}
+DECISION, TOPIC, ROUND2 = load("decision_model.json"), load("decision_query_model.json"), load("decision_model_round2.json")
+LEARNERS = load("decision_learners.json")["learners"]
 LATENCY = load("latency_recommend.json")["summary"]
-SIZES = ("0.5b", "1.5b", "3b")
+RESULTS, CATALOG, WITNESSES = load("results.json"), load("catalog_results.json"), load("future_witnesses.json")
+LLM20, GRAPH20, GRAPH100 = load("llm_ranker.json"), load("llm_ranker_graph.json"), load("llm_ranker_graph_pool100.json")
+SLM20, SLM100 = load("slm_ranker.json"), load("slm_ranker_pool100.json")
+TABLE = {row["method"]: row for row in results_table(ROOT / "artifacts")}
 
 
-def s2(x):
-    return f"{x:.2f}".replace(".", ",")
+def f3(x):
+    return f"{x:.3f}"
 
 
-def s2en(x):
-    return f"{x:.2f}"
+def bound(x):
+    return f3(x) if x >= 0 else "$-$" + f3(-x)
 
 
-@pytest.mark.parametrize("round_", ["1", "2", "3"])
-def test_slm_table_row_matches_artifacts(round_):
-    models = SLM[round_]["models"]
-    names = [next(n for n in models if f"-{size}-" in n) for size in SIZES if any(f"-{size}-" in n for n in models)]
-    times = [s2en(models[n]["generation_seconds"]["p50"]) for n in names]
-    shown = [f"{round(100 * models[n]['shown'])}\\%" for n in names]
-    if round_ == "3":
-        times[0] = f"\\textbf{{{times[0]}}}"
-    assert " / ".join(times) in REPORT and " / ".join(shown) in REPORT, (round_, times, shown)
+def signed(x):
+    return "+" + f3(x) if x >= 0 else "$-$" + f3(-x)
 
 
-def test_slm_choice_and_manual_audit_match_artifacts():
-    assert SLM["3"]["chosen"] == SLM_AUDIT["model"] and SLM_AUDIT["passed"]
-    assert f"\\textbf{{{SLM_AUDIT['correct']}/{SLM_AUDIT['read']}}}" in REPORT
-    assert f"{SLM_AUDIT['distinct_papers_correct']}/{SLM_AUDIT['distinct_papers']} distinct papers" in REPORT
-    small, mid = (SLM_AUDIT2["models"][n] for n in sorted(SLM_AUDIT2["models"]))
-    assert f"{small['correct']}/{small['read']}; {mid['correct']}/{mid['read']}" in REPORT
-    chosen = SLM["3"]["models"][SLM["3"]["chosen"]]
-    assert f"{s2en(chosen['first_token_seconds']['p50'])}\\,s to read the prompt" in REPORT
-    assert f"(p95 {s2en(chosen['generation_seconds']['p95'])}\\,s)" in REPORT
-    assert f"Retrieval takes {round(1000 * SLM['3']['retrieval_seconds']['p50'])}\\,ms" in REPORT
+def span(d):
+    """A mean difference with its interval, as the report prints it: +0.064 [0.042, 0.087]."""
+    return f"{signed(d['mean'])} [{bound(d['ci95'][0])}, {bound(d['ci95'][1])}]"
 
 
-@pytest.mark.parametrize("name, label", [("cocitation", "Cocitation"), ("hybrid", "Hybrid"), ("fusion", "Fusion"),
-                                         ("decision", "Decision model"), ("decision_topic", "Decision model + topic")])
-def test_recommend_latency_row_matches_artifact(name, label):
-    row = LATENCY[name]
-    assert f"{label} & {row['p50_ms']:.1f} & {row['p95_ms']:.1f}\\\\" in REPORT
+def three(values):
+    return f"{f3(values[0])}, {f3(values[1])} and {f3(values[2])}"
 
 
-def test_slm_latency_row_and_http_numbers_match_artifacts():
-    chosen = SLM["3"]["models"][SLM["3"]["chosen"]]["generation_seconds"]
-    assert f"SLM 0.5B explanation (one item) & {round(1000 * chosen['p50'])} & {round(1000 * chosen['p95'])}\\\\" in REPORT
-    http = load("latency_http.json")
-    assert f"the decision model takes {round(http['recommend_ms']['p50'])}\\,ms at the median" in REPORT
-    assert f"the median is {s2en(http['explain_seconds']['p50'])}\\,s" in REPORT
-    assert f"One recommendation request takes {round(LATENCY['decision']['p50_ms'])}\\,ms at the median" in REPORT
+def has_row(text, cells):
+    """True when the cells appear in this order as one complete table row."""
+    return re.search(re.escape(" & ".join(cells)) + r"\s*\\\\", text) is not None
 
 
-SLM_RANKER, LLM_RANKER = load("slm_ranker.json"), load("llm_ranker.json")
-GRAPH_RANKER = load("llm_ranker_graph.json")
+def slm(result, size):
+    return next(m for name, m in result["models"].items() if f"-{size}-" in name)
 
 
-def test_language_model_ranker_table_matches_artifacts():
-    """tab:llmrank and its slide: same 20 candidates, decision model and fusion rerun on the same tasks; the
-    decision model both on those 20 candidates (the comparison) and on its own candidates as the app runs it."""
-    base = SLM_RANKER["baselines"]
-    assert base == LLM_RANKER["baselines"]
-    for suite in ("E2", "E2b", "E3"):  # the rerun reproduces the decision model's test numbers
-        assert abs(base[suite]["decision"]["ndcg"] - DECISION["test"][suite]["ndcg"]) < 1e-9
-    suites = ("E2", "E2b", "E3")
-    cells = lambda key: " & ".join(en(base[s][key]["ndcg"]) for s in suites) + f" & {en(base['E2'][key]['hit10'])}"
-    assert f"Fusion & {cells('fusion')} & " in REPORT and f"Decision model (app) & {cells('decision')} & " in REPORT
-    bold = lambda key, hit, f=en: " & ".join("\\textbf{%s}" % f(x) for x in [base[s][key]["ndcg"] for s in suites]
-                                       + ([base["E2"][key]["hit10"]] if hit else []))
-    assert f"\\textbf{{Decision model}} & {bold('decision_pool', True)} & " in REPORT
-    assert f"Decision (app) & {' & '.join(vn(base[s]['decision']['ndcg']) for s in suites)} & " in SLIDES
-    assert f"\\textbf{{Decision (cùng 20)}} & {bold('decision_pool', False, vn)} & " in SLIDES
-    for name, model in SLM_RANKER["models"].items():
-        size = "0.5B" if "-0.5b-" in name else "1.5B"
-        cells = [model["suites"][s]["ndcg"] for s in suites]
-        seconds = model["seconds_per_request"]["p50"]
-        assert f"SLM {size} & " + " & ".join(map(en, cells)) + f" & {en(model['suites']['E2']['hit10'])} & {s2en(seconds)}\\,s\\\\" in REPORT
-        assert f"SLM {size} & " + " & ".join(map(vn, cells)) + f" & {s2(seconds)}\\,s\\\\" in SLIDES
-        assert not any(model["beats_decision"].values())
-    llm = [LLM_RANKER["suites"][s]["ndcg"] for s in suites]
-    seconds = LLM_RANKER["seconds_per_request"]["p50"]
-    assert "LLM, text only & " + " & ".join(map(en, llm)) + f" & {en(LLM_RANKER['suites']['E2']['hit10'])} & {s2en(seconds)}\\,s\\\\" in REPORT
-    assert "LLM GLM-5.3 & " + " & ".join(map(vn, llm)) + f" & {s2(seconds)}\\,s\\\\" in SLIDES
-    assert not any(LLM_RANKER["beats_decision"].values())
-    assert ", ".join(en(base[s]["pool_recall"]) for s in suites[:2]) + f" and {en(base['E3']['pool_recall'])} of the right papers" in REPORT
-    mid = next(m for n, m in SLM_RANKER["models"].items() if "-1.5b-" in n)["suites"]
-    for s in suites:
-        d = mid[s]["minus_decision_pool"]
-        assert span_en(d) in REPORT
-    assert ", ".join(signed_en(LLM_RANKER["suites"][s]["minus_fusion"]["mean"]) for s in suites[:2]) in REPORT
-    assert ", ".join(signed_en(LLM_RANKER["suites"][s]["minus_decision_pool"]["mean"]) for s in suites[:2]) in REPORT
-    d = LLM_RANKER["suites"]["E3"]["minus_decision_pool"]
-    assert d["ci95"][1] < 0 and span_en(d) in REPORT
-    assert LLM_RANKER["answers_naming_all"] == 1 and f"All {len(LLM_RANKER['rows'])} answers" in REPORT
+@pytest.mark.parametrize("method", METHODS)
+def test_main_table_row(method):
+    row = TABLE[method]
+    cells = [f3(v) for pair in zip(row["ndcg"], row["hit"]) for v in pair]
+    ms = f"{LATENCY[method]['p50_ms']:.1f}" if method in LATENCY else "n/a"
+    assert has_row(REPORT, [row["label"], *cells, ms])
 
 
-def test_graph_rag_ranker_matches_artifacts():
-    """LLM + graph RAG row, its deltas vs decision, fusion and text-only LLM, and how many answers ran out."""
-    suites = ("E2", "E2b", "E3")
-    assert GRAPH_RANKER["graph_evidence"] and GRAPH_RANKER["baselines"] == LLM_RANKER["baselines"]
-    cells = lambda f: " & ".join(f(GRAPH_RANKER["suites"][s]["ndcg"]) for s in suites)
-    seconds = GRAPH_RANKER["seconds_per_request"]["p50"]
-    assert f"LLM + graph RAG & {cells(en)} & {en(GRAPH_RANKER['suites']['E2']['hit10'])} & {s2en(seconds)}\\,s\\\\" in REPORT
-    assert f"LLM + graph RAG & {cells(vn)} & {s2(seconds)}\\,s\\\\" in SLIDES
-    assert not any(GRAPH_RANKER["beats_decision"].values())
-    span = span_en
-    for s in suites:
-        assert span(GRAPH_RANKER["suites"][s]["minus_decision_pool"]) in REPORT
-    assert span(GRAPH_RANKER["suites"]["E3"]["minus_fusion"]) in REPORT
-    gain = {s: [g["llm"] - t["llm"] for g, t in zip(GRAPH_RANKER["rows"], LLM_RANKER["rows"]) if g["suite"] == s]
-            for s in suites}
-    assert span(dict(mean=float(np.mean(gain["E3"])), ci95=bootstrap_mean(gain["E3"]))) in REPORT
-    assert f"the differences are {signed_en(np.mean(gain['E2']))} and {signed_en(np.mean(gain['E2b']))}, with intervals that include zero" in REPORT
-    empty = sum(r["named"] == 0 for r in GRAPH_RANKER["rows"])
-    assert f"In {empty}/{len(GRAPH_RANKER['rows'])} answers the model still used all 16,384 tokens" in REPORT
+PAIRED = {
+    "Rank fusion $-$ hybrid": (TEMPORAL["paired_fusion_minus_hybrid"], AUTHOR["paired_fusion_minus_hybrid"],
+                               HOLDOUT["paired"]["fusion_minus_hybrid"]),
+    "Rank fusion $-$ cocitation": (TEMPORAL["paired_fusion_minus_cocitation"], AUTHOR["paired_fusion_minus_cocitation"],
+                                   HOLDOUT["paired"]["fusion_minus_cocitation"]),
+    "Decision model $-$ rank fusion": tuple(DECISION["test"][s]["minus_fusion"] for s in SUITES),
+    "Decision model + topic $-$ rank fusion": tuple(TOPIC["test"][s]["minus_fusion"] for s in SUITES),
+}
 
 
-SLM_100, GRAPH_100 = load("slm_ranker_pool100.json"), load("llm_ranker_graph_pool100.json")
+@pytest.mark.parametrize("label", PAIRED)
+def test_paired_table_row(label):
+    assert has_row(REPORT, [label, *map(span, PAIRED[label])])
 
 
-def test_hundred_candidate_rankers_match_artifacts():
-    """The 100-candidate block of tab:llmrank, its slide rows, and the deltas quoted in the text."""
-    suites = ("E2", "E2b", "E3")
-    base = GRAPH_100["baselines"]
-    assert SLM_100["pool"] == GRAPH_100["pool"] == 100 and SLM_100["baselines"] == base
-    ndcgs = lambda per_suite, key=None: [(per_suite[s][key] if key else per_suite[s])["ndcg"] for s in suites]
-    decision = ndcgs(base, "decision_pool")
-    assert f"Decision model (100) & {' & '.join(map(en, decision))} & {en(base['E2']['decision_pool']['hit10'])} & " in REPORT
-    assert f"Decision (cùng 100) & {' & '.join(map(vn, decision))} & " in SLIDES
-    for name, model in SLM_100["models"].items():
-        size = "0.5B" if "-0.5b-" in name else "1.5B"
-        row = f"SLM {size} (100) & {' & '.join(map(en, ndcgs(model['suites'])))}"
-        assert f"{row} & {en(model['suites']['E2']['hit10'])} & {s2en(model['seconds_per_request']['p50'])}\\,s\\\\" in REPORT
-        assert not any(model["beats_decision"].values())
-    assert f"SLM 1.5B (100) & " in SLIDES
-    llm = GRAPH_100["suites"]
-    bold = lambda f: " & ".join("\\textbf{%s}" % f(x) for x in ndcgs(llm))
-    seconds = GRAPH_100["seconds_per_request"]["p50"]
-    assert f"\\textbf{{LLM + graph RAG (100)}} & {bold(en)} & {en(llm['E2']['hit10'])} & {s2en(seconds)}\\,s\\\\" in REPORT
-    assert f"\\textbf{{LLM + graph RAG (100)}} & {bold(vn)} & {s2(seconds)}\\,s\\\\" in SLIDES
-    assert not any(GRAPH_100["beats_decision"].values())
-    span = span_en
-    assert ", ".join(span(llm[s]["minus_decision_pool"]) for s in suites[:2]) in REPORT
-    assert ", ".join(span(llm[s]["minus_fusion"]) for s in suites[:2]) in REPORT
-    assert ", ".join(en(base[s]["pool_recall"]) for s in suites[:2]) + f" and {en(base['E3']['pool_recall'])};" in REPORT
-    empty = sum(r["named"] == 0 for r in GRAPH_100["rows"])
-    assert f"In {empty}/{len(GRAPH_100['rows'])} answers the model used all 16,384 tokens" in REPORT
+@pytest.mark.parametrize("label", PAIRED)
+def test_slide_paired_table_marks_intervals_that_exclude_zero(label):
+    values, intervals = [], []
+    for d in PAIRED[label]:
+        low, high = d["ci95"]
+        values.append(rf"\textbf{{{signed(d['mean'])}}}" if low > 0 or high < 0 else signed(d["mean"]))
+        intervals.append(rf"\ci{{{bound(low)}, {bound(high)}}}")
+    assert has_row(SLIDES, [label, *values])
+    assert " & ".join(intervals) in SLIDES
+
+
+def test_decision_model_scores_match_the_app_path():
+    """The trained model's own test run and the app path through recommend() give the same scores."""
+    assert TEMPORAL["paired_decision_minus_fusion"] == DECISION["test"]["E2"]["minus_fusion"]
+    assert TEMPORAL["paired_decision_topic_minus_fusion"] == TOPIC["test"]["E2"]["minus_fusion"]
+    assert TEMPORAL["summary"]["decision"]["ndcg"] == DECISION["test"]["E2"]["ndcg"]
+
+
+def cut_rows():
+    yield ["Tasks", *(str(c["tasks"]) for c in CUTS.values())]
+    yield ["Hidden references", *(str(c["hidden_edges"]) for c in CUTS.values())]
+    yield ["Papers, edges in the cut graph",
+           *(f"{c['historical_papers']:,}, {c['historical_edges']:,}" for c in CUTS.values())]
+    for method in ("cocitation", "hybrid", "fusion", "decision", "decision_topic"):
+        yield [METHODS[method], *(f3(c["summary"][method]["ndcg"]) for c in CUTS.values())]
+    for label, key in (("Rank fusion $-$ hybrid", "fusion_minus_hybrid"),
+                       ("Rank fusion $-$ cocitation", "fusion_minus_cocitation"),
+                       ("Decision model $-$ rank fusion", "decision_minus_fusion"),
+                       ("Decision model + topic $-$ rank fusion", "decision_topic_minus_fusion")):
+        yield [label, *(span(c[f"paired_{key}"]) for c in CUTS.values())]
+
+
+@pytest.mark.parametrize("cells", list(cut_rows()), ids=lambda cells: cells[0])
+def test_cut_year_table_row(cells):
+    assert has_row(REPORT, cells)
+
+
+LEARNER_LABELS = {"logistic": "Logistic regression", "hgb_no_ranks": "Gradient boosting, raw signals",
+                  "hgb": "Gradient boosting, raw signals and ranks (app)", "xgb": "XGBoost classifier",
+                  "xgb_rank": "XGBoost, ranking objective"}
+
+
+@pytest.mark.parametrize("key", LEARNER_LABELS)
+def test_learner_table_row(key):
+    learner = LEARNERS[key]
+    cells = [f3(learner["validation_ndcg"]), *(f3(learner["test"][s]["ndcg"]) for s in SUITES)]
+    assert has_row(REPORT, [LEARNER_LABELS[key], *cells])
+    bold = [rf"\textbf{{{c}}}" for c in [LEARNER_LABELS[key], *cells]]
+    assert has_row(SLIDES, [LEARNER_LABELS[key], *cells]) or has_row(SLIDES, bold)
+
+
+def test_app_learner_is_the_shipped_model():
+    hgb = LEARNERS["hgb"]
+    assert hgb["validation_ndcg"] == DECISION["validation_ndcg"]
+    assert all(hgb["test"][s]["ndcg"] == DECISION["test"][s]["ndcg"] for s in SUITES)
+
+
+def test_xgboost_differences_are_quoted():
+    spans = [span(LEARNERS["xgb"]["test"][s]["minus_hgb"]) for s in SUITES]
+    assert all(s.lstrip("+") in REPORT for s in spans)
+    assert ", ".join(spans) in SLIDES
+
+
+def ranker_rows():
+    fusion_ms, decision_ms = f"{LATENCY['fusion']['p50_ms']:.0f} ms", f"{LATENCY['decision']['p50_ms']:.0f} ms"
+
+    def row(label, per_suite, time):
+        return [label, *(f3(per_suite[s]["ndcg"]) for s in SUITES), time]
+
+    def seconds(result):
+        return f"{result['seconds_per_request']['p50']:.2f} s"
+
+    yield row("Rank fusion order", {s: LLM20["baselines"][s]["fusion"] for s in SUITES}, fusion_ms)
+    yield row("Decision model", {s: LLM20["baselines"][s]["decision_pool"] for s in SUITES}, decision_ms)
+    for size, label in (("0.5b", "SLM 0.5B"), ("1.5b", "SLM 1.5B")):
+        yield row(label, slm(SLM20, size)["suites"], seconds(slm(SLM20, size)))
+    yield row("LLM, text only", LLM20["suites"], seconds(LLM20))
+    yield row("LLM + graph RAG", GRAPH20["suites"], seconds(GRAPH20))
+    yield row("Decision model", {s: GRAPH100["baselines"][s]["decision_pool"] for s in SUITES}, decision_ms)
+    for size, label in (("0.5b", "SLM 0.5B"), ("1.5b", "SLM 1.5B")):
+        yield row(label, slm(SLM100, size)["suites"], seconds(slm(SLM100, size)))
+    yield row("LLM + graph RAG", GRAPH100["suites"], seconds(GRAPH100))
+
+
+@pytest.mark.parametrize("cells", list(ranker_rows()), ids=lambda cells: " ".join(cells[:2]))
+def test_ranker_table_row(cells):
+    assert has_row(REPORT, cells)
+
+
+def test_rankers_saw_the_same_candidates_and_none_won():
+    def baselines(result):
+        return {s: {k: v for k, v in result["baselines"][s].items() if k != "tasks"} for s in SUITES}
+
+    assert baselines(LLM20) == baselines(GRAPH20) == baselines(SLM20)
+    assert baselines(GRAPH100) == baselines(SLM100)
+    verdicts = [r["beats_decision"] for r in (LLM20, GRAPH20, GRAPH100)]
+    verdicts += [m["beats_decision"] for r in (SLM20, SLM100) for m in r["models"].values()]
+    assert not any(v for verdict in verdicts for v in verdict.values())
+    assert LLM20["seeds_shown"] == 30 and "titles of up to 30 saved papers" in REPORT
+
+
+def opinion_claims():
+    opinion = RESULTS["opinion"]
+    by = {s["method"]: s for s in opinion["summary"]}
+    lr, lexicon, majority = by["tfidf_logreg"], by["aspect_lexicon"], by["majority"]
+    low, high = lr["macro_f1_ci95"]
+    yield f"macro F1 of {f3(lr['macro_f1'])} [{f3(low)}, {f3(high)}] and accuracy {f3(lr['accuracy'])}"
+    yield f"aspect lexicon reaches {f3(lexicon['macro_f1'])}"
+    yield f"most common label {f3(majority['macro_f1'])}"
+    yield f"development reviews was {f3(opinion['dev_macro_f1'])}"
+    labels, matrix = opinion["labels"], lr["confusion_matrix"]
+    critical, mixed, positive = (labels.index(x) for x in ("critical", "mixed", "positive"))
+    opposite = matrix[critical][positive] + matrix[positive][critical]
+    ends = sum(matrix[critical]) + sum(matrix[positive])
+    yield f"{opposite} of the {ends} critical or positive reviews"
+    yield f"{matrix[mixed][positive]} of the {sum(matrix[mixed])} mixed reviews were predicted positive"
+    sizes, papers = opinion["split_sizes"], opinion["paper_counts"]
+    yield f"leaves {sum(sizes.values()):,} reviews"
+    yield (f"{sizes['train']:,} training, {sizes['dev']} development and {sizes['test']} test reviews, "
+           f"from {papers['train']}, {papers['dev']} and {papers['test']} papers")
+
+
+def search_and_diversity_claims():
+    by = {s["method"]: s for s in RESULTS["retrieval"]["summary"]}
+    bm25, tfidf = by["bm25"], by["tfidf"]
+    yield (f"BM25 reaches nDCG@10 of {f3(bm25['ndcg_at_10'])} [{f3(bm25['ndcg_at_10_ci95'][0])}, "
+           f"{f3(bm25['ndcg_at_10_ci95'][1])}] and MAP {f3(bm25['map'])}")
+    yield (f"against {f3(tfidf['ndcg_at_10'])} [{f3(tfidf['ndcg_at_10_ci95'][0])}, {f3(tfidf['ndcg_at_10_ci95'][1])}] "
+           f"and {f3(tfidf['map'])} for TF-IDF")
+    rec = {s["method"]: s for s in RESULTS["recommendation"]["summary"]}
+    plain, mmr = rec["hybrid"], rec["hybrid_mmr"]
+    yield f"from {f3(plain['diversity'])} to {f3(mmr['diversity'])}"
+    yield f"from {100 * plain['catalog_coverage']:.2f}\\% to {100 * mmr['catalog_coverage']:.2f}\\%"
+    yield f"from {f3(plain['ndcg_at_10'])} to {f3(mmr['ndcg_at_10'])}"
+    assert f3(plain["ndcg_at_10"]) == f3(TABLE["hybrid"]["ndcg"][2])
+    lat = {m: (LATENCY[m]["p50_ms"], LATENCY[m]["p95_ms"]) for m in LATENCY}
+    yield "{:.1f} and {:.1f} ms for cocitation".format(*lat["cocitation"])
+    yield "{:.1f} and {:.1f} ms for rank fusion".format(*lat["fusion"])
+    yield "{:.1f} and {:.1f} ms for the decision model".format(*lat["decision"])
+    yield "{:.1f} and {:.1f} ms with a topic".format(*lat["decision_topic"])
+    yield (f"takes {CATALOG['latency']['p50_ms']:.1f} ms at the median and {CATALOG['latency']['p95_ms']:.1f} ms "
+           f"at the 95th percentile over {CATALOG['latency']['queries']} queries")
+
+
+def data_and_graph_claims():
+    g = RESULTS["graph"]
+    yield f"The corpus has {g['papers']:,} papers, {g['abstracts']:,} of them with an abstract"
+    yield f"gives {g['edges']:,} directed edges"
+    yield f"{g['isolates']} papers have no edge inside the corpus"
+    yield f"component holds {g['largest_component']:,} papers"
+    yield f"finds {g['communities']} communities with modularity {f3(g['modularity'])}"
+    yield f"(Spearman correlation {f3(g['pagerank_indegree_spearman'])})"
+    yield f"({f3(g['pagerank_external_citations_spearman'])})"
+    yield f"The result is {CATALOG['papers']:,} papers, {CATALOG['abstracts']:,} of them with an abstract"
+    yield f"The graph keeps only the {TEMPORAL['historical_papers']:,} papers published up to 2020, with " \
+          f"{TEMPORAL['historical_edges']:,} edges"
+    yield f"Each of the {TEMPORAL['tasks']} papers"
+    yield f"{TEMPORAL['hidden_edges']} in total"
+    yield f"For {AUTHOR['authors']} authors"
+    yield f"median size of {AUTHOR['median_library']:.0f}"
+    yield f"{AUTHOR['targets']:,} in total"
+    rec = RESULTS["recommendation"]
+    yield f"{rec['tasks']} papers lose {rec['masked_edges']} random citation links"
+    per_cut = DECISION["tasks_per_cutoff"]
+    yield f"This gives {sum(per_cut.values()):,} tasks"
+    yield f"the {per_cut[str(DECISION['validation_cutoff'])]} tasks of cut year {DECISION['validation_cutoff']}"
+
+
+def result_claims():
+    yield f"nDCG@10 of {three(TABLE['cocitation']['ndcg'])}"
+    yield f"reaches {three(TABLE['decision']['ndcg'])}"
+    yield f"reaches {three(TABLE['decision_topic']['ndcg'])}"
+    yield f"by {span(TEMPORAL['paired_cocitation_minus_ppr']).lstrip('+')}"
+    yield f"by {span(AUTHOR['paired_cocitation_minus_content']).lstrip('+')}"
+    percent = [f"{round(100 * h)}\\%" for h in TABLE["decision_topic"]["hit"]]
+    fusion = [f"{round(100 * h)}\\%" for h in TABLE["fusion"]["hit"]]
+    yield f"{percent[0]}, {percent[1]} and {percent[2]} of the tasks, against {fusion[0]}, {fusion[1]} and {fusion[2]}"
+    text_only = LLM20["suites"]["E3"]["minus_decision_pool"]
+    yield f"by {f3(-text_only['mean'])} [{bound(text_only['ci95'][0])}, {bound(text_only['ci95'][1])}] on Test 3"
+    yield ", ".join(span(GRAPH100["suites"][s]["minus_decision_pool"]).lstrip("+") for s in SUITES[:2])
+    yield f"reaches {three([GRAPH100['suites'][s]['ndcg'] for s in SUITES])}"
+    yield (f"needs {GRAPH100['seconds_per_request']['p50']:.0f} seconds per request where the model needs "
+           f"{LATENCY['decision']['p50_ms']:.0f} milliseconds")
+    yield f"For {WITNESSES['only_newer_witnesses']} of the {WITNESSES['hidden_with_witness']} hidden papers"
+    yield f"moves cocitation from {f3(TABLE['cocitation']['ndcg'][2])} to {f3(WITNESSES['cocitation_ndcg_past_witnesses'])}"
+    chosen = ROUND2["validation_ndcg"][ROUND2["chosen"]]
+    yield (f"It reached {f3(chosen)} on the validation cut but only {f3(ROUND2['test']['E3']['ndcg'])} on Test 3, "
+           f"against {f3(DECISION['test']['E3']['ndcg'])} for the first model")
+
+
+@pytest.mark.parametrize("claim", [*result_claims(), *opinion_claims(), *search_and_diversity_claims(),
+                                   *data_and_graph_claims()])
+def test_report_quotes_artifact(claim):
+    assert claim in REPORT, f"report/main.tex should say {claim!r}; rerun the script or update the text"
+
+
+def slide_claims():
+    yield f"Cocitation scores {three(TABLE['cocitation']['ndcg'])}"
+    yield f"reaches {three(TABLE['decision_topic']['ndcg'])}"
+    yield f"is {three(TABLE['decision_topic']['hit'])}, against {three(TABLE['fusion']['hit'])} for rank fusion"
+    yield f"reaches {three([GRAPH100['suites'][s]['ndcg'] for s in SUITES])}"
+    yield f"{GRAPH100['seconds_per_request']['p50']:.0f} s per request against {LATENCY['decision']['p50_ms']:.0f} ms"
+    by = {s["method"]: s for s in RESULTS["opinion"]["summary"]}
+    yield f"\\bigmetric{{{f3(by['tfidf_logreg']['macro_f1'])}}}"
+    yield f"Aspect lexicon {f3(by['aspect_lexicon']['macro_f1'])}, majority label {f3(by['majority']['macro_f1'])}"
+    g = RESULTS["graph"]
+    yield f"{g['communities']} communities, modularity {f3(g['modularity'])}"
+    yield f"(Spearman {f3(g['pagerank_indegree_spearman'])})"
+    yield f"\\bigmetric{{{g['papers']:,}}}"
+    yield f"\\bigmetric{{{g['edges']:,}}}"
+    yield f"\\bigmetric{{{CATALOG['papers']:,}}}"
+    yield f"\\bigmetric{{{TEMPORAL['tasks']}}}"
+    yield f"\\bigmetric{{{AUTHOR['authors']}}}"
+    yield f"\\bigmetric{{{RESULTS['recommendation']['masked_edges']}}}"
+    yield f"{CUTS[2021]['tasks']} and {CUTS[2022]['tasks']} test papers"
+    yield f"{sum(DECISION['tasks_per_cutoff'].values()):,} tasks"
+    yield f"in {LATENCY['decision_topic']['p50_ms']:.0f} ms"
+
+
+@pytest.mark.parametrize("claim", list(slide_claims()))
+def test_slides_quote_artifact(claim):
+    assert claim in SLIDES, f"slides/main.tex should say {claim!r}"
+
+
+def test_documents_link_the_code_and_the_results():
+    metadata = (ROOT / "report/metadata.tex").read_text()
+    assert r"\newcommand{\RepoURL}{https://github.com/hungtrab/ResearchLens}" in metadata
+    assert re.search(r"\\newcommand\{\\ResultsURL\}\{https://github\.com/hungtrab/ResearchLens/blob/main/RESULTS\.md\}",
+                     metadata)
+    assert (ROOT / "RESULTS.md").exists()
+    for text in (REPORT, SLIDES):
+        assert r"\url{\RepoURL}" in text and r"\url{\ResultsURL}" in text
+
+
+def test_results_page_is_up_to_date():
+    assert (ROOT / "RESULTS.md").read_text() == render(), "run: uv run python -m scripts.results_md"
+
+
+@pytest.mark.parametrize("path", ["report/main.tex", "slides/main.tex", "README.md", "RESULTS.md"])
+def test_documents_use_no_long_dashes(path):
+    text = (ROOT / path).read_text()
+    assert "\u2014" not in text and "\u2013" not in text
+    prose = [line for line in text.splitlines() if r"\draw" not in line and not line.lstrip().startswith("|")]
+    assert not any(" -- " in line or "---" in line for line in prose)

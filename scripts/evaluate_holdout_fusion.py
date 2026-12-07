@@ -8,7 +8,7 @@ from researchlens.evaluation import bootstrap_mean, ranking_metrics
 from researchlens.mining import MiningEngine
 
 ROOT = Path(__file__).resolve().parents[1]
-METHODS = ("content", "graph", "cocitation", "hybrid", "fusion")
+METHODS = ("popular", "content", "graph", "cocitation", "hybrid", "fusion")
 
 
 def main():

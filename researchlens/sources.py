@@ -81,7 +81,3 @@ class OpenAlex:
         try:
             return {'items':[normalize_work(w) for w in data['results'] if w.get('title')], 'total':data['meta']['count'],'method':'OpenAlex live search','source_url':'https://openalex.org/works','cached_seconds':300}
         except (AttributeError,KeyError,TypeError,ValueError) as exc:raise SourceUnavailable('OpenAlex returned incomplete search metadata.') from exc
-    def paper(self,pid):
-        if not re.fullmatch(r'W[0-9]+',pid):raise ValueError('Invalid OpenAlex ID')
-        try:return normalize_work(self.get('/works/'+pid,{'select':WORK_FIELDS}))
-        except (AttributeError,TypeError,ValueError) as exc:raise SourceUnavailable('OpenAlex returned invalid paper metadata.') from exc
