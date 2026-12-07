@@ -7,12 +7,14 @@
 \usepackage{graphicx,booktabs,tabularx,array,amsmath,amssymb}
 \usepackage{caption,subcaption,float,placeins,enumitem}
 \usepackage[numbers,sort&compress]{natbib}
+\renewcommand{\bibfont}{\small}
+\setlength{\bibsep}{2pt}
 \usepackage[hidelinks,unicode]{hyperref}
 \usepackage{doi}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 \input{metadata.tex}
-\newcommand{\TestCount}{351}
+\newcommand{\TestCount}{411}
 \captionsetup{font=small}
 \setlength{\emergencystretch}{2em}
 \renewcommand{\topfraction}{0.85}
@@ -54,7 +56,7 @@ Members: & Tran Quang Hung, 20235502\\
 \begin{abstract}
 A student who has saved a few papers on a new topic often does not know which paper to read next. ResearchLens takes that small library and ranks the other papers of a collection we gathered from the web: 3,595 papers on AI and machine learning with 13,481 citation links between them, and 1,320 peer reviews. Our own code collects the papers from the OpenAlex API, fills missing abstracts from the arXiv API and crawls the websites of eight AI conferences for a larger catalog. We treat the task as a recommender system built from web mining. Citations play the role of hyperlinks for link analysis, the text of each paper gives a content signal, and the peer reviews are mined for opinions that the app shows next to each suggestion.
 
-We have no logs of real readers, so we test by hiding citations. Test 1 keeps only the papers up to 2020 and asks each method to recover a third of the references of 219 later papers. Test 2 predicts the papers that 250 authors cite for the first time after 2020. Test 3 hides 442 random citation links. Cocitation is the best single signal in all three tests, with nDCG@10 of 0.173, 0.099 and 0.305, and MAP@10, one of the metrics of our proposal, orders the methods the same way. Rank fusion of cocitation with a text and network hybrid beats the hybrid in every test. A gradient boosting model trained on 2,081 tasks generated from older years reaches 0.224, 0.132 and 0.297. Given one sentence about the reader's topic it reaches 0.237, 0.182 and 0.304, and its gain over rank fusion has a 95\% interval above zero in all three tests and at the cut years 2021 and 2022. A large language model that sees the citation evidence of 100 candidates ranks about as well as this model, but it needs 202 seconds per request where the model needs 85 milliseconds. A TF-IDF and logistic regression classifier labels reviews as critical, mixed or positive with macro F1 of 0.469, and a ridge regression predicts the reviewer's score with RMSE 1.409, against 1.609 for always predicting the mean score.
+We have no logs of real readers, so we test by hiding citations. Test 1 keeps only the papers up to 2020 and asks each method to recover a third of the references of 219 later papers. Test 2 predicts the papers that 250 authors cite for the first time after 2020. Test 3 hides 442 random citation links. Cocitation is the best single signal in all three tests, with nDCG@10 of 0.173, 0.099 and 0.305, and MAP@10, one of the metrics of our proposal, orders the methods the same way. Rank fusion of cocitation with a text and network hybrid beats the hybrid in every test. A gradient boosting model trained on 2,081 tasks generated from older years reaches 0.224, 0.132 and 0.297. Given one sentence about the reader's topic it reaches 0.237, 0.182 and 0.304, and its gain over rank fusion has a 95\% interval above zero in all three tests and at the cut years 2021 and 2022. A large language model that sees the citation evidence of 100 candidates ranks about as well as this model, but it needs 202 seconds per request where the model needs 85 milliseconds. With nothing saved yet, the reader can type a question. A search that merges BM25 with a small embedding model, followed by cocitation from its five best results, finds the references of the 219 papers of Test 1 from their titles with nDCG@10 of 0.264, against 0.219 for the search alone. Given the ten best papers, a language model chooses papers to read first with P@5 of 0.292, against 0.200 when it names papers from memory, and 276 of the 294 phrases it quotes appear word for word in the paper it cites. A TF-IDF and logistic regression classifier labels reviews as critical, mixed or positive with macro F1 of 0.469, and a ridge regression predicts the reviewer's score with RMSE 1.409, against 1.609 for always predicting the mean score.
 
 \medskip\noindent\textbf{Source code.} \url{\RepoURL}\par
 \noindent\textbf{Evaluation results.} \url{\ResultsURL}
@@ -69,7 +71,7 @@ We have no logs of real readers, so we test by hiding citations. Test 1 keeps on
 \section{Introduction}
 Finding the first few papers on a new topic is not hard. A search engine and one survey paper usually get a student there. The next step is harder. With five saved papers, the student still has to pick the next one from thousands of related papers, and keyword search helps little because the student does not yet know the words the field uses.
 
-ResearchLens starts from the papers the student has saved. The input is this small library and the output is a ranked list of other papers worth reading next. Each suggestion comes with evidence the student can check, for example ``12 papers cite this paper alongside a saved paper'', and with what peer reviewers wrote about it when reviews exist.
+ResearchLens starts from the papers the student has saved. The input is this small library and the output is a ranked list of other papers worth reading next. Each suggestion comes with evidence the student can check, for example ``12 papers cite this paper alongside a saved paper'', and with what peer reviewers wrote about it when reviews exist. A student who has saved nothing yet can start from a question instead.
 
 The project is a web mining project in the sense of Liu's textbook \citep{liu2011}, and Table~\ref{tab:liu} shows which chapters of the book it uses. We collect the data from the web, with a harvester for the OpenAlex API, a crawler for the arXiv API and a crawler for conference websites. We analyse the citations between papers the way link analysis treats hyperlinks between web pages, with PageRank, HITS and cocitation, which is web structure mining. We mine the text of papers and of peer reviews posted on OpenReview, including the opinions in the reviews, which is web content mining. The ranking itself is a recommender system. A citing paper plays the role of a user, the papers it cites are the items that user chose, and a citation is implicit positive feedback \citep{mcnee2002}. We have no usage logs, so the project does no web usage mining. Test 2, which predicts what an author cites next, is the closest we get to a usage signal.
 
@@ -78,7 +80,7 @@ The project is a web mining project in the sense of Liu's textbook \citep{liu201
 \begin{tabularx}{\linewidth}{@{}P{4.4cm}L@{}}\toprule
 Chapter & In ResearchLens\\\midrule
 3 Supervised learning & Decision model with gradient boosted trees, review classifier, score regression\\
-6 Information retrieval and web search & BM25 and TF-IDF search over the corpus, SQLite FTS5 index over the catalog, tested on SciFact\\
+6 Information retrieval and web search & BM25, TF-IDF and embedding search over the corpus, merged by rank fusion; SQLite FTS5 index over the catalog; tested on SciFact and Test 4\\
 7 Social network analysis & Citation graph with PageRank, personalized PageRank, HITS, cocitation and Louvain communities\\
 8 Web crawling & Conference crawler that obeys robots.txt, arXiv crawler that follows the API terms, OpenAlex harvester; all cache every answer and back off after errors\\
 9 Structured data extraction & One hand-written wrapper per site, for HTML paper lists, proceedings pages, the XML of the ACL Anthology and the Atom XML of arXiv\\
@@ -88,10 +90,11 @@ Chapter & In ResearchLens\\\midrule
 \end{tabularx}
 \end{table}
 
-We ask the same two questions as in our progress report.
+We ask the two questions of our progress report and a third one about a reader who has saved nothing yet.
 \begin{itemize}
 \item \textbf{RQ1.} Which kind of evidence finds the papers a reader needs next: how popular a paper is, how similar its text is to the library, how close it is in the citation network, or how often other papers cite it together with the saved papers?
 \item \textbf{RQ2.} Does combining these signals work better than the best single one? We compare a fixed combination rule, a learned model and language models used as rankers.
+\item \textbf{RQ3.} Before anything is saved, the reader can only ask a question. Does cocitation from the best search results improve on search alone, and does a language model that answers from the retrieved papers (retrieval augmented generation, RAG) cite real papers?
 \end{itemize}
 
 Our contributions are the following.
@@ -100,6 +103,7 @@ Our contributions are the following.
 \item Link analysis of the citation graph, with named communities and HITS hubs and authorities, and seven recommenders, from global PageRank to a gradient boosting model that learns from 2,081 tasks built automatically from older years, without any manual labels.
 \item An offline evaluation with three tests built from hidden citations, three cut years, nDCG@10 next to the P@10 and MAP@10 of our proposal, and paired bootstrap intervals, including small and large language models used as rankers on the same candidates.
 \item Opinion mining of the peer reviews, which labels each review and predicts the reviewer's score, and a web application with a dashboard that shows every suggestion with its evidence.
+\item Search by meaning with a small embedding model that runs on the CPU, merged with BM25, and a start for a reader with an empty library: the question is searched, cocitation from the best results adds papers, and a language model can answer from these papers while code checks every phrase it quotes.
 \end{itemize}
 
 \paragraph{From proposal to delivery.} Table~\ref{tab:plan} maps the four work packages of our proposal to what we built and to the part of this report that evaluates it. Three items changed. OpenReview, one of the three planned sources, now answers programs that are not logged in with a challenge page, so its reviews come from the copy in PeerRead. RMSE needs a rating to compare with and a citation has none, so we use RMSE for the reviewer's score rather than for the recommenders. The user demo is the flow of Figure~\ref{fig:demo}, without a study of real readers.
@@ -109,7 +113,7 @@ Our contributions are the following.
 \begin{tabularx}{\linewidth}{@{}P{2.1cm}P{3.5cm}LP{2.5cm}@{}}\toprule
 Work package & Proposal & Delivered & Evaluated in\\\midrule
 M1 Data and IE & OpenReview, arXiv and OpenAlex; crawl and clean; entities for paper, author, venue and topic & OpenAlex harvester, arXiv crawler and conference crawler; OpenReview reviews through PeerRead; deduplication; author, venue and topic entities that filter the search & Section~\ref{sec:data}, with a check of the arXiv matcher\\
-M2 IR and query & Indexing, search, BM25 and TF-IDF, query processing & BM25 search over the corpus, SQLite FTS5 over the catalog, filters by entity and year & Section~\ref{sec:search}, on SciFact\\
+M2 IR and query & Indexing, search, BM25 and TF-IDF, query processing & BM25 and embedding search over the corpus, SQLite FTS5 over the catalog, filters by entity and year, a start from a question & Sections~\ref{sec:rq3} and \ref{sec:search}, on Test 4 and SciFact\\
 M3 Graph mining & Citation graph, PageRank and HITS, communities & PageRank, personalized PageRank, HITS, cocitation, Louvain communities named by their terms & Section~\ref{sec:links}\\
 M4 Recommendation and UI & Recommender, dashboard, integration, demo & Seven recommenders and two decision models in one web app with a dashboard & Sections~\ref{sec:system} and \ref{sec:eval}\\
 Evaluation & Precision@K, MAP, RMSE, user demo & P@10, MAP@10, nDCG@10 and Hit@10; RMSE of the reviewer's score; the demo flow & Sections~\ref{sec:rq1} and \ref{sec:opinionresults}, Figure~\ref{fig:demo}\\
@@ -124,7 +128,8 @@ The repository at \url{\RepoURL} holds the code, the data snapshot, the per task
 \item To cover every item of the proposal, we added the arXiv crawler, entity filters for authors, venues and topics, a dashboard in place of the evaluation page, P@10 and MAP@10 for the recommenders, and a regression for the reviewer's score evaluated with RMSE.
 \item The conference crawler now reads robots.txt before it fetches from a site. This changed the catalog from the 129,596 papers of the progress report to 132,114, with fewer abstracts (Section~\ref{sec:data}).
 \item We ran the two experiments the progress report listed as next steps. XGBoost, with and without its ranking objective, replaced the learner of the decision model in a controlled comparison (Section~\ref{sec:learners}), and Test 1 was repeated with the cut years 2021 and 2022 (Section~\ref{sec:cutyears}).
-\item We removed the project folders, the PDF reader with notes and the one sentence summaries that a small language model wrote for each suggestion. None of them helps choose the next paper. In one check of 20 summaries, 3 made claims that the abstract did not support, and the abstract was already on the screen. We also removed an optional Solr backend, a live OpenAlex search and the experiments that served only these parts. The code of the app, the scripts and the tests went from about 11,300 to about 5,700 lines, and the additions for the proposal bring them to about 6,500.
+\item We removed the project folders, the PDF reader with notes and the one sentence summaries that a small language model wrote for each suggestion. None of them helps choose the next paper. In one check of 20 summaries, 3 made claims that the abstract did not support, and the abstract was already on the screen. We also removed an optional Solr backend, a live OpenAlex search and the experiments that served only these parts. The code of the app, the scripts and the tests went from about 11,300 to about 5,700 lines. The additions for the proposal bring them to about 6,500, and the embedding search with the start from a question to about 7,300.
+\item We added search by meaning with an embedding model and the start from a question for a reader with an empty library, with its own test (Section~\ref{sec:rq3}).
 \item We did not host a public demo. The app runs on any laptop from one Docker command (Section~\ref{sec:system}).
 \end{itemize}
 
@@ -135,7 +140,7 @@ Section~\ref{sec:related} covers related work, Section~\ref{sec:data} the data c
 
 \paragraph{Link analysis.} PageRank \citep{page1999} scores a page by how often a random surfer visits it. Personalized PageRank restarts the walk at chosen pages \citep{haveliwala2002}, which turns it into a graph based recommender when the restart pages are the user's items. HITS \citep{kleinberg1999} gives every page a hub score and an authority score. Small \citep{small1973} defined cocitation as the number of documents that cite two papers together, the citation counterpart of item to item collaborative filtering. Louvain \citep{blondel2008} finds communities by greedy modularity optimization.
 
-\paragraph{Ranking.} Gradient boosted trees \citep{friedman2001,chen2016xgboost} are a common learner for learning to rank. Reciprocal rank fusion \citep{cormack2009} merges ranked lists without training. Maximal marginal relevance (MMR) \citep{carbonell1998} trades relevance against redundancy. SPECTER \citep{cohan2020} embeds papers with a transformer trained on citations. RankGPT \citep{sun2023rankgpt} showed that a large language model (LLM) can rerank a list of candidates placed in its prompt. We measure with nDCG \citep{jarvelin2002} and compare methods with bootstrap intervals \citep{efron1993}.
+\paragraph{Ranking.} Gradient boosted trees \citep{friedman2001,chen2016xgboost} are a common learner for learning to rank. Reciprocal rank fusion \citep{cormack2009} merges ranked lists without training. Maximal marginal relevance (MMR) \citep{carbonell1998} trades relevance against redundancy. SPECTER \citep{cohan2020} embeds papers with a transformer trained on citations. RankGPT \citep{sun2023rankgpt} showed that a large language model (LLM) can rerank a list of candidates placed in its prompt. BGE \citep{xiao2023cpack} is a family of text embedding models trained for retrieval. Retrieval augmented generation (RAG) \citep{lewis2020rag} lets a language model answer from retrieved passages rather than from its memory alone. We measure with nDCG \citep{jarvelin2002} and compare methods with bootstrap intervals \citep{efron1993}.
 
 \paragraph{Opinion mining of peer reviews.} PeerRead \citep{kang2018} released peer reviews with reviewer scores from ICLR 2017 and other venues and used them to predict acceptance and aspect scores. We use its ICLR 2017 reviews and derive the opinion label of each review from its score.
 
@@ -218,7 +223,7 @@ Each citing paper gives one vote, however many saved papers it cites. These citi
 \fig{network}{0.78}{The 160 papers with the highest PageRank. Node size shows PageRank, color shows the Louvain community and edges point from the citing to the cited paper. The three largest nodes carry their titles.}{fig:network}
 
 \section{Recommendation methods}\label{sec:methods}
-The input is a library $S$ of saved papers. Every other paper in the corpus is a candidate. A method gives every candidate a score and the app shows the ten best with their evidence. With an empty library the app falls back to global PageRank.
+The input is a library $S$ of saved papers. Every other paper in the corpus is a candidate. A method gives every candidate a score and the app shows the ten best with their evidence. With an empty library the app falls back to global PageRank, unless the reader types a question (Section~\ref{sec:rq3}).
 
 \subsection{Single signals}
 \begin{itemize}
@@ -276,14 +281,14 @@ Part & Technology & Role\\\midrule
 Collection & Python, httpx, the HTML, XML and robots.txt parsers of the standard library & OpenAlex harvester, arXiv crawler and conference crawler with robots.txt check, cache, retries and resume\\
 Storage & JSON Lines, SQLite, SQLite FTS5 & Corpus snapshot, reader libraries, conference catalog index\\
 Mining & NetworkX, scikit-learn, NumPy, SciPy & PageRank, HITS, Louvain, TF-IDF, BM25, gradient boosting, logistic regression\\
-Embeddings & SPECTER through sentence-transformers, run once offline & Paper vectors for two decision model signals\\
+Embeddings & SPECTER through sentence-transformers, run once offline; bge-small-en-v1.5 through ONNX Runtime & Paper vectors for two decision model signals; search by meaning\\
 Web app & FastAPI, plain JavaScript, SVG & REST API, six pages with a dashboard, interactive citation graph\\
-Language models & Qwen2.5 with llama.cpp, GLM 5.3 Flash through the NVIDIA API & Ranker comparison only, not part of the app\\
+Language models & Qwen2.5 with llama.cpp, GLM 5.3 Flash through the NVIDIA API & Ranker comparison; optional written answers to a question\\
 Packaging & uv lock file, Docker & Reproducible install, one command start\\\bottomrule
 \end{tabularx}
 \end{table}
 
-The interface follows the user flow of our proposal (Figure~\ref{fig:demo}). A reader searches for ``deep learning'', opens a result, explores its citation neighborhood, saves papers, and gets recommendations with their evidence. The app has six pages. \emph{Discover papers} searches the corpus with BM25, by default mixed with PageRank, and saves papers to the library. \emph{Conference library} searches the crawled catalog and imports papers into the corpus. \emph{My library} lists the saved papers, exports them as BibTeX and shows the recommendations. \emph{Citation network} draws the graph with PageRank as node size and communities as colors. \emph{Peer reviews} browses the reviews and runs the opinion classifier and the score regression on new text. \emph{Dashboard} shows the data sources, the corpus by topic, venue and year, the named communities, the HITS hubs and authorities, and the results of every test with a choice of metric (Figure~\ref{fig:dashboard}).
+The interface follows the user flow of our proposal (Figure~\ref{fig:demo}). A reader searches for ``deep learning'', opens a result, explores its citation neighborhood, saves papers, and gets recommendations with their evidence. The app has six pages. \emph{Discover papers} searches the corpus with BM25 and with embeddings, merged by default, and saves papers to the library. \emph{Conference library} searches the crawled catalog and imports papers into the corpus. \emph{My library} lists the saved papers, exports them as BibTeX and shows the recommendations, or for an empty library the starting points for a question (Section~\ref{sec:rq3}). \emph{Citation network} draws the graph with PageRank as node size and communities as colors. \emph{Peer reviews} browses the reviews and runs the opinion classifier and the score regression on new text. \emph{Dashboard} shows the data sources, the corpus by topic, venue and year, the named communities, the HITS hubs and authorities, and the results of every test with a choice of metric (Figure~\ref{fig:dashboard}).
 
 The paper view shows the entities of a paper: its authors, its venue, its topics and, when the crawler found the paper on arXiv, its arXiv categories. The authors and the venue come from the structured records of OpenAlex, which also gives each work up to three topic labels. The authors, the venue and the topics are links that filter the search, so a reader can list the other papers of an author, a venue or a topic. The paper view also lists method, dataset, DOI and arXiv mentions found by regular expressions in the abstract, and the TF-IDF keywords of the paper. We did not evaluate this extraction, because we have no labels for it.
 
@@ -301,7 +306,7 @@ The paper view shows the entities of a paper: its authors, its venue, its topics
 \caption{Two parts of the dashboard.}\label{fig:dashboard}
 \end{figure}
 
-The app starts with one command, either through uv or through Docker, and needs no GPU, API key or language model. An automated suite of \TestCount\ tests covers the mining functions, the API, the library store, the catalog import, including concurrent imports, the parsing and matching of the arXiv crawler, and the agreement between the numbers in this report and the result files.
+The app starts with one command, either through uv or through Docker, and needs no GPU or API key. The embedding model has 33 million parameters and runs on the CPU. Written answers to a question need a language model behind an API and are off without one. An automated suite of \TestCount\ tests covers the mining functions, the API, the library store, the catalog import, including concurrent imports, the parsing and matching of the arXiv crawler, the search by embedding, the check of quoted phrases, and the agreement between the numbers in this report and the result files.
 
 \FloatBarrier
 \section{Evaluation}\label{sec:eval}
@@ -313,6 +318,7 @@ We have no logs of real readers, so we build tasks from citations. A task hides 
 \item \textbf{Test 2, an author's next reading.} For 250 authors, the library is the set of papers the author cited up to 2020, with a median size of 8. The targets are the papers the author cites for the first time after 2020, 1,899 in total. This test is the closest to a real reader, because the library and the targets come from the same person.
 \item \textbf{Test 3, random links.} 120 papers lose 442 random citation links, a third of their references, and the rest of the graph stays as it is, newer papers included.
 \end{itemize}
+Test 4, for a reader who has saved nothing, follows in Section~\ref{sec:rq3}.
 
 The main metric is nDCG@10 with binary relevance \citep{jarvelin2002}. With $\mathrm{rel}_i = 1$ when the paper at rank $i$ is hidden,
 \begin{equation}
@@ -450,6 +456,27 @@ LLM + graph RAG & 0.242 & 0.135 & 0.310 & 202.13 s \\\bottomrule
 
 \fig{cost}{0.78}{Mean nDCG@10 over the three tests against the median time per request, on a log scale. The number in parentheses is the number of candidates.}{fig:cost}
 
+\subsection{RQ3: a question before any paper is saved}\label{sec:rq3}
+With an empty library, the recommenders can only show the PageRank list. Test 4 asks whether a question can take the place of the library. It reuses the 219 papers of Test 1. The title of each paper is the question, and all its references published up to 2020, 12.1 on average, are the papers to find among the 2,520 papers up to 2020. Every retrieval starts with a search. The embedding search ranks papers by the cosine between the vector of the question and the vector of each title and abstract, both from the model bge-small-en-v1.5 \citep{xiao2023cpack}, and keeps the 100 closest. The merged search fuses this list with the 100 best papers by BM25 through reciprocal rank fusion with $k = 60$. The citation step then treats the five best results as saved papers, ranks the papers that other papers cite together with them, and fuses this list with the search list in the same way. The cut year 2018, with 113 questions from papers of 2019 and 2020, chose this setting among 30: the three searches alone, or followed by cocitation, network closeness or rank fusion started from 5, 10 or 20 results. It reached 0.276 there, against 0.219 for the merged search.
+
+\begin{table}[htbp]\centering\small
+\caption{Test 4: the title of a paper published after 2020 is the question, and its references up to 2020 are the papers to find. 219 questions; the interval is for nDCG@10.}\label{tab:questions}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Retrieval & nDCG@10 & 95\% interval & P@10 & MAP@10\\\midrule
+BM25 & 0.199 & [0.173, 0.225] & 0.153 & 0.084\\
+BM25 + PageRank, the former default & 0.210 & [0.185, 0.236] & 0.161 & 0.088\\
+Embedding & 0.173 & [0.152, 0.195] & 0.146 & 0.069\\
+BM25 + embedding, merged & 0.219 & [0.195, 0.245] & 0.164 & 0.093\\
+Merged, then cocitation from 5 results & 0.264 & [0.238, 0.291] & 0.221 & 0.112\\\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:questions} gives the test results. The merged search beats BM25 by +0.020 [0.004, 0.036], although the embedding alone falls below BM25 on these titles, by $-$0.026 [$-$0.051, $-$0.001]. It is not clearly better than BM25 with PageRank, the former default of the search box, at +0.009 [$-$0.008, 0.026]. The citation step adds +0.045 [0.034, 0.056] to the merged search. It helps on 121 questions, hurts on 32 and changes nothing on 66. On average it brings 3.8 new papers into the first ten, 0.85 of them papers to find, and pushes out 0.28 papers to find. On validation, network closeness from the same five results came close, at 0.273, so the gain comes from the citations around the best results more than from one way of scoring them.
+
+A language model can then answer from these papers, as in retrieval augmented generation \citep{lewis2020rag}. For 50 questions drawn at random, GLM 5.3 Flash with low reasoning effort read the first ten retrieved papers, each with the first 120 words of its abstract. It had to answer in at most five sentences, back each sentence with phrases of 5 to 15 words copied from the papers it used, and list up to five of the ten papers to read first. Code then looked for each phrase in the paper it names. The same model was also asked, with no papers in the prompt, for up to five papers up to 2020 to read first. 48 of the 50 answers were valid JSON, and every sentence in them carried a quote. Of the 294 quoted phrases, 276 appear word for word in the paper they cite. Of the other 18, 12 cite a paper with no abstract in the corpus, where the model quoted the title, often too short to check, or wrote from memory, and the remaining 6 change a word, such as characterizes for characterize, or quote the paper from memory.
+
+The papers the model put first are cited by the paper of the question at P@5 of 0.292, against 0.196 for the first five retrieved papers, +0.096 [0.032, 0.156], so the model orders the ten papers better than the retrieval does. Without the papers it reaches 0.200, and the answers with papers are +0.092 [0.020, 0.164] better. A hit counts every reference, so only the model without papers can score with papers published after 2020, and the comparison favors it. Of the 250 papers it named, 183 carry the exact title of a paper in the corpus or in Semantic Scholar \citep{s2api}, once a name in parentheses at the end, such as (TransE), is dropped. The other 67 are invented or renamed, for example ``LIME: Local Interpretable Model-agnostic Explanations'' for the paper by Ribeiro and others that begins ``Why Should I Trust You?''. An answer with papers took 5.0 seconds at the median.
+
 \subsection{Diversity}
 On Test 3 we measured the hybrid with and without MMR at $\lambda = 0.15$. MMR raised the diversity of the ten suggestions, one minus their mean pairwise TF-IDF cosine, from 0.406 to 0.501. The share of the corpus that appears in at least one list rose from 8.46\% to 9.93\%, and nDCG@10 rose from 0.112 to 0.130. MMR is off by default in the app, so the rankings a reader sees are the ones we evaluated, and the reader can turn it on with the slider.
 
@@ -467,23 +494,25 @@ The score regression reaches RMSE 1.409 [1.225, 1.590] and mean absolute error 1
 \end{figure}
 
 \subsection{Search and speed}\label{sec:search}
-On SciFact, BM25 reaches nDCG@10 of 0.651 [0.605, 0.697] and MAP 0.616, against 0.621 [0.577, 0.665] and 0.571 for TF-IDF (Figure~\ref{fig:reviews}), so the search box uses BM25. Both index the title twice and the abstract, with no tuning on the test queries.
+On SciFact, BM25 reaches nDCG@10 of 0.651 [0.605, 0.697] and MAP 0.616, against 0.621 [0.577, 0.665] and 0.571 for TF-IDF (Figure~\ref{fig:reviews}). Both index the title twice and the abstract, with no tuning on the test queries. The embedding search reaches 0.721 [0.680, 0.763], +0.070 [0.031, 0.111] over BM25, and the merged search 0.697 [0.654, 0.739]. The model card of bge suggests an instruction before each query, but on the 809 training claims it scored 0.748 against 0.757 without it, so queries are embedded as they are. The embedding alone is best on SciFact, whose queries are full sentences, and below BM25 on the short titles of Test 4. The merged search is close to the best on both, $-$0.024 [$-$0.055, 0.004] against the embedding on SciFact, so it is the default of the search box.
 
-We measured speed warm, in the server process and without HTTP. The median and 95th percentile per recommendation are 0.7 and 1.3 ms for cocitation, 20.8 and 79.2 ms for rank fusion, 84.7 and 148.0 ms for the decision model and 89.0 and 157.6 ms with a topic. A search in the conference catalog of 132,114 papers takes 37.8 ms at the median and 126.5 ms at the 95th percentile over 100 queries. This is fast enough for interactive use on a laptop.
+We measured speed warm, in the server process and without HTTP. A search of the corpus takes 5.4 ms at the median with BM25 and 28.1 ms with the merged search, which embeds the query on the CPU. The median and 95th percentile per recommendation are 0.7 and 1.3 ms for cocitation, 20.8 and 79.2 ms for rank fusion, 84.7 and 148.0 ms for the decision model and 89.0 and 157.6 ms with a topic. A search in the conference catalog of 132,114 papers takes 37.8 ms at the median and 126.5 ms at the 95th percentile over 100 queries. This is fast enough for interactive use on a laptop.
 
 \section{Discussion and limitations}\label{sec:limits}
 \paragraph{Citations are not reading.} All three tests use citations as a stand in for what a reader needs next. A paper can be worth reading without being cited, and authors cite papers they never read closely. Test 2 is the nearest to a real reader and every method scores lowest there, so the absolute numbers say little about real users. We trust the comparisons between methods more than the values themselves. A user study, or logs from a deployed app, would be the next real test. Our proposal listed a user demo, and Figure~\ref{fig:demo} shows its flow, but no reader has used the app in a study.
 
 \paragraph{One selection looked at test results.} Before settling the decision model, we tried a second round with fusion as an extra signal and larger trees. It reached 0.303 on the validation cut but only 0.260 on Test 3, against 0.297 for the first model, and we kept the first model. That choice used a test result, so the test scores of the decision model are slightly optimistic. The other cut years, which we ran after the choice, still show the gains.
 
+\paragraph{Test 4 was scored on its test year four times.} The first grid started every setting from the embedding search, and its best setting only tied BM25 on the test year, so we added BM25 and the merged search to the grid. A unit test then showed that the citation step left out the five results it started from, which pushed them down in the fusion. After the fix, validation chose another setting, which reaches 0.264 on the test year where the earlier choice reached 0.200. Every setting was chosen on the validation year, but the grid grew after a look at test results, so the Test 4 numbers may be slightly optimistic.
+
 \paragraph{Test 3 is easier than it looks.} Test 3 keeps the papers that are newer than the hidden links. Cocitation can then count witnesses published after the paper whose links were hidden, which a reader at that time would not have had. For 41 of the 408 hidden papers that cocitation can reach, every witness is newer. Dropping the newer witnesses moves cocitation from 0.305 to 0.301, so the effect is small. SPECTER was trained on older citations, some of which Test 3 hides, so the decision model may profit a little on Test 3. Tests 1 and 2 hide only citations from after 2020 and have neither problem.
 
 \paragraph{The data is narrow.} The corpus follows eight topic queries, and 870 of its papers have no abstract in the snapshot. The arXiv crawler finds 102 of these abstracts, which the app shows but the rankers do not use yet. All reviews come from one venue in one year, and the reviewed papers have no citation links in the corpus, so they reach a reading list only through text similarity. Many records carry a generic title. 68 works are titled Information Retrieval, and 48 of them have no abstract, so their text vectors are identical and text similarity cannot tell them apart. The review labels come from scores, so the classifier learns to predict the score, not the opinion of the reviewer on each aspect. The conference catalog is only as complete as the official paper lists were when we crawled, and robots.txt keeps the crawler away from the JSON files with the authors and abstracts of ICLR and NeurIPS, so nearly all ICLR papers and many NeurIPS papers in the catalog have only a title and a link.
 
-\paragraph{Language models were measured once.} The LLM ran through a remote API, and its answers may change between runs and versions. We report one run and its time cost, not a stable property of the model.
+\paragraph{Language models were measured once.} The LLM ran through a remote API, and its answers may change between runs and versions. We report one run and its time cost, not a stable property of the model. The questions of Test 4 are titles of papers published after 2020, which the model may have read in training together with their references. That would help both of its answers, with and without the papers, but not the retrieval.
 
 \section{Conclusion}
-ResearchLens recommends what to read next from a small library of saved papers, using data it collects from the web. For RQ1, cocitation, the oldest link analysis signal in the project, is the best single signal in every test. For RQ2, combining helps, with conditions. Fixed rank fusion beats the hybrid everywhere but beats cocitation only in the main test. A gradient boosting model that learns from 2,081 tasks built from older years beats fusion when given a topic sentence, in every test and at every cut year, in 89 milliseconds. An LLM matches it only when we feed it the citation evidence and wait about 200 seconds. The peer reviews add an expert opinion to each suggestion, and a simple classifier reads their polarity with macro F1 of 0.469.
+ResearchLens recommends what to read next from a small library of saved papers, using data it collects from the web. For RQ1, cocitation, the oldest link analysis signal in the project, is the best single signal in every test. For RQ2, combining helps, with conditions. Fixed rank fusion beats the hybrid everywhere but beats cocitation only in the main test. A gradient boosting model that learns from 2,081 tasks built from older years beats fusion when given a topic sentence, in every test and at every cut year, in 89 milliseconds. An LLM matches it only when we feed it the citation evidence and wait about 200 seconds. For RQ3, a reader who has saved nothing can start from a question. Cocitation from the five best results of a search by words and meaning adds 0.045 nDCG@10 to the search alone. A language model given these papers chooses better papers to read first than from memory, 0.292 against 0.200 P@5, and code can check the phrases it quotes. The peer reviews add an expert opinion to each suggestion, and a simple classifier reads their polarity with macro F1 of 0.469.
 
 The system covers each item of our proposal, with the three changes listed in Table~\ref{tab:plan}.
 

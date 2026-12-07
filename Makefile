@@ -20,6 +20,7 @@ arxiv:
 
 # Offline evaluation. Every number in the report and slides comes from a file these steps write to artifacts/.
 evaluate:
+	uv run python -m scripts.embed_corpus
 	uv run python scripts/evaluate.py --tasks 120
 	uv run python -m scripts.evaluate_holdout_fusion
 	uv run python -m scripts.evaluate_temporal
@@ -34,10 +35,12 @@ evaluate:
 	uv run python -m scripts.benchmark_recommend
 	uv run python scripts/evaluate_catalog.py
 	uv run python scripts/check_future_witnesses.py
-# Language models as rankers: a local GGUF model for the SLM, and NVIDIA_API_KEY in llm_api/.env for the LLM.
+	uv run python -m scripts.evaluate_rag
+# Language models: a local GGUF model for the SLM, and LLM_BASE_URL, LLM_API_KEY and LLM_MODEL for the LLM.
 rankers:
 	uv run --with llama-cpp-python python -m scripts.evaluate_slm_ranker
 	uv run python -m scripts.evaluate_llm_ranker --graph
+	uv run python -m scripts.evaluate_rag_answers
 
 figures:
 	uv run python -m scripts.figures

@@ -159,7 +159,11 @@ def opinion_and_search():
              f3(opinion[k]["accuracy"])] for k, label in names.items()]
     search = {s["method"]: s for s in results["retrieval"]["summary"]}
     search_rows = [[label, f3(search[k]["ndcg_at_10"]), "[{:.3f}, {:.3f}]".format(*search[k]["ndcg_at_10_ci95"]),
-                    f3(search[k]["map"])] for k, label in (("bm25", "BM25"), ("tfidf", "TF-IDF"))]
+                    f3(search[k]["map"]), f"{search[k]['latency_ms']:.1f}"]
+                   for k, label in (("tfidf", "TF-IDF"), ("bm25", "BM25"), ("embedding", "Embedding"),
+                                    ("bm25_embedding", "BM25 + embedding, merged"))]
+    paired_search = results["retrieval"]["paired_ndcg_at_10"]
+    prefix = results["retrieval"]["query_prefix_train_ndcg_at_10"]
     rec = {s["method"]: s for s in results["recommendation"]["summary"]}
     diversity = [[label, f3(rec[k]["ndcg_at_10"]), f3(rec[k]["diversity"]), f"{100 * rec[k]['catalog_coverage']:.2f}%"]
                  for k, label in (("hybrid", "Hybrid"), ("hybrid_mmr", "Hybrid + MMR, weight 0.15"))]
@@ -181,8 +185,15 @@ def opinion_and_search():
             f"{span(rating['ridge_minus_mean_rmse'])}.",
             table(["Method", "RMSE", "95% interval", "MAE"], rating_rows),
             "## Diversity on Test 3", table(["Ranker", "nDCG@10", "Diversity", "Corpus coverage"], diversity),
-            "## Search check on SciFact", "300 test claims over 5,183 abstracts.",
-            table(["Scoring", "nDCG@10", "95% interval", "MAP"], search_rows),
+            "## Search check on SciFact",
+            "300 test claims over 5,183 abstracts. The embedding is bge-small-en-v1.5 on the title and abstract; the "
+            "merged search fuses its 100 closest documents with the 100 best by BM25 (reciprocal rank fusion, k = 60). "
+            f"Embedding minus BM25: {span(paired_search['embedding_minus_bm25'])}. Merged minus BM25: "
+            f"{span(paired_search['merged_minus_bm25'])}. Merged minus embedding: "
+            f"{span(paired_search['merged_minus_embedding'])}. Queries are embedded as they are: on the "
+            f"{prefix['claims']} train claims, nDCG@10 is {f3(prefix['none'])} without the prefix of the model card "
+            f"and {f3(prefix['model_card'])} with it.",
+            table(["Scoring", "nDCG@10", "95% interval", "MAP", "ms per query"], search_rows),
             source("results.json", "review_predictions.jsonl", "retrieval_per_query.jsonl",
                    "recommendation_per_paper.jsonl")]
 
@@ -240,13 +251,52 @@ def arxiv():
             source("arxiv_crawl.json", "temporal_recovery_arxiv.json")]
 
 
+def questions():
+    retrieval, answers = load("rag_retrieval.json"), load("rag_answers.json")
+    chosen, s = retrieval["chosen"], retrieval["summary"]
+    names = {"bm25": "BM25", "hybrid": "BM25 + PageRank, the old default", "embedding": "Embedding",
+             "bm25_embedding": "BM25 + embedding, merged", chosen: "Merged, then cocitation from the 5 best hits"}
+    rows = [[label, f3(s[k]["ndcg"]), "[{:.3f}, {:.3f}]".format(*s[k]["ndcg_ci95"]), f3(s[k]["precision"]),
+             f3(s[k]["map"]), f"{s[k]['ms_p50']:.0f} ms"] for k, label in names.items()]
+    p = retrieval["paired"]
+    v = retrieval["validation"]
+    a, p5 = answers, answers["precision_at_5"]
+    answer_rows = [["Answers parsed", f"{a['parsed']} of {a['questions']}"],
+                   ["Sentences, quotes, quotes found word for word in the cited paper",
+                    f"{a['sentences']}, {a['quotes']}, {a['quotes_found']}"],
+                   ["Quotes that cite a number outside the ten papers", f"{a['outside_list']}"],
+                   ["Quotes not found that cite a paper without an abstract", f"{a['missing_without_abstract']}"],
+                   ["P@5 of the first five retrieved papers, of the model's picks with them, of the model's picks "
+                    "without them", f"{f3(p5['retrieval'])}, {f3(p5['rag'])}, {f3(p5['closed'])}"],
+                   ["Papers named without retrieval, with the exact title of a paper in the corpus or in Semantic "
+                    "Scholar, in the corpus", f"{a['named']}, {a['named_found']}, {a['named_in_corpus']}"],
+                   ["Median seconds per answer with and without retrieval",
+                    f"{a['seconds_p50']['rag']:.1f}, {a['seconds_p50']['closed']:.1f}"]]
+    return ["## Test 4: a question before any paper is saved",
+            f"Each of the {retrieval['test']['tasks']} papers of Test 1 gives a question, its title, and the papers to "
+            "find are all its references up to 2020. The validation year 2018, with "
+            f"{v['tasks']} papers from 2019 and 2020, chose `{chosen}` among 30 settings "
+            f"(nDCG@10 {f3(v['ndcg'][chosen])}, against {f3(v['ndcg']['bm25_embedding'])} for the merged search). "
+            f"Merged minus BM25: {span(p['merged_minus_bm25'])}. Merged minus BM25 + PageRank: "
+            f"{span(p['merged_minus_hybrid'])}. Cocitation step minus merged: {span(p['chosen_minus_merged'])}.",
+            table(["Retrieval", "nDCG@10", "95% interval", "P@10", "MAP@10", "Median time"], rows),
+            f"Answers of {a['model']} (reasoning effort {a['reasoning_effort']}) to {a['questions']} of these "
+            "questions, with the ten retrieved papers and without any. A paper counts as a hit when the paper of the "
+            "question cites it in its full OpenAlex reference list. A name in parentheses at the end of a title the "
+            "model gives, as in (TransE), is dropped before matching. RAG minus no retrieval, P@5: "
+            f"{span(a['paired']['rag_minus_closed'])}. RAG minus the retrieved order: "
+            f"{span(a['paired']['rag_minus_retrieval'])}.",
+            table(["Measure", "Value"], answer_rows),
+            source("rag_retrieval.json", "rag_answers.json", "rag_answers_cache.jsonl")]
+
+
 def render():
     sha = load("results.json")["corpus_sha256"]
     parts = ["# ResearchLens evaluation results",
              "Every number below is read from a result file in [artifacts/](artifacts/) by `scripts/results_md.py`. "
              "The files hold the per task rows behind each mean. `make evaluate` reruns the experiments, "
              f"`make results` rewrites this page. Corpus snapshot SHA-256: `{sha}`.",
-             *main_results(), *paired(), *cut_years(), *learners(), *rankers(), *opinion_and_search(), *collection(), *arxiv()]
+             *main_results(), *paired(), *cut_years(), *learners(), *rankers(), *questions(), *opinion_and_search(), *collection(), *arxiv()]
     return "\n\n".join(parts) + "\n"
 
 

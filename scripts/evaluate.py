@@ -20,6 +20,8 @@ import sklearn
 from scipy.stats import spearmanr
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 
+from researchlens import embedding
+from researchlens.embedding import document_vectors, save_vectors
 from researchlens.evaluation import bootstrap_mean, ranking_metrics, summarize
 from researchlens.mining import MiningEngine, opinion
 from researchlens.reviews import (LABELS, RATING_ALPHA, RATING_ALPHAS, deduplicate, rating_label, train_model,
@@ -28,6 +30,7 @@ from researchlens.reviews import (LABELS, RATING_ALPHA, RATING_ALPHAS, deduplica
 ROOT = Path(__file__).resolve().parents[1]
 OUT, DATA = ROOT / "artifacts", ROOT / "data"
 SCIFACT_URL = "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip"
+PREFIX = "Represent this sentence for searching relevant passages: "  # the bge model card suggests it for queries
 # Test 3 rankers: the app's recommend() method and its MMR diversity weight.
 STEPS = ["graph", "retrieval", "recommendation", "opinion", "latency"]
 RANKERS = {"popular": ("popular", 0), "content": ("content", 0), "graph": ("graph", 0), "hybrid": ("hybrid", 0),
@@ -61,29 +64,55 @@ def load_scifact():
             z.extractall(DATA)
     corpus = read_rows(DATA / "scifact/corpus.jsonl")
     queries = {q["_id"]: q["text"] for q in read_rows(DATA / "scifact/queries.jsonl")}
+    return archive, corpus, queries, read_qrels("test")
+
+
+def read_qrels(split):
     qrels = defaultdict(set)
-    with open(DATA / "scifact/qrels/test.tsv") as f:
+    with open(DATA / f"scifact/qrels/{split}.tsv") as f:
         for row in csv.DictReader(f, delimiter="\t"):
             if int(row["score"]) > 0:
                 qrels[row["query-id"]].add(row["corpus-id"])
-    return archive, corpus, queries, qrels
+    return qrels
 
 
 def retrieval():
-    """BM25 against TF-IDF on the SciFact test claims, to choose the scoring of the search box."""
+    """TF-IDF, BM25, the search by embedding and the merged search on the SciFact test claims, to choose the default
+    of the search box. Whether a query gets the prefix of the model card is chosen on the train claims."""
     archive, corpus, queries, qrels = load_scifact()
-    engine = MiningEngine([{"id": d["_id"], "title": d["title"], "abstract": d["text"], "references": []}
-                           for d in corpus])
+    docs = [{"id": d["_id"], "title": d["title"], "abstract": d["text"], "references": []} for d in corpus]
+    cache = DATA / "raw/scifact_bge.npz"
+    vectors, embedded = document_vectors(docs, cache)
+    if embedded:
+        save_vectors(cache, docs, vectors)
+    engine = MiningEngine(docs, vectors)
+    train = sorted(read_qrels("train").items())
+    prefix_ndcg = {}
+    for name, prefix in (("none", ""), ("model_card", PREFIX)):
+        scores = embedding.embed([prefix + queries[qid] for qid, _ in train]) @ vectors.T
+        prefix_ndcg[name] = float(np.mean([ranking_metrics([engine.ids[i] for i in np.argsort(-row)[:10]],
+                                                           relevant)["ndcg_at_10"]
+                                           for row, (_, relevant) in zip(scores, train)]))
     rows = []
-    for method in ("tfidf", "bm25"):
+    for method in ("tfidf", "bm25", "embedding", "bm25_embedding"):
         for qid, relevant in sorted(qrels.items()):
             start = time.perf_counter()
-            scores = engine.lexical_scores(queries[qid], method)
-            order = sorted(range(len(engine.ids)), key=lambda i: (-scores[i], engine.ids[i]))
-            ranked = [engine.ids[i] for i in order if scores[i] > 0]
+            if "embedding" in method:
+                found = engine.search(queries[qid], method, limit=len(docs), syntax=False)["items"]
+                ranked = [x["id"] for x in found]
+            else:
+                scores = engine.lexical_scores(queries[qid], method)
+                order = sorted(range(len(engine.ids)), key=lambda i: (-scores[i], engine.ids[i]))
+                ranked = [engine.ids[i] for i in order if scores[i] > 0]
             elapsed = (time.perf_counter() - start) * 1000
             rows.append(dict(query_id=qid, method=method, latency_ms=elapsed, **ranking_metrics(ranked, relevant)))
     save_rows("retrieval_per_query.jsonl", rows)
+    by = {m: {r["query_id"]: r["ndcg_at_10"] for r in rows if r["method"] == m} for m in ("bm25", "embedding",
+                                                                                         "bm25_embedding")}
+
+    def paired(a, b):
+        delta = [by[a][q] - by[b][q] for q in sorted(qrels)]
+        return dict(mean=float(np.mean(delta)), ci95=bootstrap_mean(delta))
     return {
         "dataset": "BEIR SciFact test: 5,183 scientific abstracts / 300 held-out claims",
         "documents": len(corpus),
@@ -92,8 +121,15 @@ def retrieval():
         "archive_sha256": sha(archive),
         "qrels_sha256": sha(DATA / "scifact/qrels/test.tsv"),
         "protocol": "Fixed BM25 k1=1.5 b=0.75 against sublinear TF-IDF. Both index the title twice and the abstract. "
-                    "All documents are candidates. No tuning on the test claims.",
+                    "All documents are candidates. The search by embedding (bge-small-en-v1.5, title and abstract) "
+                    "keeps the 100 closest documents; the merged search fuses them with the 100 best by BM25. No "
+                    "tuning on the test claims.",
+        "embedding_model": f"{embedding.MODEL}@{embedding.REVISION}",
+        "query_prefix_train_ndcg_at_10": dict(prefix_ndcg, claims=len(train)),
         "summary": summarize(rows, ["ndcg_at_10", "map", "precision_at_10", "recall_at_10", "mrr", "latency_ms"]),
+        "paired_ndcg_at_10": {"embedding_minus_bm25": paired("embedding", "bm25"),
+                              "merged_minus_bm25": paired("bm25_embedding", "bm25"),
+                              "merged_minus_embedding": paired("bm25_embedding", "embedding")},
     }
 
 
@@ -251,7 +287,7 @@ def latency(engine):
     queries = ["graph neural networks", "recommender systems", "sentiment analysis", "knowledge graphs",
                "reinforcement learning", "information retrieval", "deep learning", "large language models"]
     result = []
-    for method in ("bm25", "tfidf", "hybrid"):
+    for method in ("bm25", "tfidf", "hybrid", "embedding", "bm25_embedding"):
         for q in queries:
             engine.search(q, method)
         elapsed = []
@@ -263,7 +299,8 @@ def latency(engine):
         result.append({"method": method, "runs": len(elapsed), "p50_ms": float(np.median(elapsed)),
                        "p95_ms": float(np.percentile(elapsed, 95))})
     return {"scope": "Warm in-process search with filtering, ranking and top 20 serialization; no HTTP. Eight "
-                     "queries, ten repetitions, one process.", "summary": result}
+                     "queries, ten repetitions, one process. The searches by embedding include embedding the query "
+                     "on the CPU.", "summary": result}
 
 
 def main():
@@ -275,7 +312,8 @@ def main():
     if args.tasks < 1:
         parser.error("--tasks must be positive")
     OUT.mkdir(exist_ok=True)
-    engine = MiningEngine(read_rows(DATA / "papers.jsonl"))
+    papers = read_rows(DATA / "papers.jsonl")
+    engine = MiningEngine(papers, document_vectors(papers, OUT / "bge.npz")[0])
     result = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "seed": 42,

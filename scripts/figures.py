@@ -132,10 +132,12 @@ def cost():
 
 
 def retrieval_and_reviews(results):
-    rows = results["retrieval"]["summary"]
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.4), gridspec_kw={"width_ratios": [1, 1.5]})
-    bars(axes[0], ["TF-IDF", "BM25"], [r["ndcg_at_10"] for r in rows], [PALETTE["red_2"], PALETTE["blue_main"]],
-         errors=[r["ndcg_at_10_ci95"] for r in rows])
+    search = {r["method"]: r for r in results["retrieval"]["summary"]}
+    order = ("tfidf", "bm25", "embedding", "bm25_embedding")
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.4), gridspec_kw={"width_ratios": [1.3, 1.5]})
+    bars(axes[0], ["TF-IDF", "BM25", "Embedding", "BM25 +\nembedding"], [search[m]["ndcg_at_10"] for m in order],
+         [PALETTE["red_2"], PALETTE["red_strong"], PALETTE["teal"], PALETTE["blue_main"]],
+         errors=[search[m]["ndcg_at_10_ci95"] for m in order], fontsize=11)
     axes[0].set_ylabel("nDCG@10")
     axes[0].set_xlabel("SciFact, 300 test queries", labelpad=8)
     rows = results["opinion"]["summary"]

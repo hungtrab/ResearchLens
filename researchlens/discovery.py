@@ -3,9 +3,11 @@ An import looks the paper up on OpenAlex to get its references, so it joins the 
 import json
 import time
 
+import numpy as np
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
+from researchlens import embedding
 from researchlens.catalog import CONFERENCES, title_key
 from researchlens.mining import MiningEngine
 from researchlens.sources import SourceUnavailable
@@ -106,7 +108,10 @@ def discovery_router():
             mapping = state.store.aliases()
             target = duplicate["id"] if duplicate else p["id"]
             mapping.update(dict.fromkeys(aliases, target))
-            new_engine = MiningEngine(resolve_references(e.papers if duplicate else e.papers + [p], mapping))
+            papers, vectors = (e.papers, e.vectors) if duplicate else (e.papers + [p], e.vectors)
+            if vectors is not None and not duplicate:
+                vectors = np.vstack([vectors, embedding.embed([embedding.paper_text(p)])])
+            new_engine = MiningEngine(resolve_references(papers, mapping), vectors)
             if duplicate:
                 state.store.remember_aliases(target, aliases)
             else:

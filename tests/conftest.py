@@ -1,11 +1,33 @@
 """Small deterministic metadata fixtures; no network or production database access."""
+import hashlib
 import json
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from researchlens import embedding
 from researchlens.api import create_app
-from researchlens.mining import MiningEngine
+from researchlens.mining import MiningEngine, tokens
+
+SYNONYMS = {"feelings": "sentiment", "critiques": "reviews"}
+
+
+def fake_embed(texts, batch=32):
+    """Words hashed into the dimensions of the real model; a few synonyms share a dimension, standing in for meaning."""
+    vectors = np.zeros((len(texts), embedding.DIMENSIONS), dtype=np.float32)
+    for row, text in enumerate(texts):
+        for word in tokens(text):
+            word = SYNONYMS.get(word, word)
+            vectors[row, int(hashlib.sha256(word.encode()).hexdigest(), 16) % embedding.DIMENSIONS] += 1
+    return vectors / np.maximum(np.linalg.norm(vectors, axis=1, keepdims=True), 1e-9)
+
+
+@pytest.fixture(autouse=True)
+def no_model_download(monkeypatch):
+    monkeypatch.setattr(embedding, "embed", fake_embed)
+    for name in ("RESEARCHLENS_EMBEDDINGS", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"):
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture
@@ -39,6 +61,11 @@ def reviews():
 @pytest.fixture
 def engine(papers):
     return MiningEngine(papers)
+
+
+@pytest.fixture
+def vector_engine(papers):
+    return MiningEngine(papers, fake_embed([embedding.paper_text(p) for p in papers]))
 
 
 @pytest.fixture

@@ -50,9 +50,11 @@
 \draw[arrow] (in) -- (rl); \draw[arrow] (rl) -- (out);
 \end{tikzpicture}
 \par\vspace{.45cm}
-\textbf{RQ1.} Which evidence finds the right papers: popularity, text similarity, closeness in the citation network, or cocitation with the saved papers?
-\par\vspace{.15cm}
+{\small\textbf{RQ1.} Which evidence finds the right papers: popularity, text similarity, closeness in the citation network, or cocitation with the saved papers?
+\par\vspace{.12cm}
 \textbf{RQ2.} Does combining the signals beat the best single one?
+\par\vspace{.12cm}
+\textbf{RQ3.} With nothing saved yet, can a question take the place of the library?\par}
 \column{.37\textwidth}
 \par\vspace{.3cm}
 \takeaway{Why this is web mining}
@@ -69,7 +71,7 @@
 \begin{tabular}{@{}R{3.1cm}R{3.3cm}R{7.6cm}@{}}\toprule
 \textbf{Proposal} & \textbf{Planned} & \textbf{Built}\\\midrule
 M1 Data and IE & OpenReview, arXiv, OpenAlex; entities & OpenAlex harvester, arXiv crawler, conference crawler; OpenReview reviews through PeerRead; author, venue and topic filters\\[1pt]
-M2 IR and query & Index, search, BM25 and TF-IDF & BM25 over the corpus, SQLite FTS5 over the catalog; BM25 beats TF-IDF on SciFact\\[1pt]
+M2 IR and query & Index, search, BM25 and TF-IDF & BM25 merged with embedding search over the corpus, SQLite FTS5 over the catalog, tested on SciFact\\[1pt]
 M3 Graph mining & PageRank, HITS, communities & PageRank, personalized PageRank, HITS, cocitation, Louvain communities named by their terms\\[1pt]
 M4 Recommendation and UI & Recommender, dashboard, demo & Seven recommenders and two decision models in one web app with a dashboard\\[1pt]
 Evaluation & Precision@K, MAP, RMSE, user demo & P@10, MAP@10, nDCG@10 and Hit@10; RMSE of the reviewer's score; the four step demo\\[1pt]
@@ -156,18 +158,33 @@ Decision model + topic $-$ rank fusion & \textbf{+0.030} & \textbf{+0.069} & \te
 \end{tabular}
 \par\vspace{.15cm}\raggedright
 \takeaway{Fusion always beats the hybrid. Against cocitation alone it wins on Test 1 and loses on Test 3.}
-\source{95\% paired bootstrap intervals in brackets. Bold values have intervals that exclude zero. Positive means the first method is better.}
+\source{95\% paired bootstrap intervals in brackets. Bold values have intervals that exclude zero. At the cut years 2021 and 2022, with 152 and 96 test papers, the decision model with a topic still beats fusion, each interval above zero.}
 \end{frame}
-
-\wideslide{The pattern holds at cut years 2021 and 2022}{cut_years}
-{Later cuts leave 152 and 96 test papers, so the intervals widen.}
-{With a topic, the decision model beats fusion at every cut, each interval above zero.}
-{Fusion and cocitation are within noise at 2021 and 2022.}
 
 \chartslide{An LLM ties the model only with graph evidence}{cost}{
 Qwen2.5 SLMs on a CPU rank below the fusion order they start from.\par\vspace{.15cm}
 GLM 5.3 Flash with the citation evidence of 100 candidates reaches 0.242, 0.135 and 0.310. Every interval against the decision model includes zero.\par\vspace{.15cm}
 202 s per request against 85 ms.}{Same candidates for all rankers. To win, a language model had to beat the decision model in two of three tests. None did.}
+
+\begin{frame}{A question can stand in for an empty library}
+\begin{columns}[T,onlytextwidth]
+\column{.53\textwidth}\par\vspace{.25cm}
+\footnotesize
+\begin{tabular}{@{}lr@{}}\toprule
+Test 4, 219 questions & nDCG@10\\\midrule
+BM25 & 0.199\\
+BM25 + PageRank, former default & 0.210\\
+Embedding, bge-small on a CPU & 0.173\\
+BM25 + embedding, merged & 0.219\\
+\textbf{Merged + cocitation from 5 hits} & \textbf{0.264}\\\bottomrule
+\end{tabular}
+\column{.43\textwidth}\small\par\vspace{.25cm}
+\textbf{Question:} the title of a paper published after 2020. \textbf{Papers to find:} its references up to 2020.\par\vspace{.15cm}
+Cocitation from the five best results adds +0.045 [0.034, 0.056] to the merged search.\par\vspace{.15cm}
+\textbf{RAG}, 50 questions: given the ten papers, GLM 5.3 Flash chooses papers to read first at P@5 0.292, from memory 0.200. 276 of 294 quoted phrases are in the cited paper.
+\end{columns}
+\source{Setting chosen on the cut year 2018 among 30. On SciFact the embedding alone is best, 0.721 against 0.697 merged and 0.651 for BM25, so the search box merges both.}
+\end{frame}
 
 \begin{frame}{Peer reviews add an expert opinion to suggestions}
 \begin{columns}[T,onlytextwidth]
@@ -196,20 +213,21 @@ Authors, venues and topics in the paper view filter the search.\par\vspace{.1cm}
 A dashboard shows the data, the communities, the HITS leaders and every test.\par\vspace{.1cm}
 85 ms per recommendation. One Docker command starts the app.
 \end{columns}
-\source{Stack: crawling with httpx and the HTML, XML and robots.txt parsers of Python; NetworkX, scikit-learn; FastAPI, SQLite FTS5, JavaScript.}
+\source{Stack: crawling with httpx and the HTML, XML and robots.txt parsers of Python; NetworkX, scikit-learn, ONNX Runtime; FastAPI, SQLite FTS5, JavaScript.}
 \end{frame}
 
 \begin{frame}{What we learned}
-\par\vspace{.3cm}
+\vspace*{-.3cm}
 \begin{columns}[T,onlytextwidth]
-\column{.55\textwidth}
-\takeaway{RQ1}Cocitation, the oldest link analysis signal here, is the best single signal in every test.\par\vspace{.25cm}
-\takeaway{RQ2}A learned combination with a topic sentence beats rank fusion in every test and cut year, in 89 ms. An LLM needs the citation evidence to match it.
-\column{.40\textwidth}
-\takeaway{Limits}\small Citations stand in for reading, and no reader has used the app in a study. One model choice looked at a test result. All reviews come from one venue and one year.\par\vspace{.25cm}
+\column{.585\textwidth}
+\takeaway{RQ1}\small Cocitation, the oldest link analysis signal here, is the best single signal in every test.\par\vspace{.12cm}
+\takeaway{RQ2}\small A learned combination with a topic sentence beats rank fusion in every test and cut year, in 89 ms. An LLM needs the citation evidence to match it.\par\vspace{.12cm}
+\takeaway{RQ3}\small With nothing saved, cocitation from the best results of a question adds 0.045 nDCG@10. With these papers, an LLM picks better ones than from memory.
+\column{.385\textwidth}
+\takeaway{Limits}\small Citations stand in for reading, and no reader has used the app in a study. One model choice and the Test 4 grid looked at test results. All reviews come from one venue and one year.\par\vspace{.25cm}
 \takeaway{Next}\small OpenReview reviews through an account, the arXiv abstracts in the rankers, a public deployment and a small user study.
 \end{columns}
-\par\vspace{.45cm}
+\par\vspace{.1cm}
 \small\textbf{Code} \url{\RepoURL}\par
 \textbf{Results} \url{\ResultsURL}
 \end{frame}

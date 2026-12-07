@@ -3,6 +3,7 @@ saved papers in SQLite."""
 from __future__ import annotations
 
 import json
+import logging
 import os
 import secrets
 import threading
@@ -12,16 +13,18 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
+import httpx
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from researchlens import embedding, rag
 from researchlens.catalog import Catalog
 from researchlens.decision import DecisionModel
 from researchlens.discovery import discovery_router, resolve_references
 from researchlens.evaluation import results_table
-from researchlens.mining import RECOMMEND_METHODS, MiningEngine, extract, opinion
+from researchlens.mining import RECOMMEND_METHODS, SEARCH_METHODS, MiningEngine, extract, opinion
 from researchlens.reviews import deduplicate, predict, rating_label, train_model, train_rating_model
 from researchlens.sources import OpenAlex
 from researchlens.store import Store
@@ -32,6 +35,10 @@ STATIC = Path(__file__).parent / "static"
 
 class TextInput(BaseModel):
     text: str = Field(min_length=1, max_length=30000)
+
+
+class QuestionInput(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
 
 
 class RecommendationInput(BaseModel):
@@ -64,6 +71,19 @@ def bibtex(papers):
     return "\n\n".join(entries)
 
 
+def paper_vectors(papers):
+    """Vectors for search by embedding, or None when the model cannot be loaded, for example offline before its first
+    download, or when RESEARCHLENS_EMBEDDINGS=0. Search by words keeps working without them."""
+    if os.environ.get("RESEARCHLENS_EMBEDDINGS") == "0":
+        return None
+    try:
+        embedding.embed(["warm up"])  # loads the model, so the first query does not wait for it
+        return embedding.document_vectors(papers, ROOT / "artifacts/bge.npz")[0]
+    except Exception as e:  # a download, file or runtime error; the app still serves search by words
+        logging.getLogger(__name__).warning("Search by embedding is unavailable: %s", e)
+        return None
+
+
 def create_app(data_dir=None, db_path=None):
     data = Path(data_dir or os.environ.get("RESEARCHLENS_DATA", ROOT / "data"))
 
@@ -79,7 +99,8 @@ def create_app(data_dir=None, db_path=None):
         state.benchmark_count = len(papers)
         base_ids = {p["id"] for p in papers}
         imported = [p for p in state.store.imported() if p["id"] not in base_ids]
-        state.engine = MiningEngine(resolve_references(papers + imported, state.store.aliases()))
+        workspace = resolve_references(papers + imported, state.store.aliases())
+        state.engine = MiningEngine(workspace, paper_vectors(workspace))
         # The decision model ranks by default; a second model also reads a topic sentence.
         state.decision = state.decision_topic = None
         vectors = ROOT / "artifacts/specter.npz"
@@ -152,17 +173,19 @@ def create_app(data_dir=None, db_path=None):
     @app.get("/api/health")
     def health():
         return {"status": "ok", "papers": len(engine().ids), "review_model": app.state.model is not None,
-                "decision_model": app.state.decision is not None}
+                "decision_model": app.state.decision is not None, "embedding": engine().vectors is not None,
+                "answers": rag.configured()}
 
     @app.get("/api/search")
     def search(request: Request, q: str = Query("", max_length=500),
-               method: Literal["bm25", "tfidf", "hybrid", "pagerank"] = "hybrid",
+               method: Literal[SEARCH_METHODS] | None = None,
                year_min: int | None = Query(None, ge=1800, le=2100), year_max: int | None = Query(None, ge=1800, le=2100),
                topic: str | None = None, venue: str | None = None, author: str | None = None,
                open_access: bool = False, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100)):
         if year_min is not None and year_max is not None and year_min > year_max:
             raise HTTPException(422, "Start year must not exceed end year.")
         start = time.perf_counter()
+        method = method or ("bm25_embedding" if engine().vectors is not None else "hybrid")
         try:
             result = engine().search(q, method, year_min, year_max, topic, venue, open_access, offset, limit, author)
         except ValueError as e:
@@ -229,6 +252,9 @@ def create_app(data_dir=None, db_path=None):
     @app.post("/api/recommendations")
     def recommendations(body: RecommendationInput):
         topic = body.topic.strip()
+        if not body.seeds and topic:  # an empty library and a question: search, then cocitation from the best hits
+            return {"cold_start": True, "question": True,
+                    "items": with_arxiv(rag.starting_points(engine(), topic, body.limit))}
         model = app.state.decision_topic if topic and app.state.decision_topic else app.state.decision
         method = body.method or ("decision" if model else "fusion")
         try:
@@ -237,6 +263,17 @@ def create_app(data_dir=None, db_path=None):
         except ValueError as e:
             raise HTTPException(422, str(e))
         with_arxiv(result["items"])
+        return result
+
+    @app.post("/api/answer")
+    def answer(body: QuestionInput):
+        if not rag.configured():
+            raise HTTPException(503, "Set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL to get written answers.")
+        try:
+            result = rag.answer(engine(), body.question)
+        except (RuntimeError, httpx.HTTPError) as e:
+            raise HTTPException(502, f"The language model did not answer: {type(e).__name__}")
+        with_arxiv(result["papers"])
         return result
 
     @app.get("/api/library")

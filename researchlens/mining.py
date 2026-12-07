@@ -1,4 +1,4 @@
-"""Sparse lexical retrieval, citation mining and transparent recommendations."""
+"""Search by words and by embeddings, citation mining and transparent recommendations."""
 from __future__ import annotations
 
 from collections import Counter
@@ -11,9 +11,13 @@ import networkx as nx
 from sklearn.feature_extraction.text import CountVectorizer, TfidfTransformer, ENGLISH_STOP_WORDS
 from sklearn.preprocessing import normalize
 
+from researchlens import embedding
+
 TOKEN = re.compile(r"(?u)\b[a-zA-Z][a-zA-Z0-9_-]+\b")
 RECOMMEND_METHODS = ("fusion", "content", "graph", "hybrid", "popular", "cocitation", "decision")
+SEARCH_METHODS = ("bm25_embedding", "embedding", "hybrid", "bm25", "tfidf", "pagerank")
 RRF_K = 60
+DEPTH = 100  # search by embedding keeps this many papers closest to the query; the merged search, this many per list
 
 
 def tokens(text: str) -> list[str]:
@@ -131,9 +135,14 @@ def fusion_reason(hybrid_rank, cocitation_rank, citers):
 
 
 class MiningEngine:
-    def __init__(self, papers):
+    def __init__(self, papers, vectors=None):
+        """vectors holds one unit vector per paper, in the same order, from researchlens.embedding; without it the
+        search by embedding is unavailable."""
         if not papers:
             raise ValueError("At least one paper is required.")
+        if vectors is not None and len(vectors) != len(papers):
+            raise ValueError("Give one vector per paper.")
+        self.vectors = vectors
         self.papers = papers
         self.ids = [p["id"] for p in papers]
         self.pos = {pid: i for i, pid in enumerate(self.ids)}
@@ -174,11 +183,18 @@ class MiningEngine:
         return (self.idf[columns] * tf * 2.5 / (tf + norm[:, None])).sum(axis=1)
 
     def search(self, query="", method="hybrid", year_min=None, year_max=None, topic=None, venue=None,
-               open_access=False, offset=0, limit=20, author=None):
-        if method not in {"bm25", "tfidf", "hybrid", "pagerank"}:
+               open_access=False, offset=0, limit=20, author=None, syntax=True):
+        """Papers for the query, best first. With syntax, quotes mark a phrase, a leading minus excludes a word and AND
+        asks for every word; a question in plain words is searched with syntax=False. The words of the query must
+        occur in a paper, except in the search by embedding, which keeps the papers closest to the query in meaning.
+        The merged search fuses that list with the BM25 list by reciprocal rank fusion."""
+        if method not in SEARCH_METHODS:
             raise ValueError("Unknown ranking method")
-        clean, excluded, phrases, and_mode = query_parts(query)
+        if "embedding" in method and self.vectors is None:
+            raise ValueError("Search by embedding is unavailable")
+        clean, excluded, phrases, and_mode = query_parts(query) if syntax else (query.strip(), [], [], False)
         lexical = self.lexical_scores(clean, "tfidf" if method == "tfidf" else "bm25")
+        meaning = self.vectors @ embedding.embed([clean])[0] if "embedding" in method and clean else None
         score = lexical.copy()
         if method == "hybrid":
             score = 0.85 * unit(lexical) + 0.15 * unit(self.pr)
@@ -188,7 +204,7 @@ class MiningEngine:
         indices = []
         for i, p in enumerate(self.papers):
             text = self.texts[i].lower()
-            if clean and (not wanted or lexical[i] <= 0):
+            if clean and meaning is None and (not wanted or lexical[i] <= 0):
                 continue
             if any(not contains(text, x) for x in phrases) or any(contains(text, x) for x in excluded):
                 continue
@@ -208,6 +224,15 @@ class MiningEngine:
             if open_access and not p.get("open_access"):
                 continue
             indices.append(i)
+        if meaning is not None:
+            closest = sorted(indices, key=lambda i: (-meaning[i], self.ids[i]))[:DEPTH]
+            score = meaning
+            if method == "bm25_embedding":
+                by_words = sorted((i for i in indices if lexical[i] > 0), key=lambda i: (-lexical[i], self.ids[i]))
+                lists = [rank_positions(closest), rank_positions(by_words[:DEPTH])]
+                score = reciprocal_rank_fusion(lists, len(self.ids))
+                closest = sorted(set(lists[0]) | set(lists[1]))
+            indices = closest
         indices.sort(key=lambda i: (-score[i], self.ids[i]))
         items = [self.summary(i, float(score[i]), float(lexical[i])) for i in indices[offset:offset + limit]]
         return {"total": len(indices), "items": items}

@@ -110,6 +110,32 @@ Every ranker reorders the same candidates, the first 20 or 100 papers of rank fu
 
 Source: [slm_ranker.json](artifacts/slm_ranker.json), [slm_ranker_pool100.json](artifacts/slm_ranker_pool100.json), [llm_ranker.json](artifacts/llm_ranker.json), [llm_ranker_graph.json](artifacts/llm_ranker_graph.json), [llm_ranker_graph_pool100.json](artifacts/llm_ranker_graph_pool100.json).
 
+## Test 4: a question before any paper is saved
+
+Each of the 219 papers of Test 1 gives a question, its title, and the papers to find are all its references up to 2020. The validation year 2018, with 113 papers from 2019 and 2020, chose `bm25_embedding+cocitation@5` among 30 settings (nDCG@10 0.276, against 0.219 for the merged search). Merged minus BM25: **+0.020 [0.004, 0.036]**. Merged minus BM25 + PageRank: +0.009 [−0.008, 0.026]. Cocitation step minus merged: **+0.045 [0.034, 0.056]**.
+
+| Retrieval | nDCG@10 | 95% interval | P@10 | MAP@10 | Median time |
+|---|---|---|---|---|---|
+| BM25 | 0.199 | [0.173, 0.225] | 0.153 | 0.084 | 8 ms |
+| BM25 + PageRank, the old default | 0.210 | [0.185, 0.236] | 0.161 | 0.088 | 9 ms |
+| Embedding | 0.173 | [0.152, 0.195] | 0.146 | 0.069 | 27 ms |
+| BM25 + embedding, merged | 0.219 | [0.195, 0.245] | 0.164 | 0.093 | 30 ms |
+| Merged, then cocitation from the 5 best hits | 0.264 | [0.238, 0.291] | 0.221 | 0.112 | 30 ms |
+
+Answers of z-ai/glm-5.3-flash (reasoning effort low) to 50 of these questions, with the ten retrieved papers and without any. A paper counts as a hit when the paper of the question cites it in its full OpenAlex reference list. A name in parentheses at the end of a title the model gives, as in (TransE), is dropped before matching. RAG minus no retrieval, P@5: **+0.092 [0.020, 0.164]**. RAG minus the retrieved order: **+0.096 [0.032, 0.156]**.
+
+| Measure | Value |
+|---|---|
+| Answers parsed | 48 of 50 |
+| Sentences, quotes, quotes found word for word in the cited paper | 241, 294, 276 |
+| Quotes that cite a number outside the ten papers | 0 |
+| Quotes not found that cite a paper without an abstract | 12 |
+| P@5 of the first five retrieved papers, of the model's picks with them, of the model's picks without them | 0.196, 0.292, 0.200 |
+| Papers named without retrieval, with the exact title of a paper in the corpus or in Semantic Scholar, in the corpus | 250, 183, 101 |
+| Median seconds per answer with and without retrieval | 5.0, 3.2 |
+
+Source: [rag_retrieval.json](artifacts/rag_retrieval.json), [rag_answers.json](artifacts/rag_answers.json), [rag_answers_cache.jsonl](artifacts/rag_answers_cache.jsonl).
+
 ## Opinion mining of peer reviews
 
 PeerRead ICLR 2017 reviews, 1,082 training, 123 development and 115 test, split by paper. Labels from the reviewer's score: up to 4 critical, 5 or 6 mixed, from 7 positive. Intervals come from a bootstrap over test papers. Development macro F1 of the classifier: 0.447.
@@ -138,12 +164,14 @@ The RMSE of the proposal, on the reviewer's score from 1 to 10. The penalty was 
 
 ## Search check on SciFact
 
-300 test claims over 5,183 abstracts.
+300 test claims over 5,183 abstracts. The embedding is bge-small-en-v1.5 on the title and abstract; the merged search fuses its 100 closest documents with the 100 best by BM25 (reciprocal rank fusion, k = 60). Embedding minus BM25: **+0.070 [0.031, 0.111]**. Merged minus BM25: **+0.046 [0.022, 0.069]**. Merged minus embedding: −0.024 [−0.055, 0.004]. Queries are embedded as they are: on the 809 train claims, nDCG@10 is 0.757 without the prefix of the model card and 0.748 with it.
 
-| Scoring | nDCG@10 | 95% interval | MAP |
-|---|---|---|---|
-| BM25 | 0.651 | [0.605, 0.697] | 0.616 |
-| TF-IDF | 0.621 | [0.577, 0.665] | 0.571 |
+| Scoring | nDCG@10 | 95% interval | MAP | ms per query |
+|---|---|---|---|---|
+| TF-IDF | 0.621 | [0.577, 0.665] | 0.571 | 3.8 |
+| BM25 | 0.651 | [0.605, 0.697] | 0.616 | 3.4 |
+| Embedding | 0.721 | [0.680, 0.763] | 0.686 | 64.8 |
+| BM25 + embedding, merged | 0.697 | [0.654, 0.739] | 0.657 | 60.9 |
 
 Source: [results.json](artifacts/results.json), [review_predictions.jsonl](artifacts/review_predictions.jsonl), [retrieval_per_query.jsonl](artifacts/retrieval_per_query.jsonl), [recommendation_per_paper.jsonl](artifacts/recommendation_per_paper.jsonl).
 

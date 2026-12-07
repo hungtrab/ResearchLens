@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 from researchlens.reviews import deduplicate
 from researchlens.catalog import title_key
+from researchlens.embedding import digest,paper_text
 ROOT=Path(__file__).resolve().parents[1]
 def rows(path):
  with open(ROOT/path,encoding='utf8') as f:return [json.loads(x) for x in f if x.strip()]
@@ -34,6 +35,18 @@ def main():
    group=[x for x in records if x['method']==summary['method']]
    assert len(group)==summary['n']
    for metric in metrics:assert np.isclose(np.mean([x[metric] for x in group]),summary[metric],atol=1e-12)
+ vectors=np.load(ROOT/'artifacts/bge.npz')
+ assert vectors['ids'].tolist()==[x['id'] for x in p],'Embedding vectors do not follow the corpus'
+ assert vectors['digests'].tolist()==[digest(paper_text(x)) for x in p],'A paper text changed since embedding'
+ rag=json.loads((ROOT/'artifacts/rag_retrieval.json').read_text())
+ assert rag['corpus_sha256']==sha('data/papers.jsonl')
+ assert [t['source'] for t in rag['observations']]==[t['source'] for t in json.loads((ROOT/'artifacts/temporal_recovery.json').read_text())['observations']]
+ for method,summary in rag['summary'].items():
+  assert np.isclose(np.mean([t['methods'][method]['ndcg'] for t in rag['observations']]),summary['ndcg'],atol=1e-12)
+ assert all((by[x].get('year') or 0)<=rag['test']['cut_year'] for t in rag['observations'] for m in t['methods'].values() for x in m['top10'])
+ answers=json.loads((ROOT/'artifacts/rag_answers.json').read_text())
+ assert len(answers['observations'])==answers['questions'] and answers['quotes_found']==sum(x['quotes_found'] for x in answers['observations'])
+ for k,value in answers['precision_at_5'].items():assert np.isclose(value,sum(x[f'hits_{k}'] for x in answers['observations'])/(answers['read']*answers['questions']))
  conference_check={}
  manifest_path=ROOT/'data/conferences/manifest.json'
  if manifest_path.exists():
@@ -49,5 +62,5 @@ def main():
   assert measured['latency']['queries']==len(measured['measurements'])==100
   for percentile in (50,95):assert np.isclose(measured['latency'][f'p{percentile}_ms'],np.percentile([x['elapsed_ms'] for x in measured['measurements']],percentile))
   conference_check={'conference_papers':len(conference),'coverage_cells':len(manifest['coverage']),'catalog_latency_aggregates':True}
- print(json.dumps({'verified':True,'papers':len(p),'reviews':len(v),'reference_tasks':len(tasks),'masked_edges':len(held),'checks':['IDs','orphan reviews','deduplication','data hashes','split disjointness','target partition','split hash','aggregate metrics'],**conference_check},indent=2))
+ print(json.dumps({'verified':True,'papers':len(p),'reviews':len(v),'reference_tasks':len(tasks),'masked_edges':len(held),'checks':['IDs','orphan reviews','deduplication','data hashes','split disjointness','target partition','split hash','aggregate metrics','embedding vectors','Test 4 tasks and candidates'],**conference_check},indent=2))
 if __name__=='__main__':main()

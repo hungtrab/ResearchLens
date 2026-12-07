@@ -31,6 +31,9 @@ ROBOTS = load("robots_audit.json")
 ARXIV, ARXIV_TEST1 = load("arxiv_crawl.json"), load("temporal_recovery_arxiv.json")
 LLM20, GRAPH20, GRAPH100 = load("llm_ranker.json"), load("llm_ranker_graph.json"), load("llm_ranker_graph_pool100.json")
 SLM20, SLM100 = load("slm_ranker.json"), load("slm_ranker_pool100.json")
+QUESTIONS, ANSWERS = load("rag_retrieval.json"), load("rag_answers.json")
+QUESTION_ROWS = (("bm25", "BM25"), ("hybrid", "BM25 + PageRank, the former default"), ("embedding", "Embedding"),
+                 ("bm25_embedding", "BM25 + embedding, merged"), (QUESTIONS["chosen"], "Merged, then cocitation from 5 results"))
 TABLE = {row["method"]: row for row in results_table(ROOT / "artifacts")}
 
 
@@ -310,8 +313,88 @@ def arxiv_claims():
     yield f"at {span(deltas['fusion'])}"
 
 
+def embedding_search_claims():
+    by = {s["method"]: s for s in RESULTS["retrieval"]["summary"]}
+    paired, prefix = RESULTS["retrieval"]["paired_ndcg_at_10"], RESULTS["retrieval"]["query_prefix_train_ndcg_at_10"]
+    assert prefix["none"] >= prefix["model_card"], "the app embeds queries without the prefix"
+    for method in ("embedding", "bm25_embedding"):
+        low, high = by[method]["ndcg_at_10_ci95"]
+        yield f"{f3(by[method]['ndcg_at_10'])} [{f3(low)}, {f3(high)}]"
+    yield f"{span(paired['embedding_minus_bm25'])} over BM25"
+    yield f"close to the best on both, {span(paired['merged_minus_embedding'])} against the embedding on SciFact"
+    yield (f"on the {prefix['claims']} training claims it scored {f3(prefix['model_card'])} against "
+           f"{f3(prefix['none'])} without it")
+    lat = {x["method"]: x for x in RESULTS["latency"]["summary"]}
+    yield (f"takes {lat['bm25']['p50_ms']:.1f} ms at the median with BM25 and {lat['bm25_embedding']['p50_ms']:.1f} ms "
+           "with the merged search")
+
+
+def question_claims():
+    s, p, v, c, chosen = (QUESTIONS[k] for k in ("summary", "paired", "validation", "cocitation_step", "chosen"))
+    yield f"It reuses the {QUESTIONS['test']['tasks']} papers of Test 1"
+    yield f"published up to 2020, {c['papers_to_find_per_task']:.1f} on average"
+    yield f"The cut year 2018, with {v['tasks']} questions from papers of 2019 and 2020"
+    yield f"It reached {f3(v['ndcg'][chosen])} there, against {f3(v['ndcg']['bm25_embedding'])} for the merged search"
+    yield f"The merged search beats BM25 by {span(p['merged_minus_bm25'])}"
+    yield f"falls below BM25 on these titles, by {span(p['embedding_minus_bm25'])}"
+    yield f"the former default of the search box, at {span(p['merged_minus_hybrid'])}"
+    yield f"The citation step adds {span(p['chosen_minus_merged'])} to the merged search"
+    yield f"adds {f3(p['chosen_minus_merged']['mean'])} nDCG@10 to the search alone"
+    yield f"network closeness from the same five results came close, at {f3(v['ndcg']['bm25_embedding+graph@5'])}"
+    yield f"which reaches {f3(s[chosen]['ndcg'])} on the test year where the earlier choice reached 0.200"
+    yield (f"It helps on {c['tasks_better']} questions, hurts on {c['tasks_worse']} and changes nothing on "
+           f"{c['tasks_equal']}")
+    yield (f"it brings {c['new_in_top10']:.1f} new papers into the first ten, {c['new_to_find']:.2f} of them papers to "
+           f"find, and pushes out {c['dropped_to_find']:.2f} papers to find")
+
+
+def answer_claims():
+    a, p5, paired = ANSWERS, ANSWERS["precision_at_5"], ANSWERS["paired"]
+    missing = a["quotes"] - a["quotes_found"]
+    yield f"For {a['questions']} questions drawn at random"
+    yield f"{a['parsed']} of the {a['questions']} answers were valid JSON"
+    yield f"Of the {a['quotes']} quoted phrases, {a['quotes_found']} appear word for word"
+    yield f"Of the other {missing}, {a['missing_without_abstract']} cite a paper with no abstract in the corpus"
+    yield f"and the remaining {missing - a['missing_without_abstract']} change a word"
+    yield (f"at P@5 of {f3(p5['rag'])}, against {f3(p5['retrieval'])} for the first five retrieved papers, "
+           f"{span(paired['rag_minus_retrieval'])}")
+    yield (f"Without the papers it reaches {f3(p5['closed'])}, and the answers with papers are "
+           f"{span(paired['rag_minus_closed'])} better")
+    yield f"Of the {a['named']} papers it named, {a['named_found']} carry the exact title"
+    yield f"The other {a['named'] - a['named_found']} are invented or renamed"
+    yield f"An answer with papers took {a['seconds_p50']['rag']:.1f} seconds at the median"
+    yield (f"chooses papers to read first with P@5 of {f3(p5['rag'])}, against {f3(p5['closed'])} when it names "
+           f"papers from memory, and {a['quotes_found']} of the {a['quotes']} phrases it quotes")
+    yield f"{f3(p5['rag'])} against {f3(p5['closed'])} P@5"
+
+
+def test_answer_counts_add_up():
+    rows, a = ANSWERS["observations"], ANSWERS
+    assert len(rows) == a["questions"] == 50 and a["named"] == sum(r["named"] for r in rows)
+    assert a["quotes"] - a["quotes_found"] >= a["missing_without_abstract"]
+    assert all(r["read_first"] <= a["read"] and r["named"] <= a["read"] for r in rows)
+
+
+@pytest.mark.parametrize("method,label", QUESTION_ROWS)
+def test_question_table_row(method, label):
+    m = QUESTIONS["summary"][method]
+    cells = [label, f3(m["ndcg"]), f"[{f3(m['ndcg_ci95'][0])}, {f3(m['ndcg_ci95'][1])}]", f3(m["precision"]), f3(m["map"])]
+    assert has_row(REPORT, cells)
+
+
+def test_the_app_retrieves_with_the_setting_chosen_on_validation():
+    import inspect
+    from researchlens.rag import retrieve
+    defaults = inspect.signature(retrieve).parameters
+    search, step = QUESTIONS["chosen"].split("+")
+    expander, seeds = step.split("@")
+    assert (defaults["method"].default, defaults["seeds"].default, defaults["expander"].default) == \
+        (search, int(seeds), expander)
+
+
 @pytest.mark.parametrize("claim", [*result_claims(), *opinion_claims(), *search_and_diversity_claims(),
-                                   *data_and_graph_claims(), *arxiv_claims()])
+                                   *data_and_graph_claims(), *arxiv_claims(), *embedding_search_claims(),
+                                   *question_claims(), *answer_claims()])
 def test_report_quotes_artifact(claim):
     assert claim in REPORT, f"report/main.tex should say {claim!r}; rerun the script or update the text"
 
@@ -395,6 +478,19 @@ def slide_claims():
     best = [sum(min(len(t["targets"]), 10) / 10 for t in x["observations"]) / len(x["observations"])
             for x in (TEMPORAL, AUTHOR, HOLDOUT)]
     yield f"P@10 of only {three(best)}"
+    q = QUESTIONS["summary"]
+    for method, label in (("bm25", "BM25"), ("hybrid", "BM25 + PageRank, former default"),
+                          ("embedding", "Embedding, bge-small on a CPU"), ("bm25_embedding", "BM25 + embedding, merged")):
+        yield f"{label} & {f3(q[method]['ndcg'])}\\"
+    yield f"\\textbf{{Merged + cocitation from 5 hits}} & \\textbf{{{f3(q[QUESTIONS['chosen']]['ndcg'])}}}"
+    yield f"adds {span(QUESTIONS['paired']['chosen_minus_merged'])} to the merged search"
+    yield f"of a question adds {f3(QUESTIONS['paired']['chosen_minus_merged']['mean'])} nDCG@10"
+    a = ANSWERS
+    yield (f"chooses papers to read first at P@5 {f3(a['precision_at_5']['rag'])}, from memory "
+           f"{f3(a['precision_at_5']['closed'])}. {a['quotes_found']} of {a['quotes']} quoted phrases")
+    by = {s["method"]: s for s in RESULTS["retrieval"]["summary"]}
+    yield (f"{f3(by['embedding']['ndcg_at_10'])} against {f3(by['bm25_embedding']['ndcg_at_10'])} merged and "
+           f"{f3(by['bm25']['ndcg_at_10'])} for BM25")
 
 
 def test_robots_audit_covers_the_current_crawl():

@@ -10,7 +10,8 @@ from researchlens.evaluation import METHODS
 def test_lifespan_health_headers_and_frontend(client):
     response = client.get("/api/health")
     health = response.json()
-    assert health == {"status": "ok", "papers": 6, "review_model": True, "decision_model": True}
+    assert health == {"status": "ok", "papers": 6, "review_model": True, "decision_model": True, "embedding": True,
+                      "answers": False}
     assert response.headers["Cache-Control"] == "no-store"
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]

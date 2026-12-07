@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T15:09:22.878556+00:00",
+  "generated_at": "2026-12-07T19:55:35.082134+00:00",
   "seed": 42,
   "environment": {
     "python": "3.11.16",
@@ -1382,7 +1382,13 @@
     "source": "https://github.com/beir-cellar/beir",
     "archive_sha256": "536e14446a0ba56ed1398ab1055f39fe852686ecad24a6306c80c490fa8e0165",
     "qrels_sha256": "0864bb985e0ca2367ba217977e72004d549054b2b06666ed9d4825ac7c21284c",
-    "protocol": "Fixed BM25 k1=1.5 b=0.75 against sublinear TF-IDF. Both index the title twice and the abstract. All documents are candidates. No tuning on the test claims.",
+    "protocol": "Fixed BM25 k1=1.5 b=0.75 against sublinear TF-IDF. Both index the title twice and the abstract. All documents are candidates. The search by embedding (bge-small-en-v1.5, title and abstract) keeps the 100 closest documents; the merged search fuses them with the 100 best by BM25. No tuning on the test claims.",
+    "embedding_model": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "query_prefix_train_ndcg_at_10": {
+      "none": 0.7565635549582731,
+      "model_card": 0.74772448337888,
+      "claims": 809
+    },
     "summary": [
       {
         "method": "tfidf",
@@ -1412,10 +1418,10 @@
           0.5335266716038362,
           0.6264723422226965
         ],
-        "latency_ms": 4.442070709289207,
+        "latency_ms": 3.7626954783142232,
         "latency_ms_ci95": [
-          4.365273288325018,
-          4.524605136061533
+          3.7175500335094207,
+          3.8082985688524786
         ]
       },
       {
@@ -1446,13 +1452,104 @@
           0.5748112632458554,
           0.6713544806467658
         ],
-        "latency_ms": 4.038198682731793,
+        "latency_ms": 3.39899965794757,
         "latency_ms_ci95": [
-          3.9524060753465164,
-          4.1299646717986125
+          3.357469265921585,
+          3.438921355710287
+        ]
+      },
+      {
+        "method": "embedding",
+        "n": 300,
+        "ndcg_at_10": 0.7214501712805127,
+        "ndcg_at_10_ci95": [
+          0.6802604846713177,
+          0.7629902951979171
+        ],
+        "map": 0.685564189562741,
+        "map_ci95": [
+          0.6411417421414105,
+          0.7284043568773583
+        ],
+        "precision_at_10": 0.09433333333333332,
+        "precision_at_10_ci95": [
+          0.08766666666666666,
+          0.10133333333333333
+        ],
+        "recall_at_10": 0.8395555555555556,
+        "recall_at_10_ci95": [
+          0.7981055555555555,
+          0.8800083333333333
+        ],
+        "mrr": 0.6931827933191691,
+        "mrr_ci95": [
+          0.647961936706984,
+          0.735938597619579
+        ],
+        "latency_ms": 64.77346524596214,
+        "latency_ms_ci95": [
+          62.771193562943765,
+          66.76702389390266
+        ]
+      },
+      {
+        "method": "bm25_embedding",
+        "n": 300,
+        "ndcg_at_10": 0.6972574891337805,
+        "ndcg_at_10_ci95": [
+          0.6544694069684234,
+          0.7388533322655924
+        ],
+        "map": 0.6570186009209629,
+        "map_ci95": [
+          0.61061335212849,
+          0.7013913864357435
+        ],
+        "precision_at_10": 0.09299999999999999,
+        "precision_at_10_ci95": [
+          0.08633333333333333,
+          0.09966666666666665
+        ],
+        "recall_at_10": 0.8301111111111111,
+        "recall_at_10_ci95": [
+          0.7867777777777778,
+          0.8687805555555556
+        ],
+        "mrr": 0.6661834661314143,
+        "mrr_ci95": [
+          0.6199322147457859,
+          0.7105879464867524
+        ],
+        "latency_ms": 60.93830792796022,
+        "latency_ms_ci95": [
+          59.05330670981008,
+          62.883571307456194
         ]
       }
-    ]
+    ],
+    "paired_ndcg_at_10": {
+      "embedding_minus_bm25": {
+        "mean": 0.07000552423330615,
+        "ci95": [
+          0.0308847538291525,
+          0.1106437972546521
+        ]
+      },
+      "merged_minus_bm25": {
+        "mean": 0.0458128420865739,
+        "ci95": [
+          0.022097966004871426,
+          0.06929705482393608
+        ]
+      },
+      "merged_minus_embedding": {
+        "mean": -0.024192682146732262,
+        "ci95": [
+          -0.05542772582072326,
+          0.00384351897934209
+        ]
+      }
+    }
   },
   "recommendation": {
     "tasks": 120,
@@ -1865,25 +1962,37 @@
     "limitations": "Labels come from reviewer scores, not from annotated sentences. The aspect rules have no labeled aspect benchmark."
   },
   "latency": {
-    "scope": "Warm in-process search with filtering, ranking and top 20 serialization; no HTTP. Eight queries, ten repetitions, one process.",
+    "scope": "Warm in-process search with filtering, ranking and top 20 serialization; no HTTP. Eight queries, ten repetitions, one process. The searches by embedding include embedding the query on the CPU.",
     "summary": [
       {
         "method": "bm25",
         "runs": 80,
-        "p50_ms": 6.401431994163431,
-        "p95_ms": 7.668073757668026
+        "p50_ms": 5.443624482722953,
+        "p95_ms": 5.907155855675228
       },
       {
         "method": "tfidf",
         "runs": 80,
-        "p50_ms": 7.160128501709551,
-        "p95_ms": 8.199166260601487
+        "p50_ms": 5.793834512587637,
+        "p95_ms": 6.435241937288083
       },
       {
         "method": "hybrid",
         "runs": 80,
-        "p50_ms": 6.577280000783503,
-        "p95_ms": 7.7657981048105285
+        "p50_ms": 5.416422471171245,
+        "p95_ms": 5.853269645012915
+      },
+      {
+        "method": "embedding",
+        "runs": 80,
+        "p50_ms": 29.36302949092351,
+        "p95_ms": 42.94570674246642
+      },
+      {
+        "method": "bm25_embedding",
+        "runs": 80,
+        "p50_ms": 28.126931021688506,
+        "p95_ms": 54.422680917195976
       }
     ]
   }
