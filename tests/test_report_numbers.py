@@ -27,6 +27,8 @@ DECISION, TOPIC, ROUND2 = load("decision_model.json"), load("decision_query_mode
 LEARNERS = load("decision_learners.json")["learners"]
 LATENCY = load("latency_recommend.json")["summary"]
 RESULTS, CATALOG, WITNESSES = load("results.json"), load("catalog_results.json"), load("future_witnesses.json")
+ROBOTS = load("robots_audit.json")
+ARXIV, ARXIV_TEST1 = load("arxiv_crawl.json"), load("temporal_recovery_arxiv.json")
 LLM20, GRAPH20, GRAPH100 = load("llm_ranker.json"), load("llm_ranker_graph.json"), load("llm_ranker_graph_pool100.json")
 SLM20, SLM100 = load("slm_ranker.json"), load("slm_ranker_pool100.json")
 TABLE = {row["method"]: row for row in results_table(ROOT / "artifacts")}
@@ -71,12 +73,11 @@ def test_main_table_row(method):
 
 
 PAIRED = {
-    "Rank fusion $-$ hybrid": (TEMPORAL["paired_fusion_minus_hybrid"], AUTHOR["paired_fusion_minus_hybrid"],
-                               HOLDOUT["paired"]["fusion_minus_hybrid"]),
-    "Rank fusion $-$ cocitation": (TEMPORAL["paired_fusion_minus_cocitation"], AUTHOR["paired_fusion_minus_cocitation"],
-                                   HOLDOUT["paired"]["fusion_minus_cocitation"]),
-    "Decision model $-$ rank fusion": tuple(DECISION["test"][s]["minus_fusion"] for s in SUITES),
-    "Decision model + topic $-$ rank fusion": tuple(TOPIC["test"][s]["minus_fusion"] for s in SUITES),
+    label: tuple(test["paired"][key] for test in (TEMPORAL, AUTHOR, HOLDOUT))
+    for label, key in (("Rank fusion $-$ hybrid", "fusion_minus_hybrid"),
+                       ("Rank fusion $-$ cocitation", "fusion_minus_cocitation"),
+                       ("Decision model $-$ rank fusion", "decision_minus_fusion"),
+                       ("Decision model + topic $-$ rank fusion", "decision_topic_minus_fusion"))
 }
 
 
@@ -96,11 +97,13 @@ def test_slide_paired_table_marks_intervals_that_exclude_zero(label):
     assert " & ".join(intervals) in SLIDES
 
 
-def test_decision_model_scores_match_the_app_path():
-    """The trained model's own test run and the app path through recommend() give the same scores."""
-    assert TEMPORAL["paired_decision_minus_fusion"] == DECISION["test"]["E2"]["minus_fusion"]
-    assert TEMPORAL["paired_decision_topic_minus_fusion"] == TOPIC["test"]["E2"]["minus_fusion"]
-    assert TEMPORAL["summary"]["decision"]["ndcg"] == DECISION["test"]["E2"]["ndcg"]
+@pytest.mark.parametrize("suite, test", list(zip(SUITES, (TEMPORAL, AUTHOR, HOLDOUT))), ids=SUITES)
+def test_decision_model_scores_match_the_app_path(suite, test):
+    """The trained models' own test runs and the app path through recommend() give the same scores."""
+    for method, trained in (("decision", DECISION), ("decision_topic", TOPIC)):
+        assert test["summary"][method]["ndcg"] == trained["test"][suite]["ndcg"]
+        assert test["summary"][method]["hit"] == trained["test"][suite]["hit"]
+        assert test["paired"][f"{method}_minus_fusion"] == trained["test"][suite]["minus_fusion"]
 
 
 def cut_rows():
@@ -114,7 +117,7 @@ def cut_rows():
                        ("Rank fusion $-$ cocitation", "fusion_minus_cocitation"),
                        ("Decision model $-$ rank fusion", "decision_minus_fusion"),
                        ("Decision model + topic $-$ rank fusion", "decision_topic_minus_fusion")):
-        yield [label, *(span(c[f"paired_{key}"]) for c in CUTS.values())]
+        yield [label, *(span(c["paired"][key]) for c in CUTS.values())]
 
 
 @pytest.mark.parametrize("cells", list(cut_rows()), ids=lambda cells: cells[0])
@@ -132,8 +135,6 @@ def test_learner_table_row(key):
     learner = LEARNERS[key]
     cells = [f3(learner["validation_ndcg"]), *(f3(learner["test"][s]["ndcg"]) for s in SUITES)]
     assert has_row(REPORT, [LEARNER_LABELS[key], *cells])
-    bold = [rf"\textbf{{{c}}}" for c in [LEARNER_LABELS[key], *cells]]
-    assert has_row(SLIDES, [LEARNER_LABELS[key], *cells]) or has_row(SLIDES, bold)
 
 
 def test_app_learner_is_the_shipped_model():
@@ -145,7 +146,7 @@ def test_app_learner_is_the_shipped_model():
 def test_xgboost_differences_are_quoted():
     spans = [span(LEARNERS["xgb"]["test"][s]["minus_hgb"]) for s in SUITES]
     assert all(s.lstrip("+") in REPORT for s in spans)
-    assert ", ".join(spans) in SLIDES
+    assert f"gains {spans[0]} on Test 1 only" in SLIDES
 
 
 def ranker_rows():
@@ -201,6 +202,14 @@ def opinion_claims():
     ends = sum(matrix[critical]) + sum(matrix[positive])
     yield f"{opposite} of the {ends} critical or positive reviews"
     yield f"{matrix[mixed][positive]} of the {sum(matrix[mixed])} mixed reviews were predicted positive"
+    rating = opinion["rating"]
+    ridge, mean = ({s["method"]: s for s in rating["summary"]}[k] for k in ("tfidf_ridge", "train_mean"))
+    low, high = ridge["rmse_ci95"]
+    yield f"RMSE {f3(ridge['rmse'])} [{f3(low)}, {f3(high)}] and mean absolute error {f3(ridge['mae'])}"
+    yield f"against {f3(mean['rmse'])} and {f3(mean['mae'])} for always predicting the mean training score"
+    yield f"The difference in RMSE is {span(rating['ridge_minus_mean_rmse'])}"
+    yield f"penalty of {rating['alpha']:g} reached {f3(rating['dev_rmse'][str(rating['alpha'])])}"
+    yield f"RMSE {f3(ridge['rmse'])}, against {f3(mean['rmse'])} for always predicting the mean score"
     sizes, papers = opinion["split_sizes"], opinion["paper_counts"]
     yield f"leaves {sum(sizes.values()):,} reviews"
     yield (f"{sizes['train']:,} training, {sizes['dev']} development and {sizes['test']} test reviews, "
@@ -236,9 +245,16 @@ def data_and_graph_claims():
     yield f"{g['isolates']} papers have no edge inside the corpus"
     yield f"component holds {g['largest_component']:,} papers"
     yield f"finds {g['communities']} communities with modularity {f3(g['modularity'])}"
+    assert g["isolated_sources"]["PeerRead"] == g["sources"]["PeerRead"]
+    yield f"among them all {g['isolated_sources']['PeerRead']} PeerRead papers"
     yield f"(Spearman correlation {f3(g['pagerank_indegree_spearman'])})"
     yield f"({f3(g['pagerank_external_citations_spearman'])})"
     yield f"The result is {CATALOG['papers']:,} papers, {CATALOG['abstracts']:,} of them with an abstract"
+    yield f"A check of the {ROBOTS['urls']} URLs of the final crawl against the robots.txt of their hosts finds none"
+    yield f"a catalog of {CATALOG['papers']:,} papers from eight AI conferences"
+    yield f"{CATALOG['papers']:,} in the catalog; an app"
+    yield f"Official paper lists of ICLR, NeurIPS, ICML, CVPR, ACL, EMNLP and NAACL; OpenAlex for AAAI and missing fields & {CATALOG['papers']:,} papers"
+    yield f"A search in the conference catalog of {CATALOG['papers']:,} papers"
     yield f"The graph keeps only the {TEMPORAL['historical_papers']:,} papers published up to 2020, with " \
           f"{TEMPORAL['historical_edges']:,} edges"
     yield f"Each of the {TEMPORAL['tasks']} papers"
@@ -257,8 +273,8 @@ def result_claims():
     yield f"nDCG@10 of {three(TABLE['cocitation']['ndcg'])}"
     yield f"reaches {three(TABLE['decision']['ndcg'])}"
     yield f"reaches {three(TABLE['decision_topic']['ndcg'])}"
-    yield f"by {span(TEMPORAL['paired_cocitation_minus_ppr']).lstrip('+')}"
-    yield f"by {span(AUTHOR['paired_cocitation_minus_content']).lstrip('+')}"
+    yield f"by {span(TEMPORAL['paired']['cocitation_minus_graph']).lstrip('+')}"
+    yield f"by {span(AUTHOR['paired']['cocitation_minus_content']).lstrip('+')}"
     percent = [f"{round(100 * h)}\\%" for h in TABLE["decision_topic"]["hit"]]
     fusion = [f"{round(100 * h)}\\%" for h in TABLE["fusion"]["hit"]]
     yield f"{percent[0]}, {percent[1]} and {percent[2]} of the tasks, against {fusion[0]}, {fusion[1]} and {fusion[2]}"
@@ -275,10 +291,78 @@ def result_claims():
            f"against {f3(DECISION['test']['E3']['ndcg'])} for the first model")
 
 
+def arxiv_claims():
+    check, missing = ARXIV["check_set"], ARXIV["without_abstract"]
+    assert check["correct"] == check["matched"] and missing["abstracts_filled"] == ARXIV_TEST1["abstracts_filled"]
+    yield f"abstracts from the arXiv API for {missing['abstracts_filled']} papers that had none"
+    yield f"Atom XML & {ARXIV['matched']} papers"
+    yield (f"On a check set of {check['papers']} papers whose arXiv identifier OpenAlex gives, the crawler matched "
+           f"{check['matched']}, all to the right identifier, so precision is {f3(check['precision'])} and recall "
+           f"{f3(check['recall'])}")
+    yield f"Among these {missing['papers']} papers, it found {missing['matched']} on arXiv and filled their abstracts"
+    yield (f"For {missing['no_result']} the API returned no result, for {missing['other_titles']} only results with "
+           f"other titles, and for {missing['same_title_other_authors']} a result with the same title by other authors")
+    yield f"The arXiv crawler finds {missing['abstracts_filled']} of these abstracts"
+    deltas = ARXIV_TEST1["arxiv_minus_snapshot"]
+    assert max(abs(d["mean"]) for d in deltas.values()) <= 0.004
+    assert [m for m, d in deltas.items() if d["ci95"][0] > 0] == ["fusion"]
+    yield f"When we fill in the {ARXIV_TEST1['abstracts_filled']} abstracts and rerun Test 1"
+    yield f"at {span(deltas['fusion'])}"
+
+
 @pytest.mark.parametrize("claim", [*result_claims(), *opinion_claims(), *search_and_diversity_claims(),
-                                   *data_and_graph_claims()])
+                                   *data_and_graph_claims(), *arxiv_claims()])
 def test_report_quotes_artifact(claim):
     assert claim in REPORT, f"report/main.tex should say {claim!r}; rerun the script or update the text"
+
+
+WORDS = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight"}
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_precision_map_table_row(method):
+    row = TABLE[method]
+    cells = [f3(v) for t in range(3) for v in (row["precision"][t], row["map"][t])]
+    assert has_row(REPORT, [row["label"], *cells])
+
+
+def test_precision_and_map_claims():
+    def order(metric, t):
+        return sorted(METHODS, key=lambda m: -TABLE[m][metric][t])
+
+    assert all(order("map", t) == order("ndcg", t) for t in range(3))
+    assert "MAP@10 orders the eight methods exactly as nDCG@10 does in all three tests" in REPORT
+    p = {m: TABLE[m]["precision"] for m in METHODS}
+    assert p["decision_topic"][2] > p["decision"][2] > p["cocitation"][2] and p["popular"][1] > p["graph"][1]
+    assert f"{f3(p['decision_topic'][2])} and {f3(p['decision'][2])} against {f3(p['cocitation'][2])}" in REPORT
+    assert f"{f3(p['popular'][1])} against {f3(p['graph'][1])}" in REPORT
+    tests = (TEMPORAL, AUTHOR, HOLDOUT)
+    hidden = [len(t["targets"]) for t in TEMPORAL["observations"]]
+    assert f"{sum(hidden) / len(hidden):.1f} on average in Test 1" in REPORT
+    best = [sum(min(len(t["targets"]), 10) / 10 for t in x["observations"]) / len(x["observations"]) for x in tests]
+    assert f"A perfect list would reach {f3(best[0])} on Test 1, {f3(best[1])} on Test 2 and {f3(best[2])} on Test 3" in REPORT
+
+
+@pytest.mark.parametrize("community", RESULTS["graph"]["community_summaries"], ids=lambda c: str(c["size"]))
+def test_community_table_row(community):
+    title = community["central"]["title"].replace(" - ", ": ")
+    assert has_row(REPORT, [str(community["size"]), ", ".join(community["terms"]), title])
+
+
+def test_hits_leaders_sit_in_one_community():
+    g = RESULTS["graph"]
+    community = g["hubs"][0]["community"]
+    assert all(h["community"] == community for h in g["hubs"])
+    terms = next(c["terms"] for c in g["community_summaries"] if c["community"] == community)
+    assert "knowledge" in terms
+    same = [a for a in g["authorities"] if a["community"] == community]
+    assert all("embedding" in a["title"].lower() for a in same)
+    hub_years, years = sorted(h["year"] for h in g["hubs"]), sorted(a["year"] for a in same)
+    assert (f"The five best hubs are surveys of knowledge graph research from {hub_years[0]} to {hub_years[-1]}, and "
+            f"{WORDS[len(same)]} of the five best authorities are knowledge graph embedding papers from {years[0]} "
+            f"and {years[-1]} in the same community") in REPORT
+    spread = len({p["community"] for p in g["top_papers"]})
+    assert f"its ten best papers come from {WORDS[spread]} communities" in REPORT
 
 
 def slide_claims():
@@ -296,12 +380,30 @@ def slide_claims():
     yield f"\\bigmetric{{{g['papers']:,}}}"
     yield f"\\bigmetric{{{g['edges']:,}}}"
     yield f"\\bigmetric{{{CATALOG['papers']:,}}}"
+    yield f"None of the {ROBOTS['urls']} catalog URLs is disallowed by robots.txt"
+    yield (f"Found {ARXIV['without_abstract']['abstracts_filled']}. Precision {f3(ARXIV['check_set']['precision'])} "
+           f"on {ARXIV['check_set']['papers']} papers with a known arXiv ID")
     yield f"\\bigmetric{{{TEMPORAL['tasks']}}}"
     yield f"\\bigmetric{{{AUTHOR['authors']}}}"
     yield f"\\bigmetric{{{RESULTS['recommendation']['masked_edges']}}}"
     yield f"{CUTS[2021]['tasks']} and {CUTS[2022]['tasks']} test papers"
     yield f"{sum(DECISION['tasks_per_cutoff'].values()):,} tasks"
     yield f"in {LATENCY['decision_topic']['p50_ms']:.0f} ms"
+    rating = {r["method"]: r for r in RESULTS["opinion"]["rating"]["summary"]}
+    yield f"\\bigmetric{{{f3(rating['tfidf_ridge']['rmse'])}}}"
+    yield f"Predicting the mean score gives RMSE {f3(rating['train_mean']['rmse'])}"
+    best = [sum(min(len(t["targets"]), 10) / 10 for t in x["observations"]) / len(x["observations"])
+            for x in (TEMPORAL, AUTHOR, HOLDOUT)]
+    yield f"P@10 of only {three(best)}"
+
+
+def test_robots_audit_covers_the_current_crawl():
+    manifest = json.loads((ROOT / "data/conferences/manifest.json").read_text())
+    urls = {u for source in manifest["sources"] for u in source.get("urls", [])}
+    assert ROBOTS["urls"] == len(urls) and ROBOTS["disallowed"] == []
+    assert CATALOG["papers"] == manifest["papers"] and CATALOG["source_sha256"] == manifest["sha256"]
+    assert not any("/static/" in u for u in urls)
+    assert ROBOTS["api_endpoints"]["https://export.arxiv.org/api/query"] is False  # the report explains this case
 
 
 @pytest.mark.parametrize("claim", list(slide_claims()))

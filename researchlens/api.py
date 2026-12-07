@@ -22,7 +22,7 @@ from researchlens.decision import DecisionModel
 from researchlens.discovery import discovery_router, resolve_references
 from researchlens.evaluation import results_table
 from researchlens.mining import RECOMMEND_METHODS, MiningEngine, extract, opinion
-from researchlens.reviews import deduplicate, predict, rating_label, train_model
+from researchlens.reviews import deduplicate, predict, rating_label, train_model, train_rating_model
 from researchlens.sources import OpenAlex
 from researchlens.store import Store
 
@@ -97,7 +97,13 @@ def create_app(data_dir=None, db_path=None):
         state.reviews = defaultdict(list)
         for r in reviews:
             state.reviews[r["paper_id"]].append(r)
+        # arXiv records found by scripts/crawl_arxiv.py; shown with a paper, never fed to the rankers.
+        path = data / "arxiv.jsonl"
+        state.arxiv = {r["id"]: r for r in read_jsonl(path)} if path.exists() else {}
+        crawl = ROOT / "artifacts/arxiv_crawl.json"
+        state.arxiv_crawl = json.loads(crawl.read_text()) if crawl.exists() else None
         state.model = train_model(reviews)
+        state.rating_model = train_rating_model(reviews)
         state.review_count = len(reviews)
         yield
 
@@ -130,6 +136,14 @@ def create_app(data_dir=None, db_path=None):
     def engine():
         return app.state.engine
 
+    def with_arxiv(items):
+        """Show the arXiv abstract when the snapshot has none. The rankers never see it."""
+        for item in items:
+            record = app.state.arxiv.get(item["id"])
+            if record and not item.get("abstract"):
+                item.update(abstract=record["abstract"], abstract_source="arXiv")
+        return items
+
     def known(pid):
         if pid not in engine().pos:
             raise HTTPException(404, "Paper not found")
@@ -144,16 +158,17 @@ def create_app(data_dir=None, db_path=None):
     def search(request: Request, q: str = Query("", max_length=500),
                method: Literal["bm25", "tfidf", "hybrid", "pagerank"] = "hybrid",
                year_min: int | None = Query(None, ge=1800, le=2100), year_max: int | None = Query(None, ge=1800, le=2100),
-               topic: str | None = None, venue: str | None = None, open_access: bool = False,
-               offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100)):
+               topic: str | None = None, venue: str | None = None, author: str | None = None,
+               open_access: bool = False, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100)):
         if year_min is not None and year_max is not None and year_min > year_max:
             raise HTTPException(422, "Start year must not exceed end year.")
         start = time.perf_counter()
         try:
-            result = engine().search(q, method, year_min, year_max, topic, venue, open_access, offset, limit)
+            result = engine().search(q, method, year_min, year_max, topic, venue, open_access, offset, limit, author)
         except ValueError as e:
             raise HTTPException(422, str(e))
         result.update(elapsed_ms=round((time.perf_counter() - start) * 1000, 2), method=method, offset=offset)
+        with_arxiv(result["items"])
         if q.strip():
             app.state.store.remember(request.state.profile, q)
         return result
@@ -162,8 +177,10 @@ def create_app(data_dir=None, db_path=None):
     def paper(pid: str):
         e = engine()
         p = e.by_id[known(pid)]
-        return dict(p, metrics=e.summary(e.pos[pid]), keywords=e.keywords(pid),
-                    entities=extract(p["title"] + " " + p.get("abstract", "")),
+        arxiv = app.state.arxiv.get(pid)
+        abstract = p.get("abstract") or (arxiv or {}).get("abstract", "")
+        return dict(p, metrics=e.summary(e.pos[pid]), keywords=e.keywords(pid), arxiv=arxiv,
+                    entities=extract(p["title"] + " " + abstract),
                     references=[e.summary(e.pos[r]) for r in e.graph.successors(pid)],
                     cited_by=[e.summary(e.pos[r]) for r in e.graph.predecessors(pid)],
                     review_count=len(app.state.reviews[pid]))
@@ -171,7 +188,8 @@ def create_app(data_dir=None, db_path=None):
     @app.get("/api/papers/{pid}/reviews")
     def paper_reviews(pid: str):
         items = [dict(r, observed_label=rating_label(r["rating"]), analysis=opinion(r["text"]),
-                      prediction=predict(app.state.model, r["text"])) for r in app.state.reviews[known(pid)]]
+                      prediction=predict(app.state.model, r["text"], app.state.rating_model))
+                 for r in app.state.reviews[known(pid)]]
         return {"items": items,
                 "note": "Reviewer opinions are subjective. Predicted polarity is not a quality or acceptance judgment."}
 
@@ -184,7 +202,7 @@ def create_app(data_dir=None, db_path=None):
 
     @app.post("/api/opinion")
     def analyze(body: TextInput):
-        return dict(opinion(body.text), prediction=predict(app.state.model, body.text))
+        return dict(opinion(body.text), prediction=predict(app.state.model, body.text, app.state.rating_model))
 
     @app.post("/api/extract")
     def extraction(body: TextInput):
@@ -199,7 +217,8 @@ def create_app(data_dir=None, db_path=None):
 
     @app.get("/api/stats")
     def stats():
-        return dict(engine().stats(), reviews=app.state.review_count, benchmark_papers=app.state.benchmark_count)
+        return dict(engine().stats(), reviews=app.state.review_count, benchmark_papers=app.state.benchmark_count,
+                    arxiv=app.state.arxiv_crawl)
 
     @app.get("/api/facets")
     def facets():
@@ -213,16 +232,18 @@ def create_app(data_dir=None, db_path=None):
         model = app.state.decision_topic if topic and app.state.decision_topic else app.state.decision
         method = body.method or ("decision" if model else "fusion")
         try:
-            return engine().recommend(body.seeds, body.limit, method, body.diversity, model,
-                                      topic if model is app.state.decision_topic else None)
+            result = engine().recommend(body.seeds, body.limit, method, body.diversity, model,
+                                        topic if model is app.state.decision_topic else None)
         except ValueError as e:
             raise HTTPException(422, str(e))
+        with_arxiv(result["items"])
+        return result
 
     @app.get("/api/library")
     def library(request: Request):
         e = engine()
         ids = [p for p in app.state.store.saved(request.state.profile) if p in e.pos]
-        return {"ids": ids, "items": [e.summary(e.pos[p]) for p in ids],
+        return {"ids": ids, "items": with_arxiv([e.summary(e.pos[p]) for p in ids]),
                 "history": app.state.store.history(request.state.profile)}
 
     @app.post("/api/library/{pid}")

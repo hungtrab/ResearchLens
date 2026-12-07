@@ -1,5 +1,6 @@
-"""E2b: what does an author read next? Library = the author's papers up to the cutoff and their references.
-Targets = papers the author cites for the first time after the cutoff. The graph stops at the cutoff."""
+"""Test 2 (E2b), next reading: what does an author read next? The library is the author's papers up to the cut year
+and their references. The targets are the papers the author cites for the first time after the cut. The graph stops
+at the cut year. The topic of the decision model that reads one is the titles of the author's later papers."""
 import ast
 import hashlib
 import json
@@ -7,13 +8,13 @@ from pathlib import Path
 
 import numpy as np
 
-from researchlens.evaluation import bootstrap_mean, ranking_metrics
+from researchlens.evaluation import run_task, summarize_tasks
 from researchlens.mining import MiningEngine
+from scripts.evaluate_temporal import load_models
 
 ROOT = Path(__file__).resolve().parents[1]
 CUTOFF = 2020
 MIN_LIBRARY = 3
-METHODS = ("popular", "content", "graph", "hybrid", "cocitation", "fusion")
 
 
 def year(paper):
@@ -32,6 +33,7 @@ def main():
     historical = [p for p in papers if 0 < year(p) <= CUTOFF]
     engine = MiningEngine(historical)
     candidates = set(engine.ids)
+    models = load_models()
 
     by_author = {}
     for paper in papers:
@@ -52,28 +54,16 @@ def main():
         if len(library) < MIN_LIBRARY or not targets:
             continue
         seeds = sorted(library)
-        task = dict(author=name, seeds=seeds, targets=sorted(targets), methods={})
-        for method in METHODS:
-            ranked = [p["id"] for p in engine.recommend(seeds, limit=10, method=method, diversity=0)["items"]]
-            metrics = ranking_metrics(ranked, targets)
-            task["methods"][method] = dict(top10=ranked, ndcg=metrics["ndcg_at_10"], recall=metrics["recall_at_10"],
-                                           hit=float(bool(set(ranked) & targets)))
-        observations.append(task)
+        topic = " ".join(p["title"] for p in after)
+        observations.append(dict(author=name, seeds=seeds, targets=sorted(targets),
+                                 methods=run_task(engine, seeds, targets, models, topic)))
 
-    summary = {m: {k: float(np.mean([t["methods"][m][k] for t in observations])) for k in ("ndcg", "recall", "hit")}
-               for m in METHODS}
-    delta = lambda a, b: (lambda d: dict(mean=float(np.mean(d)), ci95=bootstrap_mean(d)))(
-        [t["methods"][a]["ndcg"] - t["methods"][b]["ndcg"] for t in observations])
+    summary, paired = summarize_tasks(observations)
     result = dict(cutoff_year=CUTOFF, corpus_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                   authors=len(observations), targets=sum(len(t["targets"]) for t in observations),
                   median_library=float(np.median([len(t["seeds"]) for t in observations])),
-                  summary=summary,
-                  paired_fusion_minus_hybrid=delta("fusion", "hybrid"),
-                  paired_fusion_minus_cocitation=delta("fusion", "cocitation"),
-                  paired_cocitation_minus_content=delta("cocitation", "content"),
-                  observations=observations)
-    out = ROOT / "artifacts/author_next.json"
-    out.write_text(json.dumps(result, indent=2, ensure_ascii=False))
+                  summary=summary, paired=paired, observations=observations)
+    (ROOT / "artifacts/author_next.json").write_text(json.dumps(result, indent=2, ensure_ascii=False))
     print(json.dumps({k: v for k, v in result.items() if k != "observations"}, indent=2))
 
 

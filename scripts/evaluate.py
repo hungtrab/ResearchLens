@@ -22,12 +22,14 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 
 from researchlens.evaluation import bootstrap_mean, ranking_metrics, summarize
 from researchlens.mining import MiningEngine, opinion
-from researchlens.reviews import LABELS, deduplicate, rating_label, train_model
+from researchlens.reviews import (LABELS, RATING_ALPHA, RATING_ALPHAS, deduplicate, rating_label, train_model,
+                                  train_rating_model)
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT, DATA = ROOT / "artifacts", ROOT / "data"
 SCIFACT_URL = "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip"
 # Test 3 rankers: the app's recommend() method and its MMR diversity weight.
+STEPS = ["graph", "retrieval", "recommendation", "opinion", "latency"]
 RANKERS = {"popular": ("popular", 0), "content": ("content", 0), "graph": ("graph", 0), "hybrid": ("hybrid", 0),
            "hybrid_mmr": ("hybrid", 0.15)}
 
@@ -150,15 +152,36 @@ def recommendations(engine, n_tasks=120):
     }
 
 
-def cluster_f1_interval(y, predicted, test, papers):
-    """Bootstrap over test papers, since reviews of one paper are not independent."""
+def cluster_interval(score, test):
+    """95% bootstrap interval of score(indices) over test papers, since reviews of one paper are not independent."""
     rng = np.random.default_rng(42)
+    papers = sorted({r["paper_id"] for r in test})
     by_paper = {p: [i for i, r in enumerate(test) if r["paper_id"] == p] for p in papers}
-    y, predicted, scores = np.array(y), np.array(predicted), []
+    values = []
     for _ in range(1000):
-        sample = [i for p in rng.choice(papers, len(papers), replace=True) for i in by_paper[p]]
-        scores.append(f1_score(y[sample], predicted[sample], labels=LABELS, average="macro", zero_division=0))
-    return [float(x) for x in np.quantile(scores, [0.025, 0.975])]
+        sample = np.array([i for p in rng.choice(papers, len(papers), replace=True) for i in by_paper[p]])
+        values.append(score(sample))
+    return [float(x) for x in np.quantile(values, [0.025, 0.975])]
+
+
+def rmse(gold, predicted):
+    return float(np.sqrt(np.mean((np.asarray(gold) - np.asarray(predicted)) ** 2)))
+
+
+def rating_eval(rows, train, dev, test):
+    """The reviewer's score from the text. The ridge penalty is the one with the lowest RMSE on dev."""
+    dev_rmse = {str(a): rmse([r["rating"] for r in dev], train_rating_model(rows, a).predict([r["text"] for r in dev]))
+                for a in RATING_ALPHAS}
+    gold = np.array([r["rating"] for r in test])
+    predicted = {"train_mean": np.full(len(test), np.mean([r["rating"] for r in train])),
+                 "tfidf_ridge": train_rating_model(rows).predict([r["text"] for r in test])}
+    summary = [{"method": name, "rmse": rmse(gold, p), "mae": float(np.mean(np.abs(gold - p))),
+                "rmse_ci95": cluster_interval(lambda s, p=p: rmse(gold[s], p[s]), test)}
+               for name, p in predicted.items()]
+    ridge, mean = predicted["tfidf_ridge"], predicted["train_mean"]
+    difference = cluster_interval(lambda s: rmse(gold[s], ridge[s]) - rmse(gold[s], mean[s]), test)
+    return {"alpha": RATING_ALPHA, "dev_rmse": dev_rmse, "summary": summary,
+            "ridge_minus_mean_rmse": {"mean": rmse(gold, ridge) - rmse(gold, mean), "ci95": difference}}
 
 
 def review_eval(reviews):
@@ -181,7 +204,8 @@ def review_eval(reviews):
             "method": name,
             "accuracy": float(accuracy_score(y, predicted)),
             "macro_f1": float(f1_score(y, predicted, labels=LABELS, average="macro", zero_division=0)),
-            "macro_f1_ci95": cluster_f1_interval(y, predicted, test, sorted(groups["test"])),
+            "macro_f1_ci95": cluster_interval(lambda i, p=np.array(predicted): f1_score(
+                np.array(y)[i], p[i], labels=LABELS, average="macro", zero_division=0), test),
             "confusion_matrix": confusion_matrix(y, predicted, labels=LABELS).tolist(),
             "classification_report": classification_report(y, predicted, labels=LABELS, output_dict=True,
                                                            zero_division=0),
@@ -202,6 +226,7 @@ def review_eval(reviews):
         "dev_macro_f1": float(f1_score([rating_label(r["rating"]) for r in dev], dev_predicted, labels=LABELS,
                                        average="macro", zero_division=0)),
         "summary": summary,
+        "rating": rating_eval(rows, train, dev, test),
         "limitations": "Labels come from reviewer scores, not from annotated sentences. The aspect rules have no "
                        "labeled aspect benchmark.",
     }
@@ -218,6 +243,7 @@ def graph_eval(engine):
                 pagerank_indegree_spearman=float(spearmanr(engine.pr, in_degree).statistic),
                 pagerank_external_citations_spearman=float(spearmanr(engine.pr, external).statistic),
                 modularity=float(modularity), direction="citing -> cited", damping=0.85,
+                isolated_sources=dict(Counter(engine.by_id[p]["source"] for p in nx.isolates(engine.graph))),
                 community_algorithm="Louvain on undirected projection, seed 42")
 
 
@@ -243,6 +269,8 @@ def latency(engine):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tasks", type=int, default=120)
+    parser.add_argument("--steps", nargs="+", choices=STEPS, default=STEPS,
+                        help="run only these steps and keep the other results in results.json")
     args = parser.parse_args()
     if args.tasks < 1:
         parser.error("--tasks must be positive")
@@ -260,8 +288,10 @@ def main():
     steps = {"graph": lambda: graph_eval(engine), "retrieval": retrieval,
              "recommendation": lambda: recommendations(engine, args.tasks),
              "opinion": lambda: review_eval(read_rows(DATA / "reviews.jsonl")), "latency": lambda: latency(engine)}
-    for name, step in steps.items():
-        result[name] = step()
+    if set(args.steps) != set(STEPS):
+        result = dict(json.loads((OUT / "results.json").read_text()), **result)
+    for name in args.steps:
+        result[name] = steps[name]()
         print(name, "done", flush=True)
     (OUT / "results.json").write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf8")
     print("Saved", OUT / "results.json", flush=True)

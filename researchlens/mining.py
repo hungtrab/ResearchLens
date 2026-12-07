@@ -174,7 +174,7 @@ class MiningEngine:
         return (self.idf[columns] * tf * 2.5 / (tf + norm[:, None])).sum(axis=1)
 
     def search(self, query="", method="hybrid", year_min=None, year_max=None, topic=None, venue=None,
-               open_access=False, offset=0, limit=20):
+               open_access=False, offset=0, limit=20, author=None):
         if method not in {"bm25", "tfidf", "hybrid", "pagerank"}:
             raise ValueError("Unknown ranking method")
         clean, excluded, phrases, and_mode = query_parts(query)
@@ -202,6 +202,8 @@ class MiningEngine:
             if topic and topic not in p.get("topics", []) and topic != p.get("collection_topic"):
                 continue
             if venue and p.get("venue") != venue:
+                continue
+            if author and author not in p.get("authors", []):
                 continue
             if open_access and not p.get("open_access"):
                 continue
@@ -409,7 +411,32 @@ class MiningEngine:
             "topics": dict(Counter(p["collection_topic"] for p in self.papers)),
             "top_papers": [self.summary(self.pos[p]) for p in top],
             "community_sizes": dict(Counter(self.communities.values())),
+            "top_venues": Counter(p["venue"] for p in self.papers if p.get("venue") != "Unknown venue").most_common(8),
+            "hubs": self.leaders(self.hubs),
+            "authorities": self.leaders(self.authority),
+            "community_summaries": self.community_summaries(),
         }
+
+    def leaders(self, scores, n=5):
+        """The n papers with the highest score, for the dashboard."""
+        top = sorted(self.ids, key=lambda pid: (-scores[pid], pid))[:n]
+        return [{"id": pid, "title": self.by_id[pid]["title"], "year": self.by_id[pid].get("year"),
+                 "community": self.communities[pid], "score": float(scores[pid])} for pid in top]
+
+    def community_summaries(self, n=6, terms=4):
+        """The n largest Louvain communities, each named by the top TF-IDF terms of its papers and its highest
+        PageRank paper."""
+        members = {}
+        for pid, community in self.communities.items():
+            members.setdefault(community, []).append(self.pos[pid])
+        result = []
+        for community, rows in sorted(members.items(), key=lambda x: (-len(x[1]), x[0]))[:n]:
+            weights = np.asarray(self.tfidf[rows].mean(axis=0)).ravel()
+            central = max(rows, key=lambda i: (self.pr[i], -i))
+            result.append({"community": community, "size": len(rows),
+                           "terms": [str(self.features[j]) for j in np.argsort(-weights, kind="stable")[:terms]],
+                           "central": {"id": self.ids[central], "title": self.papers[central]["title"]}})
+        return result
 
 
 ASPECTS = {

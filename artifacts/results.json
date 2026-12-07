@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T11:07:41.237609+00:00",
+  "generated_at": "2026-12-07T15:09:22.878556+00:00",
   "seed": 42,
   "environment": {
     "python": "3.11.16",
@@ -1170,11 +1170,209 @@
       "785": 1,
       "786": 1
     },
+    "top_venues": [
+      [
+        "ICLR 2017 submissions",
+        424
+      ],
+      [
+        "arXiv (Cornell University)",
+        145
+      ],
+      [
+        "Springer eBooks",
+        128
+      ],
+      [
+        "Lecture notes in computer science",
+        95
+      ],
+      [
+        "Proceedings of the AAAI Conference on Artificial Intelligence",
+        63
+      ],
+      [
+        "International ACM SIGIR Conference on Research and Development in Information Retrieval (SIGIR)",
+        44
+      ],
+      [
+        "ACM Computing Surveys",
+        43
+      ],
+      [
+        "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+        36
+      ]
+    ],
+    "hubs": [
+      {
+        "id": "W3003265726",
+        "title": "A Survey on Knowledge Graphs: Representation, Acquisition, and Applications",
+        "year": 2021,
+        "community": 4,
+        "score": 0.007045157018696841
+      },
+      {
+        "id": "W4400111732",
+        "title": "A Survey of Knowledge Graph Reasoning on Graph Types: Static, Dynamic, and Multi-Modal",
+        "year": 2024,
+        "community": 4,
+        "score": 0.005285737517492135
+      },
+      {
+        "id": "W3010336026",
+        "title": "Knowledge Graphs",
+        "year": 2021,
+        "community": 4,
+        "score": 0.005144305294818678
+      },
+      {
+        "id": "W3138149011",
+        "title": "A Survey on Knowledge Graph Embeddings for Link Prediction",
+        "year": 2021,
+        "community": 4,
+        "score": 0.005111633978092197
+      },
+      {
+        "id": "W3021393704",
+        "title": "A Survey on Knowledge Graph Embedding: Approaches, Applications and Benchmarks",
+        "year": 2020,
+        "community": 4,
+        "score": 0.004649131264000514
+      }
+    ],
+    "authorities": [
+      {
+        "id": "W2184957013",
+        "title": "Learning Entity and Relation Embeddings for Knowledge Graph Completion",
+        "year": 2015,
+        "community": 4,
+        "score": 0.020384139170013586
+      },
+      {
+        "id": "W2283196293",
+        "title": "Knowledge Graph Embedding by Translating on Hyperplanes",
+        "year": 2014,
+        "community": 4,
+        "score": 0.018812808639816204
+      },
+      {
+        "id": "W2919115771",
+        "title": "Deep learning",
+        "year": 2015,
+        "community": 7,
+        "score": 0.018395890859581245
+      },
+      {
+        "id": "W2250342289",
+        "title": "Knowledge Graph Embedding via Dynamic Mapping Matrix",
+        "year": 2015,
+        "community": 4,
+        "score": 0.014138513592236553
+      },
+      {
+        "id": "W2171960770",
+        "title": "Toward the next generation of recommender systems: a survey of the state-of-the-art and possible extensions",
+        "year": 2005,
+        "community": 3,
+        "score": 0.01293706258754058
+      }
+    ],
+    "community_summaries": [
+      {
+        "community": 0,
+        "size": 424,
+        "terms": [
+          "reinforcement",
+          "learning",
+          "deep",
+          "rl"
+        ],
+        "central": {
+          "id": "W1569296262",
+          "title": "Temporal credit assignment in reinforcement learning"
+        }
+      },
+      {
+        "community": 1,
+        "size": 410,
+        "terms": [
+          "graph",
+          "neural",
+          "networks",
+          "gnns"
+        ],
+        "central": {
+          "id": "W2116341502",
+          "title": "The Graph Neural Network Model"
+        }
+      },
+      {
+        "community": 2,
+        "size": 378,
+        "terms": [
+          "sentiment",
+          "analysis",
+          "opinion",
+          "twitter"
+        ],
+        "central": {
+          "id": "W2148506018",
+          "title": "Sentiment analysis"
+        }
+      },
+      {
+        "community": 3,
+        "size": 375,
+        "terms": [
+          "recommender",
+          "systems",
+          "recommendation",
+          "user"
+        ],
+        "central": {
+          "id": "W1832221731",
+          "title": "Application of Dimensionality Reduction in Recommender System - A Case Study"
+        }
+      },
+      {
+        "community": 4,
+        "size": 340,
+        "terms": [
+          "knowledge",
+          "graphs",
+          "graph",
+          "embedding"
+        ],
+        "central": {
+          "id": "W2283196293",
+          "title": "Knowledge Graph Embedding by Translating on Hyperplanes"
+        }
+      },
+      {
+        "community": 5,
+        "size": 334,
+        "terms": [
+          "language",
+          "large",
+          "models",
+          "llms"
+        ],
+        "central": {
+          "id": "W7133231369",
+          "title": "Large Language Models Are Zero-Shot Reasoners"
+        }
+      }
+    ],
     "pagerank_indegree_spearman": 0.9625484429426517,
     "pagerank_external_citations_spearman": 0.6253008167193741,
     "modularity": 0.7658025302259084,
     "direction": "citing -> cited",
     "damping": 0.85,
+    "isolated_sources": {
+      "OpenAlex": 346,
+      "PeerRead": 424
+    },
     "community_algorithm": "Louvain on undirected projection, seed 42"
   },
   "retrieval": {
@@ -1627,6 +1825,43 @@
         }
       }
     ],
+    "rating": {
+      "alpha": 0.3,
+      "dev_rmse": {
+        "0.1": 1.289708376441873,
+        "0.3": 1.2894792153791508,
+        "1": 1.3056710801798286,
+        "3": 1.3483521315416604,
+        "10": 1.400396196699123
+      },
+      "summary": [
+        {
+          "method": "train_mean",
+          "rmse": 1.6087987229764291,
+          "mae": 1.370867154223258,
+          "rmse_ci95": [
+            1.3875339858253861,
+            1.8225892503330858
+          ]
+        },
+        {
+          "method": "tfidf_ridge",
+          "rmse": 1.4093357050536093,
+          "mae": 1.1907058867123188,
+          "rmse_ci95": [
+            1.2253992493584334,
+            1.5902578179951796
+          ]
+        }
+      ],
+      "ridge_minus_mean_rmse": {
+        "mean": -0.19946301792281984,
+        "ci95": [
+          -0.2987520456443729,
+          -0.07297264651543629
+        ]
+      }
+    },
     "limitations": "Labels come from reviewer scores, not from annotated sentences. The aspect rules have no labeled aspect benchmark."
   },
   "latency": {

@@ -413,52 +413,47 @@ def test_import_aliases_resolve_citations_before_and_after_restart(client, app_c
         assert restored.app.state.engine.graph.has_edge("W102", "C1")
 
 
-def test_crawler_virtual_program_filters_workshops_and_derives_pdf(monkeypatch):
-    rows = [
-        {"name": "Graph discovery", "eventtype": "Poster", "paper_url": "https://openreview.net/forum?id=abc", "authors": [{"fullname": "An Nguyen"}], "abstract": "<p>Graph methods</p>", "sourceurl": "main"},
-        {"name": "Workshop paper", "eventtype": "Poster", "sourceurl": "workshop/program"},
-        {"name": "Keynote", "eventtype": "Keynote"},
-    ]
-    def fetch(url):
-        return json.dumps({"results": rows}) if url.endswith(".json") else '<script src="/data/orals-posters.json"></script>'
-    monkeypatch.setattr(crawl, "fetch", fetch)
+PAPERS_PAGE = """<script src="/static/virtual/js/papers.js"></script>
+<noscript class="noscript">Enable Javascript in your browser to see the papers page. <ul>
+<li><a href="/virtual/2024/poster/101">Graph discovery &amp; ranking</a></li>
+<li><a href="/virtual/2024/poster/102">Opinion mining of reviews</a></li>
+<li><a href="/virtual/2024/poster/101">Graph discovery &amp; ranking</a></li>
+<li><a href="/virtual/2024/session/7">Poster session 1</a></li>
+</ul></noscript>"""
+
+
+def test_virtual_site_reads_the_plain_paper_list_and_never_the_static_json(monkeypatch):
+    seen = []
+    monkeypatch.setattr(crawl, "fetch", lambda url: seen.append(url) or PAPERS_PAGE)
     result, urls = crawl.virtual("ICLR", 2024)
-    assert len(result) == 1 and result[0]["pdf_url"] == "https://openreview.net/pdf?id=abc"
-    assert result[0]["authors"] == ["An Nguyen"] and "<p>" not in result[0]["abstract"]
-    assert urls == ["https://iclr.cc/data/orals-posters.json"]
+    assert seen == urls == ["https://iclr.cc/virtual/2024/papers.html"]
+    assert [p["title"] for p in result] == ["Graph discovery & ranking", "Opinion mining of reviews"]
+    assert result[0]["url"] == "https://iclr.cc/virtual/2024/poster/101" and result[0]["authors"] == []
+    assert result[0]["source"] == "ICLR official program" and result[0]["venue"] == "ICLR 2024"
 
 
-def test_old_virtual_schema_keeps_distinct_event_ids_when_paper_urls_are_missing(monkeypatch):
-    first = {"id": 1506, "uid": "8fecb20817b3847419bb3de39a609afe", "name": "Generalization bounds for deep convolutional neural networks", "eventtype": "Poster", "paper_pdf_url": None, "eventmedia": []}
-    second = dict(first, id=1507, uid="other-stable-event-id", name="Graph discovery in neural networks")
-    rows = [first, second, copy.deepcopy(first)]
-    monkeypatch.setattr(crawl, "fetch", lambda url: json.dumps(rows) if url.endswith(".json") else "<html>Program</html>")
-    parsed, _ = crawl.virtual("ICLR", 2020)
-    result = crawl.merge_records([parsed])
-    assert len(result) == 2
-    assert len({p["id"] for p in result}) == 2
-    assert {p["title"] for p in result} == {first["name"], second["name"]}
-    # A program-index URL is a valid provenance fallback when no paper link was
-    # published; it must not become the identity that collapses distinct events.
-    assert all(p["pdf_url"] is None for p in result)
+def test_virtual_site_without_a_paper_list_is_an_error(monkeypatch):
+    monkeypatch.setattr(crawl, "fetch", lambda url: "<html>Program</html>")
+    with pytest.raises(ValueError):
+        crawl.virtual("NeurIPS", 2026)
 
 
-def test_old_virtual_schema_extracts_openreview_from_eventmedia(monkeypatch):
-    row = {"id": 7199, "uid": "stable-old-event", "name": "MoReL: Multi-omics Relational Learning", "eventtype": "Poster", "eventmedia": [{"type": "URL", "name": "OpenReview", "uri": "https://openreview.net/forum?id=DnG75_KyHjX"}]}
-    monkeypatch.setattr(crawl, "fetch", lambda url: json.dumps([row]) if url.endswith(".json") else "<html>Program</html>")
-    result, _ = crawl.virtual("ICLR", 2022)
-    assert result[0]["url"] == "https://openreview.net/forum?id=DnG75_KyHjX"
-    assert result[0]["pdf_url"] == "https://openreview.net/pdf?id=DnG75_KyHjX"
+def test_fetch_obeys_robots_txt_before_a_live_request(monkeypatch, tmp_path):
+    rules = "User-agent: *\nDisallow: /static\n"
+    calls = []
 
+    def get(url, **kwargs):
+        calls.append(url)
+        return httpx.Response(200, text=rules if url.endswith("/robots.txt") else "page", request=httpx.Request("GET", url))
 
-def test_virtual_program_excludes_parent_spotlight_sessions(monkeypatch):
-    rows = [
-        {"id": 65847, "name": "Lightning Talks4B-1", "eventtype": "Spotlight", "virtualsite_url": "/virtual/2022/session/64760", "paper_url": "", "children_ids": [11, 12]},
-        {"id": 11, "name": "Graph discovery methods", "eventtype": "Poster", "paper_url": "https://openreview.net/forum?id=paper"},
-    ]
-    monkeypatch.setattr(crawl, "fetch", lambda url: json.dumps(rows) if url.endswith(".json") else "<html>Program</html>")
-    result, _ = crawl.virtual("NeurIPS", 2022)
-    assert [p["title"] for p in result] == ["Graph discovery methods"]
+    monkeypatch.setattr(crawl, "RAW", tmp_path)
+    monkeypatch.setattr(crawl, "ROBOTS", {})
+    monkeypatch.setattr(crawl.httpx, "get", get)
+    with pytest.raises(PermissionError):
+        crawl.fetch("https://iclr.cc/static/virtual/data/iclr-2024-orals-posters.json")
+    assert crawl.fetch("https://iclr.cc/virtual/2024/papers.html") == "page"
+    assert calls == ["https://iclr.cc/robots.txt", "https://iclr.cc/virtual/2024/papers.html"]
+    assert crawl.fetch("https://iclr.cc/virtual/2024/papers.html") == "page" and len(calls) == 2  # from the cache
 
 
 def test_crawler_anthology_parses_markup_authors_and_skips_frontmatter(monkeypatch):

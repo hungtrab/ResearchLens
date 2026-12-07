@@ -1,4 +1,4 @@
-.PHONY: install run test collect conferences evaluate rankers figures results screenshots documents verify docker package clean
+.PHONY: install run test collect arxiv conferences evaluate rankers figures results screenshots documents verify docker package clean
 TORCH = --with sentence-transformers --with torch --index https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match
 
 install:
@@ -13,6 +13,10 @@ collect:
 	uv run python scripts/collect.py --per-topic 400
 conferences:
 	uv run python scripts/crawl_conferences.py --from-year 2020 --to-year 2026
+	uv run python -m scripts.check_robots
+# About 1,000 title searches, five seconds apart, so the first run takes about 90 minutes.
+arxiv:
+	uv run python scripts/crawl_arxiv.py
 
 # Offline evaluation. Every number in the report and slides comes from a file these steps write to artifacts/.
 evaluate:
@@ -25,6 +29,7 @@ evaluate:
 	uv run python -m scripts.decision_model --query
 	uv run python -m scripts.evaluate_temporal --cutoff 2021
 	uv run python -m scripts.evaluate_temporal --cutoff 2022
+	uv run python -m scripts.evaluate_temporal --with-arxiv
 	uv run --with xgboost-cpu python -m scripts.decision_model --compare-learners
 	uv run python -m scripts.benchmark_recommend
 	uv run python scripts/evaluate_catalog.py

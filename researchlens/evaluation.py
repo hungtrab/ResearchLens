@@ -1,5 +1,6 @@
-"""Evaluation primitives: ranking metrics with binary relevance, a deterministic bootstrap, and the table of saved
-test results that the app, the figures and the report checks share."""
+"""Evaluation primitives: ranking metrics with binary relevance, a deterministic bootstrap, the runner the three
+recommendation tests share, and the table of saved test results that the app, the figures and the report checks
+read."""
 import json
 
 import numpy as np
@@ -15,6 +16,11 @@ METHODS = {
     "decision_topic": "Decision model + topic",
 }
 TESTS = ("Test 1, past to future", "Test 2, next reading", "Test 3, random links")
+TEST_FILES = ("temporal_recovery.json", "author_next.json", "holdout_fusion.json")
+BASELINES = ("popular", "content", "graph", "cocitation", "hybrid", "fusion")
+METRICS = ("ndcg", "precision", "map", "recall", "hit")
+COMPARISONS = (("fusion", "hybrid"), ("fusion", "cocitation"), ("cocitation", "graph"), ("cocitation", "content"),
+               ("decision", "fusion"), ("decision_topic", "fusion"))
 
 
 def ranking_metrics(ranked, relevant, k=10):
@@ -60,20 +66,39 @@ def summarize(rows, metrics):
     return result
 
 
-def results_table(artifacts):
-    """nDCG@10 and Hit@10 of every method on the three tests, read from the result files in artifacts."""
-    def load(name):
-        return json.loads((artifacts / name).read_text())
+def run_task(engine, seeds, targets, models, topic=None, exclude=None):
+    """Top ten of every method through the app's recommend(), scored against the hidden targets.
 
-    temporal, author, holdout = load("temporal_recovery.json"), load("author_next.json"), load("holdout_fusion.json")
-    model, topic = load("decision_model.json")["test"], load("decision_query_model.json")["test"]
-    per_test = [
-        {m: (s["ndcg"], s["hit"]) for m, s in temporal["summary"].items()},
-        {m: (s["ndcg"], s["hit"]) for m, s in author["summary"].items()},
-        {m: (holdout["ndcg_at_10"][m], holdout["hits"][m]["hit10"]) for m in holdout["ndcg_at_10"]},
-    ]
-    for scores, suite in zip(per_test, ("E2", "E2b", "E3")):
-        scores.setdefault("decision", (model[suite]["ndcg"], model[suite]["hit"]))
-        scores.setdefault("decision_topic", (topic[suite]["ndcg"], topic[suite]["hit"]))
-    return [{"method": m, "label": label, "ndcg": [s[m][0] for s in per_test], "hit": [s[m][1] for s in per_test]}
+    models maps "decision" and "decision_topic" to trained DecisionModels; only "decision_topic" reads the topic.
+    exclude is a paper that must not count, such as the paper whose links Test 3 hid."""
+    results = {}
+    for method in BASELINES + tuple(models):
+        if method in models:
+            query = topic if method == "decision_topic" else None
+            items = engine.recommend(seeds, 11, "decision", 0, models[method], query)["items"]
+        else:
+            items = engine.recommend(seeds, 11, method, 0)["items"]
+        top10 = [item["id"] for item in items if item["id"] != exclude][:10]
+        m = ranking_metrics(top10, targets)
+        results[method] = dict(top10=top10, ndcg=m["ndcg_at_10"], precision=m["precision_at_10"], map=m["map"],
+                               recall=m["recall_at_10"], hit=float(bool(set(top10) & set(targets))))
+    return results
+
+
+def summarize_tasks(observations):
+    """Mean of every metric per method, and paired nDCG@10 differences with 95% bootstrap intervals."""
+    methods = observations[0]["methods"]
+    summary = {m: {k: float(np.mean([t["methods"][m][k] for t in observations])) for k in METRICS} for m in methods}
+    paired = {}
+    for a, b in COMPARISONS:
+        if a in methods and b in methods:
+            delta = [t["methods"][a]["ndcg"] - t["methods"][b]["ndcg"] for t in observations]
+            paired[f"{a}_minus_{b}"] = dict(mean=float(np.mean(delta)), ci95=bootstrap_mean(delta))
+    return summary, paired
+
+
+def results_table(artifacts):
+    """Every metric of every method on the three tests, read from the result files in artifacts."""
+    tests = [json.loads((artifacts / name).read_text())["summary"] for name in TEST_FILES]
+    return [dict(method=m, label=label, **{k: [t[m][k] for t in tests] for k in METRICS})
             for m, label in METHODS.items()]

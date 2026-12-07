@@ -1,11 +1,11 @@
 {
-  "collected_at": "2026-10-14T11:19:44.875012+00:00",
+  "collected_at": "2026-12-07T15:48:47.284906+00:00",
   "years": [
     2020,
     2026
   ],
-  "papers": 129596,
-  "sha256": "02bcc466ef86f72cef48f0c95daf7f793671c05de6955d84889f3a2513517a98",
+  "papers": 132114,
+  "sha256": "c48690eb06574064f0e26cc51a7b481afe0dd429e8c56bde1cb21b2640623d6a",
   "acl_commit": "a75fcdc07381dca29654bb8fc588e7bc1cd34c95",
   "coverage": [
     {
@@ -46,7 +46,7 @@
     {
       "conference": "NeurIPS",
       "year": 2020,
-      "papers": 1909
+      "papers": 1908
     },
     {
       "conference": "NeurIPS",
@@ -56,7 +56,7 @@
     {
       "conference": "NeurIPS",
       "year": 2022,
-      "papers": 2928
+      "papers": 2924
     },
     {
       "conference": "NeurIPS",
@@ -76,7 +76,7 @@
     {
       "conference": "NeurIPS",
       "year": 2026,
-      "papers": 6567
+      "papers": 9093
     },
     {
       "conference": "ICLR",
@@ -106,7 +106,7 @@
     {
       "conference": "ICLR",
       "year": 2025,
-      "papers": 3830
+      "papers": 3827
     },
     {
       "conference": "ICLR",
@@ -472,9 +472,9 @@
       "year": 2020,
       "source": "Official",
       "status": "fetched",
-      "records": 2004,
+      "records": 1902,
       "urls": [
-        "https://neurips.cc/static/virtual/data/neurips-2020-orals-posters.json"
+        "https://neurips.cc/virtual/2020/papers.html"
       ]
     },
     {
@@ -482,9 +482,9 @@
       "year": 2021,
       "source": "Official",
       "status": "fetched",
-      "records": 2649,
+      "records": 2334,
       "urls": [
-        "https://neurips.cc/static/virtual/data/neurips-2021-orals-posters.json"
+        "https://neurips.cc/virtual/2021/papers.html"
       ]
     },
     {
@@ -492,9 +492,9 @@
       "year": 2022,
       "source": "Official",
       "status": "fetched",
-      "records": 3442,
+      "records": 2904,
       "urls": [
-        "https://neurips.cc/static/virtual/data/neurips-2022-orals-posters.json"
+        "https://neurips.cc/virtual/2022/papers.html"
       ]
     },
     {
@@ -502,9 +502,9 @@
       "year": 2023,
       "source": "Official",
       "status": "fetched",
-      "records": 3661,
+      "records": 3585,
       "urls": [
-        "https://neurips.cc/static/virtual/data/neurips-2023-orals-posters.json"
+        "https://neurips.cc/virtual/2023/papers.html"
       ]
     },
     {
@@ -512,9 +512,9 @@
       "year": 2024,
       "source": "Official",
       "status": "fetched",
-      "records": 4610,
+      "records": 4538,
       "urls": [
-        "https://neurips.cc/static/virtual/data/neurips-2024-orals-posters.json"
+        "https://neurips.cc/virtual/2024/papers.html"
       ]
     },
     {
@@ -522,9 +522,9 @@
       "year": 2025,
       "source": "Official",
       "status": "fetched",
-      "records": 6002,
+      "records": 5857,
       "urls": [
-        "https://neurips.cc/static/virtual/data/neurips-2025-orals-posters.json"
+        "https://neurips.cc/virtual/2025/papers.html"
       ]
     },
     {
@@ -532,9 +532,9 @@
       "year": 2026,
       "source": "Official",
       "status": "fetched",
-      "records": 9228,
+      "records": 9093,
       "urls": [
-        "https://neurips.cc/static/virtual/data/neurips-2026-orals-posters.json"
+        "https://neurips.cc/virtual/2026/papers.html"
       ]
     },
     {
@@ -555,7 +555,7 @@
       "status": "fetched",
       "records": 687,
       "urls": [
-        "https://iclr.cc/static/virtual/data/iclr-2020-orals-posters.json"
+        "https://iclr.cc/virtual/2020/papers.html"
       ]
     },
     {
@@ -563,9 +563,9 @@
       "year": 2021,
       "source": "Official",
       "status": "fetched",
-      "records": 913,
+      "records": 860,
       "urls": [
-        "https://iclr.cc/static/virtual/data/iclr-2021-orals-posters.json"
+        "https://iclr.cc/virtual/2021/papers.html"
       ]
     },
     {
@@ -573,9 +573,9 @@
       "year": 2022,
       "source": "Official",
       "status": "fetched",
-      "records": 1150,
+      "records": 1095,
       "urls": [
-        "https://iclr.cc/static/virtual/data/iclr-2022-orals-posters.json"
+        "https://iclr.cc/virtual/2022/papers.html"
       ]
     },
     {
@@ -583,9 +583,9 @@
       "year": 2023,
       "source": "Official",
       "status": "fetched",
-      "records": 1832,
+      "records": 1584,
       "urls": [
-        "https://iclr.cc/static/virtual/data/iclr-2023-orals-posters.json"
+        "https://iclr.cc/virtual/2023/papers.html"
       ]
     },
     {
@@ -593,9 +593,9 @@
       "year": 2024,
       "source": "Official",
       "status": "fetched",
-      "records": 2382,
+      "records": 2296,
       "urls": [
-        "https://iclr.cc/static/virtual/data/iclr-2024-orals-posters.json"
+        "https://iclr.cc/virtual/2024/papers.html"
       ]
     },
     {
@@ -603,9 +603,9 @@
       "year": 2025,
       "source": "Official",
       "status": "fetched",
-      "records": 4040,
+      "records": 3827,
       "urls": [
-        "https://iclr.cc/static/virtual/data/iclr-2025-orals-posters.json"
+        "https://iclr.cc/virtual/2025/papers.html"
       ]
     },
     {
@@ -613,9 +613,9 @@
       "year": 2026,
       "source": "Official",
       "status": "fetched",
-      "records": 5691,
+      "records": 5468,
       "urls": [
-        "https://iclr.cc/static/virtual/data/iclr-2026-orals-posters.json"
+        "https://iclr.cc/virtual/2026/papers.html"
       ]
     },
     {
@@ -1209,5 +1209,5 @@
       ]
     }
   ],
-  "scope": "All records returned by completed official bulk indexes and exhausted OpenAlex conference-source cursors in the selected years. Coverage is not a claim that all accepted papers are indexed; missing/unpublished editions and source failures are explicit. No bulk PDF download. Exact normalized title dedup within conference/year; OpenAlex IDs retained when matched."
+  "scope": "All records returned by the official paper lists and by exhausted OpenAlex cursors of the conference sources in the selected years. Coverage is not a claim that every accepted paper is indexed; editions without published records and failed sources are listed. Pages that robots.txt disallows are skipped. No PDF download. Exact normalized title deduplication within conference and year; OpenAlex IDs kept when matched."
 }

@@ -1,0 +1,18 @@
+{
+  "checked_at": "2026-12-07T15:52:09+00:00",
+  "agent": "ResearchLens/1.2 (university research metadata indexing)",
+  "urls": 391,
+  "hosts": {
+    "api.openalex.org": 336,
+    "iclr.cc": 7,
+    "neurips.cc": 7,
+    "openaccess.thecvf.com": 10,
+    "proceedings.mlr.press": 7,
+    "raw.githubusercontent.com": 24
+  },
+  "disallowed": [],
+  "api_endpoints": {
+    "https://api.openalex.org/works": true,
+    "https://export.arxiv.org/api/query": false
+  }
+}

@@ -12,7 +12,7 @@
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 \input{metadata.tex}
-\newcommand{\TestCount}{300}
+\newcommand{\TestCount}{351}
 \captionsetup{font=small}
 \setlength{\emergencystretch}{2em}
 \renewcommand{\topfraction}{0.85}
@@ -52,9 +52,9 @@ Members: & Tran Quang Hung, 20235502\\
 \end{titlepage}
 
 \begin{abstract}
-A student who has saved a few papers on a new topic often does not know which paper to read next. ResearchLens takes that small library and ranks the other papers of a collection we gathered from the web: 3,595 papers on AI and machine learning with 13,481 citation links between them, and 1,320 peer reviews. We treat the task as a recommender system built from web mining. Citations play the role of hyperlinks for link analysis, the text of each paper gives a content signal, and the peer reviews are mined for opinions that the app shows next to each suggestion.
+A student who has saved a few papers on a new topic often does not know which paper to read next. ResearchLens takes that small library and ranks the other papers of a collection we gathered from the web: 3,595 papers on AI and machine learning with 13,481 citation links between them, and 1,320 peer reviews. Our own code collects the papers from the OpenAlex API, fills missing abstracts from the arXiv API and crawls the websites of eight AI conferences for a larger catalog. We treat the task as a recommender system built from web mining. Citations play the role of hyperlinks for link analysis, the text of each paper gives a content signal, and the peer reviews are mined for opinions that the app shows next to each suggestion.
 
-We have no logs of real readers, so we test by hiding citations. Test 1 keeps only the papers up to 2020 and asks each method to recover a third of the references of 219 later papers. Test 2 predicts the papers that 250 authors cite for the first time after 2020. Test 3 hides 442 random citation links. Cocitation is the best single signal in all three tests, with nDCG@10 of 0.173, 0.099 and 0.305. Rank fusion of cocitation with a text and network hybrid beats the hybrid in every test. A gradient boosting model trained on 2,081 tasks generated from older years reaches 0.224, 0.132 and 0.297. Given one sentence about the reader's topic it reaches 0.237, 0.182 and 0.304, and its gain over rank fusion has a 95\% interval above zero in all three tests and at the cut years 2021 and 2022. A large language model that sees the citation evidence of 100 candidates ranks about as well as this model, but it needs 202 seconds per request where the model needs 85 milliseconds. A TF-IDF and logistic regression classifier labels reviews as critical, mixed or positive with macro F1 of 0.469.
+We have no logs of real readers, so we test by hiding citations. Test 1 keeps only the papers up to 2020 and asks each method to recover a third of the references of 219 later papers. Test 2 predicts the papers that 250 authors cite for the first time after 2020. Test 3 hides 442 random citation links. Cocitation is the best single signal in all three tests, with nDCG@10 of 0.173, 0.099 and 0.305, and MAP@10, one of the metrics of our proposal, orders the methods the same way. Rank fusion of cocitation with a text and network hybrid beats the hybrid in every test. A gradient boosting model trained on 2,081 tasks generated from older years reaches 0.224, 0.132 and 0.297. Given one sentence about the reader's topic it reaches 0.237, 0.182 and 0.304, and its gain over rank fusion has a 95\% interval above zero in all three tests and at the cut years 2021 and 2022. A large language model that sees the citation evidence of 100 candidates ranks about as well as this model, but it needs 202 seconds per request where the model needs 85 milliseconds. A TF-IDF and logistic regression classifier labels reviews as critical, mixed or positive with macro F1 of 0.469, and a ridge regression predicts the reviewer's score with RMSE 1.409, against 1.609 for always predicting the mean score.
 
 \medskip\noindent\textbf{Source code.} \url{\RepoURL}\par
 \noindent\textbf{Evaluation results.} \url{\ResultsURL}
@@ -71,7 +71,22 @@ Finding the first few papers on a new topic is not hard. A search engine and one
 
 ResearchLens starts from the papers the student has saved. The input is this small library and the output is a ranked list of other papers worth reading next. Each suggestion comes with evidence the student can check, for example ``12 papers cite this paper alongside a saved paper'', and with what peer reviewers wrote about it when reviews exist.
 
-The project is a web mining project in the sense of Liu's textbook \citep{liu2011}. We collect the data from the web, with a harvester for the OpenAlex API and a crawler for conference websites. We analyse the citations between papers the way link analysis treats hyperlinks between web pages, with PageRank, HITS and cocitation, which is web structure mining. We mine the text of papers and of peer reviews posted on OpenReview, including the opinions in the reviews, which is web content mining. The ranking itself is a recommender system. A citing paper plays the role of a user, the papers it cites are the items that user chose, and a citation is implicit positive feedback \citep{mcnee2002}. We have no usage logs, so the project does no web usage mining. Test 2, which predicts what an author cites next, is the closest we get to a usage signal.
+The project is a web mining project in the sense of Liu's textbook \citep{liu2011}, and Table~\ref{tab:liu} shows which chapters of the book it uses. We collect the data from the web, with a harvester for the OpenAlex API, a crawler for the arXiv API and a crawler for conference websites. We analyse the citations between papers the way link analysis treats hyperlinks between web pages, with PageRank, HITS and cocitation, which is web structure mining. We mine the text of papers and of peer reviews posted on OpenReview, including the opinions in the reviews, which is web content mining. The ranking itself is a recommender system. A citing paper plays the role of a user, the papers it cites are the items that user chose, and a citation is implicit positive feedback \citep{mcnee2002}. We have no usage logs, so the project does no web usage mining. Test 2, which predicts what an author cites next, is the closest we get to a usage signal.
+
+\begin{table}[htbp]\centering\footnotesize
+\caption{Chapters of Liu's textbook \citep{liu2011} and the parts of ResearchLens that use them.}\label{tab:liu}
+\begin{tabularx}{\linewidth}{@{}P{4.4cm}L@{}}\toprule
+Chapter & In ResearchLens\\\midrule
+3 Supervised learning & Decision model with gradient boosted trees, review classifier, score regression\\
+6 Information retrieval and web search & BM25 and TF-IDF search over the corpus, SQLite FTS5 index over the catalog, tested on SciFact\\
+7 Social network analysis & Citation graph with PageRank, personalized PageRank, HITS, cocitation and Louvain communities\\
+8 Web crawling & Conference crawler that obeys robots.txt, arXiv crawler that follows the API terms, OpenAlex harvester; all cache every answer and back off after errors\\
+9 Structured data extraction & One hand-written wrapper per site, for HTML paper lists, proceedings pages, the XML of the ACL Anthology and the Atom XML of arXiv\\
+10 Information integration & Every source mapped to one record schema; records of one paper merged by normalized title, and for arXiv also by an author in common\\
+11 Opinion mining and sentiment analysis & Review labels, aspects with negation handling, reviewer score regression\\
+12 Web usage mining & Recommenders with citations as implicit feedback; no logs of real readers\\\bottomrule
+\end{tabularx}
+\end{table}
 
 We ask the same two questions as in our progress report.
 \begin{itemize}
@@ -81,18 +96,35 @@ We ask the same two questions as in our progress report.
 
 Our contributions are the following.
 \begin{itemize}
-\item A collection gathered from the web: 3,595 papers with 13,481 internal citation links from the OpenAlex API and PeerRead, 1,320 scored peer reviews, and a catalog of 129,596 papers from eight AI conferences between 2020 and 2026, crawled from their official websites.
-\item Link analysis of the citation graph and seven recommenders, from global PageRank to a gradient boosting model that learns from 2,081 tasks built automatically from older years, without any manual labels.
-\item An offline evaluation with three tests built from hidden citations, three cut years and paired bootstrap intervals, including small and large language models used as rankers on the same candidates.
-\item Opinion mining of the peer reviews, and a web application that shows every suggestion with its evidence.
+\item A collection gathered from the web: 3,595 papers with 13,481 internal citation links from the OpenAlex API and PeerRead, 1,320 scored peer reviews, abstracts from the arXiv API for 102 papers that had none, and a catalog of 132,114 papers from eight AI conferences between 2020 and 2026, crawled from their official websites within the limits of their robots.txt rules.
+\item Link analysis of the citation graph, with named communities and HITS hubs and authorities, and seven recommenders, from global PageRank to a gradient boosting model that learns from 2,081 tasks built automatically from older years, without any manual labels.
+\item An offline evaluation with three tests built from hidden citations, three cut years, nDCG@10 next to the P@10 and MAP@10 of our proposal, and paired bootstrap intervals, including small and large language models used as rankers on the same candidates.
+\item Opinion mining of the peer reviews, which labels each review and predicts the reviewer's score, and a web application with a dashboard that shows every suggestion with its evidence.
 \end{itemize}
+
+\paragraph{From proposal to delivery.} Table~\ref{tab:plan} maps the four work packages of our proposal to what we built and to the part of this report that evaluates it. Three items changed. OpenReview, one of the three planned sources, now answers programs that are not logged in with a challenge page, so its reviews come from the copy in PeerRead. RMSE needs a rating to compare with and a citation has none, so we use RMSE for the reviewer's score rather than for the recommenders. The user demo is the flow of Figure~\ref{fig:demo}, without a study of real readers.
+
+\begin{table}[htbp]\centering\footnotesize
+\caption{The proposal and what we delivered. M1 to M4 are the work packages of the proposal.}\label{tab:plan}
+\begin{tabularx}{\linewidth}{@{}P{2.1cm}P{3.5cm}LP{2.5cm}@{}}\toprule
+Work package & Proposal & Delivered & Evaluated in\\\midrule
+M1 Data and IE & OpenReview, arXiv and OpenAlex; crawl and clean; entities for paper, author, venue and topic & OpenAlex harvester, arXiv crawler and conference crawler; OpenReview reviews through PeerRead; deduplication; author, venue and topic entities that filter the search & Section~\ref{sec:data}, with a check of the arXiv matcher\\
+M2 IR and query & Indexing, search, BM25 and TF-IDF, query processing & BM25 search over the corpus, SQLite FTS5 over the catalog, filters by entity and year & Section~\ref{sec:search}, on SciFact\\
+M3 Graph mining & Citation graph, PageRank and HITS, communities & PageRank, personalized PageRank, HITS, cocitation, Louvain communities named by their terms & Section~\ref{sec:links}\\
+M4 Recommendation and UI & Recommender, dashboard, integration, demo & Seven recommenders and two decision models in one web app with a dashboard & Sections~\ref{sec:system} and \ref{sec:eval}\\
+Evaluation & Precision@K, MAP, RMSE, user demo & P@10, MAP@10, nDCG@10 and Hit@10; RMSE of the reviewer's score; the demo flow & Sections~\ref{sec:rq1} and \ref{sec:opinionresults}, Figure~\ref{fig:demo}\\
+Scope & 2,000 to 5,000 AI and ML papers, web demo, four members & 3,595 papers in the corpus and 132,114 in the catalog; an app that starts with one command & Section~\ref{sec:data}\\\bottomrule
+\end{tabularx}
+\end{table}
 
 The repository at \url{\RepoURL} holds the code, the data snapshot, the per task result files and the scripts that produced every number in this report. The results are summarized at \url{\ResultsURL}.
 
 \paragraph{Changes since the progress report.}
 \begin{itemize}
+\item To cover every item of the proposal, we added the arXiv crawler, entity filters for authors, venues and topics, a dashboard in place of the evaluation page, P@10 and MAP@10 for the recommenders, and a regression for the reviewer's score evaluated with RMSE.
+\item The conference crawler now reads robots.txt before it fetches from a site. This changed the catalog from the 129,596 papers of the progress report to 132,114, with fewer abstracts (Section~\ref{sec:data}).
 \item We ran the two experiments the progress report listed as next steps. XGBoost, with and without its ranking objective, replaced the learner of the decision model in a controlled comparison (Section~\ref{sec:learners}), and Test 1 was repeated with the cut years 2021 and 2022 (Section~\ref{sec:cutyears}).
-\item We removed the project folders, the PDF reader with notes and the one sentence summaries that a small language model wrote for each suggestion. None of them helps choose the next paper. In one check of 20 summaries, 3 made claims that the abstract did not support, and the abstract was already on the screen. We also removed an optional Solr backend, a live OpenAlex search and the experiments that served only these parts. The code of the app, the scripts and the tests went from about 11,300 to about 5,700 lines.
+\item We removed the project folders, the PDF reader with notes and the one sentence summaries that a small language model wrote for each suggestion. None of them helps choose the next paper. In one check of 20 summaries, 3 made claims that the abstract did not support, and the abstract was already on the screen. We also removed an optional Solr backend, a live OpenAlex search and the experiments that served only these parts. The code of the app, the scripts and the tests went from about 11,300 to about 5,700 lines, and the additions for the proposal bring them to about 6,500.
 \item We did not host a public demo. The app runs on any laptop from one Docker command (Section~\ref{sec:system}).
 \end{itemize}
 
@@ -108,7 +140,7 @@ Section~\ref{sec:related} covers related work, Section~\ref{sec:data} the data c
 \paragraph{Opinion mining of peer reviews.} PeerRead \citep{kang2018} released peer reviews with reviewer scores from ICLR 2017 and other venues and used them to predict acceptance and aspect scores. We use its ICLR 2017 reviews and derive the opinion label of each review from its score.
 
 \section{Data collected from the web}\label{sec:data}
-Table~\ref{tab:data} lists the data sets. Three come from the web through our own collection code. SciFact is a fixed benchmark that we use only to check the search box.
+Table~\ref{tab:data} lists the data sets. Four come from the web through our own collection code. SciFact is a fixed benchmark that we use only to check the search box.
 
 \begin{table}[htbp]\centering\small
 \caption{Data sets. The corpus is what ResearchLens recommends from. The catalog is a larger collection that a reader can search and import from.}\label{tab:data}
@@ -117,7 +149,8 @@ Data & Source and collection method & Size\\\midrule
 Paper corpus & OpenAlex works API: eight topic queries, JSON pages of 200 works, abstracts rebuilt from the API's word index & 3,171 papers\\
  & PeerRead ICLR 2017, from its public data repository & 424 papers\\
 Peer reviews & PeerRead ICLR 2017 reviews first posted on OpenReview, with reviewer scores & 1,320 reviews\\
-Conference catalog & Official indexes of ICLR, NeurIPS, ICML, CVPR, ACL, EMNLP and NAACL; OpenAlex for AAAI and missing fields & 129,596 papers\\
+arXiv records & arXiv API: title search for corpus papers without an abstract and for papers with a known arXiv identifier, Atom XML & 243 papers\\
+Conference catalog & Official paper lists of ICLR, NeurIPS, ICML, CVPR, ACL, EMNLP and NAACL; OpenAlex for AAAI and missing fields & 132,114 papers\\
 Search check & SciFact test set from BEIR & 5,183 abstracts, 300 queries\\\bottomrule
 \end{tabularx}
 \end{table}
@@ -130,19 +163,26 @@ We add the 424 papers of PeerRead's ICLR 2017 set \citep{peerreadrepo} so that p
 \fig{corpus}{0.92}{Papers by the first query that returned them (left) and by publication year from 2000 (right).}{fig:corpus}
 
 \subsection{Conference catalog crawler}
-The corpus is small on purpose, because every experiment rebuilds its graph many times. For discovery beyond it, we crawled the papers of eight conferences from 2020 to 2026. The crawler reads the official index of each venue: the JSON paper index behind the virtual conference sites of ICLR and NeurIPS, the HTML proceedings pages of ICML on PMLR and of CVPR on CVF Open Access, and the XML files of the ACL Anthology for ACL, EMNLP and NAACL, pinned to one commit of its public repository. AAAI has no such index, so the crawler pages through OpenAlex with a source filter. OpenAlex also fills missing abstracts and identifiers for the other venues.
+The corpus is small on purpose, because every experiment rebuilds its graph many times. For discovery beyond it, we crawled the papers of eight conferences from 2020 to 2026. The crawler reads the official paper list of each venue: the plain HTML list on the paper page of the ICLR and NeurIPS virtual sites, the HTML proceedings pages of ICML on PMLR and of CVPR on CVF Open Access, and the XML files of the ACL Anthology for ACL, EMNLP and NAACL, pinned to one commit of its public repository. Each site has its own hand-written wrapper, the manual approach to structured data extraction in Liu's book. AAAI has no such list, so the crawler pages through OpenAlex with a source filter. OpenAlex also fills missing abstracts, authors and identifiers for the other venues.
 
-The crawler names itself in its User-Agent header, caches every response, retries HTTP 429 and 5xx errors with exponential backoff, pauses between OpenAlex pages and runs three workers. It records its progress, so a stopped crawl resumes where it ended. It downloads no PDF files. Records are deduplicated by normalized title within each conference and year. The result is 129,596 papers, 94,691 of them with an abstract (Figure~\ref{fig:catalog}). Four editions had no published records when we crawled, NAACL 2020, 2023 and 2026 and EMNLP 2026, and they stay at zero. The catalog lives in a SQLite FTS5 full text index \citep{fts5}. A reader can import any catalog paper into the corpus, and the import asks OpenAlex for the paper's references so that it joins the citation graph.
+The crawler names itself in its User-Agent header. Before its first request to a host it reads the host's robots.txt, and it skips every path the file disallows. It caches every response, retries HTTP 429 and 5xx errors with exponential backoff, pauses between OpenAlex pages and runs three workers. It records its progress, so a stopped crawl resumes where it ended. It downloads no PDF files. Our first version read the JSON files behind the paper pages of ICLR and NeurIPS. These files lie under a path that robots.txt disallows, so we deleted them and rebuilt the catalog from the HTML lists, which give titles and links but no authors or abstracts. A check of the 391 URLs of the final crawl against the robots.txt of their hosts finds none disallowed. Records are deduplicated by normalized title within each conference and year. The result is 132,114 papers, 74,523 of them with an abstract (Figure~\ref{fig:catalog}). Four editions had no published records when we crawled, NAACL 2020, 2023 and 2026 and EMNLP 2026, and they stay at zero. The catalog lives in a SQLite FTS5 full text index \citep{fts5}. A reader can import any catalog paper into the corpus, and the import asks OpenAlex for the paper's references so that it joins the citation graph.
 
 \fig{catalog}{0.86}{Papers in the conference catalog by venue and year, after deduplication. A zero means that the venue had published no records at crawl time.}{fig:catalog}
 
+\subsection{arXiv crawler}\label{sec:arxiv}
+OpenAlex gave no abstract for 870 papers of the corpus, often because the publisher does not share it. Many papers in AI and machine learning also have a version on arXiv, so a third crawler looks for them through the arXiv API \citep{arxivapi}. For each paper it sends the normalized title as a phrase query on the title field and parses the Atom XML of the answer. Many records in the corpus have short generic titles, so the crawler accepts a result only when the normalized titles are equal and the two author lists share an author, with the same first initial and surname. The robots.txt of the API host disallows every path for crawlers, while the API manual sends programs to that host and its terms ask for at most one request every three seconds. The crawler follows the API terms: it sends only the documented query, follows no link and downloads no PDF. It waits five seconds between requests and five minutes after an HTTP 429 or 5xx answer, and it caches every answer, so a second run sends no request.
+
+On a check set of 143 papers whose arXiv identifier OpenAlex gives, the crawler matched 141, all to the right identifier, so precision is 1.000 and recall 0.986. The check set is easier than the papers without an abstract, whose titles are often generic. Among these 870 papers, it found 102 on arXiv and filled their abstracts. For 485 the API returned no result, for 231 only results with other titles, and for 52 a result with the same title by other authors, which the author rule rejected. A first version compared surnames only. It accepted two such results, for example a 2024 chapter titled Recommender Systems and a 2012 review with the same title, because both author lists contain the surname Zhang. Comparing the first initial as well removed both and left the check set unchanged. We read the 11 matches whose two publication years differ by more than one year and the 8 matches whose title has at most four words, and each is the same work as the corpus paper.
+
+The app shows the arXiv abstract in the paper view, while the rankers keep the text of the snapshot so that all results stay comparable. When we fill in the 102 abstracts and rerun Test 1, no method changes by more than 0.004 in nDCG@10. Only rank fusion has an interval above zero, and only just, at +0.003 [0.000, 0.007]. The filled papers are few, and the SPECTER vectors and the trained decision models stay as they are.
+
 \subsection{Peer reviews and SciFact}
-PeerRead's ICLR 2017 part holds reviews first posted on OpenReview, each with the reviewer's score from 1 to 10. We keep reviews that have text and a numeric score and are not meta reviews, which gives 2,642. Many are repeated copies of the same text for the same paper. Removing them after normalizing case and spaces leaves 1,320 reviews. We keep PeerRead's split, which puts all reviews of a paper on the same side: 1,082 training, 123 development and 115 test reviews, from 349, 40 and 38 papers. A score of 4 or less gives the label \emph{critical}, 5 or 6 gives \emph{mixed}, and 7 or more gives \emph{positive}.
+PeerRead's ICLR 2017 part holds reviews first posted on OpenReview, each with the reviewer's score from 1 to 10. Our proposal planned to crawl OpenReview itself. Its API now answers programs that are not logged in with a challenge page (HTTP 403, checked on 7 December 2026). We did not try to get around the challenge and use the copy in PeerRead. We keep reviews that have text and a numeric score and are not meta reviews, which gives 2,642. Many are repeated copies of the same text for the same paper. Removing them after normalizing case and spaces leaves 1,320 reviews. We keep PeerRead's split, which puts all reviews of a paper on the same side: 1,082 training, 123 development and 115 test reviews, from 349, 40 and 38 papers. A score of 4 or less gives the label \emph{critical}, 5 or 6 gives \emph{mixed}, and 7 or more gives \emph{positive}.
 
 SciFact \citep{wadden2020}, in the version distributed with BEIR \citep{thakur2021}, has 5,183 abstracts and 300 test claims with known relevant abstracts. We use it once, to choose the scoring function of the search box.
 
 \section{Link analysis of the citation graph}\label{sec:links}
-The nodes of the graph are the 3,595 papers and a directed edge points from a citing paper to a cited paper. 770 papers have no edge inside the corpus and the largest weakly connected component holds 2,798 papers. We compute the link analysis scores with NetworkX \citep{networkx}.
+The nodes of the graph are the 3,595 papers and a directed edge points from a citing paper to a cited paper. 770 papers have no edge inside the corpus, among them all 424 PeerRead papers, for which we have no citation links. The largest weakly connected component holds 2,798 papers. We compute the link analysis scores with NetworkX \citep{networkx}.
 
 \paragraph{PageRank.} With $N$ papers, damping $d = 0.85$ and $\mathrm{out}(q)$ the number of references of $q$ inside the corpus,
 \begin{equation}
@@ -152,9 +192,22 @@ Inside the corpus PageRank agrees closely with the number of citations a paper r
 
 \paragraph{Personalized PageRank (PPR).} The same walk restarts at the saved papers $S$ instead of a random paper, so the term $(1-d)/N$ becomes $(1-d)\,v_p$ with $v_p = 1/|S|$ for $p \in S$ and $0$ otherwise. A high score means that the paper is close to the library in the network.
 
-\paragraph{HITS.} With adjacency matrix $A$, the authority and hub vectors follow $a \leftarrow A^{\top} h$ and $h \leftarrow A a$, normalized after every step until they converge. A good authority is cited by good hubs. The paper view shows the PageRank and the authority score of each paper.
+\paragraph{HITS.} With adjacency matrix $A$, the authority and hub vectors follow $a \leftarrow A^{\top} h$ and $h \leftarrow A a$, normalized after every step until they converge. A good authority is cited by good hubs. The five best hubs are surveys of knowledge graph research from 2020 to 2024, and three of the five best authorities are knowledge graph embedding papers from 2014 and 2015 in the same community. HITS concentrates on one tightly knit community, an effect that Lempel and Moran \citep{lempel2000} described for the web. PageRank spreads more evenly, and its ten best papers come from six communities. The paper view shows the PageRank and the authority score of each paper, and the dashboard lists the hubs and authorities.
 
-\paragraph{Communities.} Louvain on the undirected graph, with seed 42, finds 787 communities with modularity 0.766. The 770 isolated papers each form their own community, so the connected part of the graph splits into a small number of large communities (Figure~\ref{fig:network}). The app colors the citation network by community.
+\paragraph{Communities.} Louvain on the undirected graph, with seed 42, finds 787 communities with modularity 0.766. The 770 isolated papers each form their own community, so the connected part of the graph splits into a small number of large communities (Figure~\ref{fig:network}). The app colors the citation network by community. We name each community by the four terms with the highest mean TF-IDF weight over its papers. The six largest match six of our eight topic queries (Table~\ref{tab:communities}). Information retrieval and deep learning form no large community, and most of their papers sit in smaller communities or have no link.
+
+\begin{table}[htbp]\centering\small
+\caption{The six largest Louvain communities, named by their four terms with the highest mean TF-IDF weight, and the paper with the highest PageRank in each.}\label{tab:communities}
+\begin{tabularx}{\linewidth}{@{}rP{5.3cm}L@{}}\toprule
+Papers & Terms & Paper with the highest PageRank\\\midrule
+424 & reinforcement, learning, deep, rl & Temporal credit assignment in reinforcement learning \\
+410 & graph, neural, networks, gnns & The Graph Neural Network Model \\
+378 & sentiment, analysis, opinion, twitter & Sentiment analysis \\
+375 & recommender, systems, recommendation, user & Application of Dimensionality Reduction in Recommender System: A Case Study \\
+340 & knowledge, graphs, graph, embedding & Knowledge Graph Embedding by Translating on Hyperplanes \\
+334 & language, large, models, llms & Large Language Models Are Zero-Shot Reasoners \\\bottomrule
+\end{tabularx}
+\end{table}
 
 \paragraph{Cocitation.} For a library $S$ and a candidate $c$, the cocitation score counts the papers that cite $c$ and at least one saved paper:
 \begin{equation}
@@ -205,10 +258,14 @@ The reviews tell the reader what experts thought of a paper, which the citation 
 
 \paragraph{Aspect lexicon.} A transparent baseline finds sentences about five aspects with keyword patterns: novelty, soundness, evaluation, clarity and reproducibility. In each sentence it counts positive and negative opinion words, and flips the polarity of a word that follows a negation such as \emph{not} or \emph{never} within three words. The balance over the review gives its label, and the aspect sentences become evidence.
 
-In the app, each review shows its score label and the aspects it mentions, next to the citation evidence in the paper view (Figure~\ref{fig:screens}b). A text box runs both methods on any review a reader pastes in.
+\paragraph{Score regression.} The reviewer's score is a rating from 1 to 10, so it allows the RMSE of our proposal. A ridge regression on the same TF-IDF features predicts the score from the review text, and the prediction is clipped to the scale. We chose its penalty among 0.1, 0.3, 1, 3 and 10 by the RMSE on the development reviews.
+
+In the app, each review shows its score label and the aspects it mentions, next to the citation evidence in the paper view (Figure~\ref{fig:reviewview}). A text box runs the three methods on any review a reader pastes in.
+
+\fig{paper}{0.7}{The paper view of an ICLR 2017 submission with its peer reviews, their labels and the aspects they mention.}{fig:reviewview}
 
 \section{System}\label{sec:system}
-Figure~\ref{fig:architecture} shows the architecture and Table~\ref{tab:stack} the technology of each part. The backend holds the corpus, the graph, the link analysis scores and both decision models in memory. A browser profile gets an anonymous cookie, and its saved papers live in SQLite. The work followed the four roles of our proposal: data collection and extraction, retrieval, graph mining, and recommendation with the interface.
+Figure~\ref{fig:architecture} shows the architecture and Table~\ref{tab:stack} the technology of each part. The backend holds the corpus, the graph, the link analysis scores and both decision models in memory. A browser profile gets an anonymous cookie, and its saved papers live in SQLite. The work followed the four work packages of our proposal (Table~\ref{tab:plan}).
 
 \fig{architecture}{0.95}{Architecture. Data flows from the web sources through the crawler and the harvester into the mining core, which serves the web app and the experiments.}{fig:architecture}
 
@@ -216,28 +273,37 @@ Figure~\ref{fig:architecture} shows the architecture and Table~\ref{tab:stack} t
 \caption{Technology of each part of the system.}\label{tab:stack}
 \begin{tabularx}{\linewidth}{@{}lP{4.6cm}L@{}}\toprule
 Part & Technology & Role\\\midrule
-Collection & Python, httpx & OpenAlex harvester and conference crawler with cache, retries and resume\\
+Collection & Python, httpx, the HTML, XML and robots.txt parsers of the standard library & OpenAlex harvester, arXiv crawler and conference crawler with robots.txt check, cache, retries and resume\\
 Storage & JSON Lines, SQLite, SQLite FTS5 & Corpus snapshot, reader libraries, conference catalog index\\
 Mining & NetworkX, scikit-learn, NumPy, SciPy & PageRank, HITS, Louvain, TF-IDF, BM25, gradient boosting, logistic regression\\
 Embeddings & SPECTER through sentence-transformers, run once offline & Paper vectors for two decision model signals\\
-Web app & FastAPI, plain JavaScript, SVG & REST API, pages, interactive citation graph\\
+Web app & FastAPI, plain JavaScript, SVG & REST API, six pages with a dashboard, interactive citation graph\\
 Language models & Qwen2.5 with llama.cpp, GLM 5.3 Flash through the NVIDIA API & Ranker comparison only, not part of the app\\
 Packaging & uv lock file, Docker & Reproducible install, one command start\\\bottomrule
 \end{tabularx}
 \end{table}
 
-The interface follows the user flow of our proposal: search, open a paper, explore the graph and get recommendations. It has six pages. \emph{Discover papers} searches the corpus with BM25 and saves papers to the library. \emph{Conference library} searches the crawled catalog and imports papers into the corpus (Figure~\ref{fig:screens}d). \emph{My library} lists the saved papers, exports them as BibTeX and shows the recommendations with their evidence (Figure~\ref{fig:screens}a). \emph{Citation network} draws the graph with PageRank as node size and communities as colors (Figure~\ref{fig:screens}c). \emph{Peer reviews} browses the reviews and runs the opinion classifier on new text. \emph{Evaluation} shows corpus statistics and the experiment results. The paper view also lists method, dataset, DOI and arXiv mentions found by regular expressions, and the TF-IDF keywords of the paper. We did not evaluate this extraction, because we have no labels for it.
+The interface follows the user flow of our proposal (Figure~\ref{fig:demo}). A reader searches for ``deep learning'', opens a result, explores its citation neighborhood, saves papers, and gets recommendations with their evidence. The app has six pages. \emph{Discover papers} searches the corpus with BM25, by default mixed with PageRank, and saves papers to the library. \emph{Conference library} searches the crawled catalog and imports papers into the corpus. \emph{My library} lists the saved papers, exports them as BibTeX and shows the recommendations. \emph{Citation network} draws the graph with PageRank as node size and communities as colors. \emph{Peer reviews} browses the reviews and runs the opinion classifier and the score regression on new text. \emph{Dashboard} shows the data sources, the corpus by topic, venue and year, the named communities, the HITS hubs and authorities, and the results of every test with a choice of metric (Figure~\ref{fig:dashboard}).
+
+The paper view shows the entities of a paper: its authors, its venue, its topics and, when the crawler found the paper on arXiv, its arXiv categories. The authors and the venue come from the structured records of OpenAlex, which also gives each work up to three topic labels. The authors, the venue and the topics are links that filter the search, so a reader can list the other papers of an author, a venue or a topic. The paper view also lists method, dataset, DOI and arXiv mentions found by regular expressions in the abstract, and the TF-IDF keywords of the paper. We did not evaluate this extraction, because we have no labels for it.
 
 \begin{figure}[htbp]\centering
-\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{evidence}\caption{Recommendations with their evidence}\end{subfigure}\hfill
-\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{paper}\caption{Peer reviews in the paper view}\end{subfigure}\\[4pt]
-\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{network}\caption{Citation network}\end{subfigure}\hfill
-\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{conferences}\caption{Conference library}\end{subfigure}
-\caption{Four pages of the ResearchLens web app.}\label{fig:screens}
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{demo-1-search}\caption{Search for ``deep learning''}\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{demo-2-paper}\caption{View the paper and its entities}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{demo-3-graph}\caption{Explore its citation neighborhood}\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{demo-4-recommendations}\caption{Get recommendations with their evidence}\end{subfigure}
+\caption{The demo flow of our proposal in the app, in four steps.}\label{fig:demo}
 \end{figure}
 
-The app starts with one command, either through uv or through Docker, and needs no GPU, API key or language model. An automated suite of \TestCount\ tests covers the mining functions, the API, the library store, the catalog import, including concurrent imports, and the agreement between the numbers in this report and the result files.
+\begin{figure}[htbp]\centering
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{dashboard}\caption{Data sources and the corpus}\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{dashboard-links}\caption{Communities and HITS leaders}\end{subfigure}
+\caption{Two parts of the dashboard.}\label{fig:dashboard}
+\end{figure}
 
+The app starts with one command, either through uv or through Docker, and needs no GPU, API key or language model. An automated suite of \TestCount\ tests covers the mining functions, the API, the library store, the catalog import, including concurrent imports, the parsing and matching of the arXiv crawler, and the agreement between the numbers in this report and the result files.
+
+\FloatBarrier
 \section{Evaluation}\label{sec:eval}
 \subsection{Protocol}
 We have no logs of real readers, so we build tasks from citations. A task hides some papers that one paper cites, gives the rest to a method as the saved library and checks whether the hidden papers come back near the top of the list. Every method runs on exactly the same tasks.
@@ -254,7 +320,11 @@ The main metric is nDCG@10 with binary relevance \citep{jarvelin2002}. With $\ma
 \end{equation}
 where IDCG@10 is the DCG of a perfect list. We also report Hit@10, the share of tasks with at least one hidden paper in the first ten suggestions, which is easier to read. Because all methods run on the same tasks, we compare two methods with a paired bootstrap \citep{efron1993}. We resample the tasks 2,000 times with seed 42 and report the 95\% percentile interval of the mean difference. An interval above zero means that the first method is better on these tasks.
 
-Our proposal also listed precision at $k$, MAP and RMSE. RMSE measures predicted ratings, and citations carry no rating, so we use ranking metrics instead. We report MAP for the search check, where it fits.
+Our proposal listed precision at $k$, MAP and RMSE. P@10 is the share of the first ten suggestions that are hidden papers. With $H$ the hidden papers of a task and $\mathrm{P@}i$ the precision of the first $i$ suggestions, the average precision is
+\begin{equation}
+\mathrm{AP@10} = \frac{1}{|H|} \sum_{i=1}^{10} \mathrm{P@}i \cdot \mathrm{rel}_i ,
+\end{equation}
+and MAP@10 is its mean over the tasks. RMSE compares predicted ratings with true ones. A citation carries no rating, so RMSE does not apply to the recommenders, but a peer review does, and Section~\ref{sec:opinionresults} uses RMSE for the reviewer's score.
 
 \subsection{RQ1: which single signal works best}\label{sec:rq1}
 Table~\ref{tab:main} and Figure~\ref{fig:results} give every method on the three tests. Cocitation is the best single signal in all three tests. On Test 1 it beats network closeness by 0.052 [0.029, 0.075], and on Test 2 it beats text similarity by 0.030 [0.006, 0.055].
@@ -278,6 +348,24 @@ Decision model + topic & 0.237 & 0.644 & 0.182 & 0.584 & 0.304 & 0.783 & 89.0\\\
 \end{table}
 
 \fig{results}{1.0}{nDCG@10 of the eight methods. The best single signal and the best learned model carry their values.}{fig:results}
+
+\paragraph{Precision and MAP.} Table~\ref{tab:pmap} gives P@10 and MAP@10. MAP@10 orders the eight methods exactly as nDCG@10 does in all three tests. P@10 differs in two places. On Test 3 both decision models put slightly more hidden papers among the first ten than cocitation, 0.120 and 0.118 against 0.115, but cocitation ranks the hidden papers it finds higher, which MAP@10 rewards. On Test 2 popularity passes network closeness, 0.034 against 0.032. P@10 is low for every method because a task hides few papers, 3.8 on average in Test 1. A perfect list would reach 0.363 on Test 1, 0.525 on Test 2 and 0.350 on Test 3.
+
+\begin{table}[htbp]\centering\small
+\caption{P@10 and MAP@10 on the three tests, the two ranking metrics of our proposal.}\label{tab:pmap}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+ & \multicolumn{2}{c}{Test 1} & \multicolumn{2}{c}{Test 2} & \multicolumn{2}{c}{Test 3}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Method & P@10 & MAP@10 & P@10 & MAP@10 & P@10 & MAP@10\\\midrule
+Popularity (PageRank) & 0.018 & 0.012 & 0.034 & 0.017 & 0.022 & 0.015 \\
+Text similarity (TF-IDF) & 0.044 & 0.065 & 0.040 & 0.034 & 0.027 & 0.043 \\
+Network closeness (PPR) & 0.050 & 0.075 & 0.032 & 0.018 & 0.071 & 0.104 \\
+Cocitation & 0.074 & 0.103 & 0.061 & 0.046 & 0.115 & 0.202 \\\midrule
+Hybrid (text + network) & 0.056 & 0.089 & 0.042 & 0.036 & 0.043 & 0.067 \\
+Rank fusion & 0.086 & 0.128 & 0.076 & 0.054 & 0.109 & 0.161 \\\midrule
+Decision model & 0.097 & 0.134 & 0.081 & 0.067 & 0.118 & 0.189 \\
+Decision model + topic & 0.100 & 0.149 & 0.122 & 0.089 & 0.120 & 0.193 \\\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{RQ2: does combining help}\label{sec:rq2}
 Table~\ref{tab:paired} gives the paired differences behind the answer.
@@ -365,10 +453,12 @@ LLM + graph RAG & 0.242 & 0.135 & 0.310 & 202.13 s \\\bottomrule
 \subsection{Diversity}
 On Test 3 we measured the hybrid with and without MMR at $\lambda = 0.15$. MMR raised the diversity of the ten suggestions, one minus their mean pairwise TF-IDF cosine, from 0.406 to 0.501. The share of the corpus that appears in at least one list rose from 8.46\% to 9.93\%, and nDCG@10 rose from 0.112 to 0.130. MMR is off by default in the app, so the rankings a reader sees are the ones we evaluated, and the reader can turn it on with the slider.
 
-\subsection{Opinion mining}
+\subsection{Opinion mining}\label{sec:opinionresults}
 Figure~\ref{fig:reviews} compares the review classifiers on the 115 test reviews. TF-IDF with logistic regression reaches macro F1 of 0.469 [0.362, 0.552] and accuracy 0.461. The aspect lexicon reaches 0.436 and always guessing the most common label 0.181. The intervals come from a bootstrap over test papers, because reviews of the same paper are not independent, and they overlap for the two real methods. The classifier's macro F1 on the 123 development reviews was 0.447.
 
 The confusion matrix (Figure~\ref{fig:confusion}) shows where the classifier fails. It rarely confuses the two ends: 8 of the 72 critical or positive reviews were predicted at the opposite end. Most errors involve the mixed label, and 20 of the 43 mixed reviews were predicted positive. Reviews scored 6 and 7 may read alike. For the app this is acceptable, because the reader sees the review text and its score next to the label.
+
+The score regression reaches RMSE 1.409 [1.225, 1.590] and mean absolute error 1.191 on the test reviews, against 1.609 and 1.371 for always predicting the mean training score. The difference in RMSE is $-$0.199 [$-$0.299, $-$0.073], again from a bootstrap over test papers. The chosen penalty of 0.3 reached 1.289 on the development reviews. An error of 1.4 points can move a review across a label boundary, since the mixed label covers only the scores 5 and 6, so the app shows the predicted score as a hint next to the label.
 
 \begin{figure}[htbp]\centering
 \begin{subfigure}{0.62\linewidth}\includegraphics[width=\linewidth]{retrieval_reviews}\caption{Search check and review classifiers}\label{fig:reviews}\end{subfigure}\hfill
@@ -376,26 +466,28 @@ The confusion matrix (Figure~\ref{fig:confusion}) shows where the classifier fai
 \caption{(a) nDCG@10 of the two search scores on SciFact and macro F1 of the review classifiers, with 95\% intervals. (b) Test reviews of TF-IDF with logistic regression by the label from the score and the predicted label.}
 \end{figure}
 
-\subsection{Search and speed}
+\subsection{Search and speed}\label{sec:search}
 On SciFact, BM25 reaches nDCG@10 of 0.651 [0.605, 0.697] and MAP 0.616, against 0.621 [0.577, 0.665] and 0.571 for TF-IDF (Figure~\ref{fig:reviews}), so the search box uses BM25. Both index the title twice and the abstract, with no tuning on the test queries.
 
-We measured speed warm, in the server process and without HTTP. The median and 95th percentile per recommendation are 0.7 and 1.3 ms for cocitation, 20.8 and 79.2 ms for rank fusion, 84.7 and 148.0 ms for the decision model and 89.0 and 157.6 ms with a topic. A search in the conference catalog of 129,596 papers takes 44.2 ms at the median and 153.2 ms at the 95th percentile over 100 queries. This is fast enough for interactive use on a laptop.
+We measured speed warm, in the server process and without HTTP. The median and 95th percentile per recommendation are 0.7 and 1.3 ms for cocitation, 20.8 and 79.2 ms for rank fusion, 84.7 and 148.0 ms for the decision model and 89.0 and 157.6 ms with a topic. A search in the conference catalog of 132,114 papers takes 37.8 ms at the median and 126.5 ms at the 95th percentile over 100 queries. This is fast enough for interactive use on a laptop.
 
 \section{Discussion and limitations}\label{sec:limits}
-\paragraph{Citations are not reading.} All three tests use citations as a stand in for what a reader needs next. A paper can be worth reading without being cited, and authors cite papers they never read closely. Test 2 is the nearest to a real reader and every method scores lowest there, so the absolute numbers say little about real users. We trust the comparisons between methods more than the values themselves. A user study, or logs from a deployed app, would be the next real test.
+\paragraph{Citations are not reading.} All three tests use citations as a stand in for what a reader needs next. A paper can be worth reading without being cited, and authors cite papers they never read closely. Test 2 is the nearest to a real reader and every method scores lowest there, so the absolute numbers say little about real users. We trust the comparisons between methods more than the values themselves. A user study, or logs from a deployed app, would be the next real test. Our proposal listed a user demo, and Figure~\ref{fig:demo} shows its flow, but no reader has used the app in a study.
 
 \paragraph{One selection looked at test results.} Before settling the decision model, we tried a second round with fusion as an extra signal and larger trees. It reached 0.303 on the validation cut but only 0.260 on Test 3, against 0.297 for the first model, and we kept the first model. That choice used a test result, so the test scores of the decision model are slightly optimistic. The other cut years, which we ran after the choice, still show the gains.
 
 \paragraph{Test 3 is easier than it looks.} Test 3 keeps the papers that are newer than the hidden links. Cocitation can then count witnesses published after the paper whose links were hidden, which a reader at that time would not have had. For 41 of the 408 hidden papers that cocitation can reach, every witness is newer. Dropping the newer witnesses moves cocitation from 0.305 to 0.301, so the effect is small. SPECTER was trained on older citations, some of which Test 3 hides, so the decision model may profit a little on Test 3. Tests 1 and 2 hide only citations from after 2020 and have neither problem.
 
-\paragraph{The data is narrow.} The corpus follows eight topic queries, 870 of its papers have no abstract, and all reviews come from one venue in one year. Many records carry a generic title. 68 works are titled Information Retrieval, and 48 of them have no abstract, so their text vectors are identical and text similarity cannot tell them apart. The review labels come from scores, so the classifier learns to predict the score, not the opinion of the reviewer on each aspect. The conference catalog is only as complete as the official indexes were when we crawled.
+\paragraph{The data is narrow.} The corpus follows eight topic queries, and 870 of its papers have no abstract in the snapshot. The arXiv crawler finds 102 of these abstracts, which the app shows but the rankers do not use yet. All reviews come from one venue in one year, and the reviewed papers have no citation links in the corpus, so they reach a reading list only through text similarity. Many records carry a generic title. 68 works are titled Information Retrieval, and 48 of them have no abstract, so their text vectors are identical and text similarity cannot tell them apart. The review labels come from scores, so the classifier learns to predict the score, not the opinion of the reviewer on each aspect. The conference catalog is only as complete as the official paper lists were when we crawled, and robots.txt keeps the crawler away from the JSON files with the authors and abstracts of ICLR and NeurIPS, so nearly all ICLR papers and many NeurIPS papers in the catalog have only a title and a link.
 
 \paragraph{Language models were measured once.} The LLM ran through a remote API, and its answers may change between runs and versions. We report one run and its time cost, not a stable property of the model.
 
 \section{Conclusion}
 ResearchLens recommends what to read next from a small library of saved papers, using data it collects from the web. For RQ1, cocitation, the oldest link analysis signal in the project, is the best single signal in every test. For RQ2, combining helps, with conditions. Fixed rank fusion beats the hybrid everywhere but beats cocitation only in the main test. A gradient boosting model that learns from 2,081 tasks built from older years beats fusion when given a topic sentence, in every test and at every cut year, in 89 milliseconds. An LLM matches it only when we feed it the citation evidence and wait about 200 seconds. The peer reviews add an expert opinion to each suggestion, and a simple classifier reads their polarity with macro F1 of 0.469.
 
-The next steps follow from the limits. We want logs from real readers, through a public deployment and a small user study, so that a test measures reading rather than citing. We also want a larger corpus built from the conference catalog, where XGBoost would replace the current learner.
+The system covers each item of our proposal, with the three changes listed in Table~\ref{tab:plan}.
+
+The next steps follow from the limits. We want logs from real readers, through a public deployment and a small user study, so that a test measures reading rather than citing. A registered OpenReview account would give reviews from more venues and years. We also want a larger corpus built from the conference catalog, with the arXiv abstracts in the snapshot, where XGBoost would replace the current learner.
 
 \bibliographystyle{plainnat}
 \bibliography{references}

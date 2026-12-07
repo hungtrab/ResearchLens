@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from researchlens.reviews import deduplicate, predict, rating_label, train_model
+from researchlens.reviews import deduplicate, predict, rating_label, train_model, train_rating_model
 from researchlens.store import Store
 from scripts.collect import abstract, title_key
 
@@ -81,6 +81,15 @@ def test_review_model_excludes_test_split_and_predicts_probabilities(reviews):
     assert sum(result["probabilities"].values()) == pytest.approx(1)
     assert result["label"] in result["probabilities"]
     assert all(0 <= v <= 1 for v in result["probabilities"].values())
+
+
+def test_rating_model_learns_from_train_reviews_only_and_stays_on_the_scale(reviews):
+    reviews += [dict(id="heldout", paper_id="P6", text="heldoutword heldoutword", rating=10, split="test")]
+    rating_model = train_rating_model(reviews)
+    assert "heldoutword" not in rating_model.steps[0][1].vocabulary_
+    result = predict(train_model(reviews), "The evaluation is strong and experiments are convincing", rating_model)
+    assert 1 <= result["rating"] <= 10
+    assert train_rating_model([]) is None
 
 
 def test_review_model_handles_no_or_single_class_training(reviews):

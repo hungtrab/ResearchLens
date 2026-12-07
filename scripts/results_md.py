@@ -3,7 +3,7 @@ Run: uv run python -m scripts.results_md"""
 import json
 from pathlib import Path
 
-from researchlens.evaluation import METHODS, results_table
+from researchlens.evaluation import METHODS, TEST_FILES, results_table
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = ("E2", "E2b", "E3")
@@ -36,44 +36,44 @@ def source(*names):
 
 def main_results():
     latency = load("latency_recommend.json")["summary"]
+    table_rows = results_table(ROOT / "artifacts")
     rows = []
-    for r in results_table(ROOT / "artifacts"):
+    for r in table_rows:
         cells = [f3(v) for pair in zip(r["ndcg"], r["hit"]) for v in pair]
         ms = f"{latency[r['method']]['p50_ms']:.1f}" if r["method"] in latency else "n/a"
         rows.append([r["label"], *cells, ms])
     header = ["Method", "Test 1 nDCG@10", "Hit@10", "Test 2 nDCG@10", "Hit@10", "Test 3 nDCG@10", "Hit@10",
               "Median ms"]
+    precision = [[r["label"], *(f3(v) for pair in zip(r["precision"], r["map"]) for v in pair)] for r in table_rows]
     return [
         "## Main results",
         "Test 1 keeps the papers up to 2020 and hides a third of the references of 219 later papers (826 hidden). "
         "Test 2 predicts the papers 250 authors cite for the first time after 2020 (1,899 targets). Test 3 hides "
-        "442 random citation links of 120 papers. The time is the median per request, warm, in the server process.",
+        "442 random citation links of 120 papers. Every method ranks through the recommend() function of the app. "
+        "The time is the median per request, warm, in the server process.",
         table(header, rows),
-        source("temporal_recovery.json", "author_next.json", "holdout_fusion.json", "decision_model.json",
-               "decision_query_model.json", "latency_recommend.json"),
+        "Precision@10 is the share of the ten suggestions that are hidden papers. MAP@10 averages, over tasks, the "
+        "precision at each hit in the top ten divided by the number of hidden papers.",
+        table(["Method", "Test 1 P@10", "MAP@10", "Test 2 P@10", "MAP@10", "Test 3 P@10", "MAP@10"], precision),
+        source(*TEST_FILES, "latency_recommend.json"),
     ]
 
 
 def paired():
-    temporal, author, holdout = load("temporal_recovery.json"), load("author_next.json"), load("holdout_fusion.json")
-    model, topic = load("decision_model.json")["test"], load("decision_query_model.json")["test"]
-    rows = [
-        ["Rank fusion \u2212 hybrid", span(temporal["paired_fusion_minus_hybrid"]),
-         span(author["paired_fusion_minus_hybrid"]), span(holdout["paired"]["fusion_minus_hybrid"])],
-        ["Rank fusion \u2212 cocitation", span(temporal["paired_fusion_minus_cocitation"]),
-         span(author["paired_fusion_minus_cocitation"]), span(holdout["paired"]["fusion_minus_cocitation"])],
-        ["Decision model \u2212 rank fusion", *(span(model[s]["minus_fusion"]) for s in SUITES)],
-        ["Decision model + topic \u2212 rank fusion", *(span(topic[s]["minus_fusion"]) for s in SUITES)],
-        ["Cocitation \u2212 PPR", span(temporal["paired_cocitation_minus_ppr"]), "", ""],
-        ["Cocitation \u2212 text similarity", "", span(author["paired_cocitation_minus_content"]), ""],
-    ]
+    tests = [load(name)["paired"] for name in TEST_FILES]
+    labels = (("Rank fusion \u2212 hybrid", "fusion_minus_hybrid"),
+              ("Rank fusion \u2212 cocitation", "fusion_minus_cocitation"),
+              ("Decision model \u2212 rank fusion", "decision_minus_fusion"),
+              ("Decision model + topic \u2212 rank fusion", "decision_topic_minus_fusion"),
+              ("Cocitation \u2212 PPR", "cocitation_minus_graph"),
+              ("Cocitation \u2212 text similarity", "cocitation_minus_content"))
+    rows = [[label, *(span(t[key]) for t in tests)] for label, key in labels]
     return [
         "## Paired differences",
         "Differences in nDCG@10 on the same tasks, with 95% paired bootstrap intervals (2,000 samples, seed 42). "
         "Bold intervals exclude zero.",
         table(["Comparison", "Test 1", "Test 2", "Test 3"], rows),
-        source("temporal_recovery.json", "author_next.json", "holdout_fusion.json", "decision_model.json",
-               "decision_query_model.json"),
+        source(*TEST_FILES),
     ]
 
 
@@ -86,7 +86,7 @@ def cut_years():
              *(f"{c['historical_papers']:,}, {c['historical_edges']:,}" for c in cuts.values())]]
     rows += [[METHODS[m], *(f3(c["summary"][m]["ndcg"]) for c in cuts.values())]
              for m in ("cocitation", "hybrid", "fusion", "decision", "decision_topic")]
-    rows += [[label, *(span(c[f"paired_{key}"]) for c in cuts.values())]
+    rows += [[label, *(span(c["paired"][key]) for c in cuts.values())]
              for label, key in (("Rank fusion \u2212 hybrid", "fusion_minus_hybrid"),
                                 ("Rank fusion \u2212 cocitation", "fusion_minus_cocitation"),
                                 ("Decision model \u2212 rank fusion", "decision_minus_fusion"),
@@ -164,12 +164,22 @@ def opinion_and_search():
     diversity = [[label, f3(rec[k]["ndcg_at_10"]), f3(rec[k]["diversity"]), f"{100 * rec[k]['catalog_coverage']:.2f}%"]
                  for k, label in (("hybrid", "Hybrid"), ("hybrid_mmr", "Hybrid + MMR, weight 0.15"))]
     sizes = results["opinion"]["split_sizes"]
+    rating = results["opinion"]["rating"]
+    by = {s["method"]: s for s in rating["summary"]}
+    rating_rows = [[label, f3(by[k]["rmse"]), "[{:.3f}, {:.3f}]".format(*by[k]["rmse_ci95"]), f3(by[k]["mae"])]
+                   for k, label in (("train_mean", "Mean training score"),
+                                    ("tfidf_ridge", f"TF-IDF + ridge regression, penalty {rating['alpha']:g}"))]
     return ["## Opinion mining of peer reviews",
             f"PeerRead ICLR 2017 reviews, {sizes['train']:,} training, {sizes['dev']} development and {sizes['test']} "
             "test, split by paper. Labels from the reviewer's score: up to 4 critical, 5 or 6 mixed, from 7 positive. "
             f"Intervals come from a bootstrap over test papers. Development macro F1 of the classifier: "
             f"{f3(results['opinion']['dev_macro_f1'])}.",
             table(["Method", "Macro F1", "95% interval", "Accuracy"], rows),
+            "## Reviewer score from the review text",
+            "The RMSE of the proposal, on the reviewer's score from 1 to 10. The penalty was chosen on the development "
+            f"reviews, where it reached RMSE {f3(rating['dev_rmse'][str(rating['alpha'])])}. Ridge minus mean, RMSE: "
+            f"{span(rating['ridge_minus_mean_rmse'])}.",
+            table(["Method", "RMSE", "95% interval", "MAE"], rating_rows),
             "## Diversity on Test 3", table(["Ranker", "nDCG@10", "Diversity", "Corpus coverage"], diversity),
             "## Search check on SciFact", "300 test claims over 5,183 abstracts.",
             table(["Scoring", "nDCG@10", "95% interval", "MAP"], search_rows),
@@ -178,18 +188,56 @@ def opinion_and_search():
 
 
 def collection():
-    g, catalog = load("results.json")["graph"], load("catalog_results.json")
+    g, catalog, robots = load("results.json")["graph"], load("catalog_results.json"), load("robots_audit.json")
     rows = [["Papers in the corpus", f"{g['papers']:,}"], ["With an abstract", f"{g['abstracts']:,}"],
             ["Citation links inside the corpus", f"{g['edges']:,}"], ["Papers without an internal link", g["isolates"]],
+            ["PeerRead papers among them", g["isolated_sources"].get("PeerRead", 0)],
             ["Largest weakly connected component", f"{g['largest_component']:,}"],
             ["Louvain communities, modularity", f"{g['communities']}, {f3(g['modularity'])}"],
             ["Spearman, PageRank and citations inside the corpus", f3(g["pagerank_indegree_spearman"])],
             ["Spearman, PageRank and OpenAlex citation counts", f3(g["pagerank_external_citations_spearman"])],
             ["Conference catalog papers, with an abstract", f"{catalog['papers']:,}, {catalog['abstracts']:,}"],
             ["Catalog search, median and 95th percentile ms",
-             f"{catalog['latency']['p50_ms']:.1f}, {catalog['latency']['p95_ms']:.1f}"]]
+             f"{catalog['latency']['p50_ms']:.1f}, {catalog['latency']['p95_ms']:.1f}"],
+            ["Catalog URLs checked against robots.txt, disallowed", f"{robots['urls']}, {len(robots['disallowed'])}"]]
+    communities = [[c["size"], ", ".join(c["terms"]), c["central"]["title"].replace(" - ", ": ")]
+                   for c in g["community_summaries"]]
+    leaders = [[i, f"{h['title']} ({h['year']})", f"{a['title']} ({a['year']})"]
+               for i, (h, a) in enumerate(zip(g["hubs"], g["authorities"]), 1)]
     return ["## Collection and citation graph", table(["Measure", "Value"], rows),
-            source("results.json", "catalog_results.json")]
+            "## Largest communities",
+            "Louvain uses the links only. Each community is named afterwards by the four terms with the highest mean "
+            "TF-IDF weight over its papers.",
+            table(["Papers", "Terms", "Paper with the highest PageRank"], communities),
+            "## HITS hubs and authorities", table(["Rank", "Hub", "Authority"], leaders),
+            source("results.json", "catalog_results.json", "robots_audit.json")]
+
+
+def arxiv():
+    crawl, side = load("arxiv_crawl.json"), load("temporal_recovery_arxiv.json")
+    check, missing = crawl["check_set"], crawl["without_abstract"]
+    rows = [["Corpus papers searched by title", f"{crawl['searched']:,}"],
+            ["Check set: papers with a known arXiv identifier, matched, right identifier",
+             f"{check['papers']}, {check['matched']}, {check['correct']}"],
+            ["Check set precision, recall", f"{f3(check['precision'])}, {f3(check['recall'])}"],
+            ["Papers without an abstract, found on arXiv, abstracts filled",
+             f"{missing['papers']}, {missing['matched']}, {missing['abstracts_filled']}"],
+            ["Not found: no result, only other titles, same title by other authors",
+             f"{missing['no_result']}, {missing['other_titles']}, {missing['same_title_other_authors']}"],
+            ["Most common primary categories",
+             ", ".join(f"{k} {v}" for k, v in list(crawl["primary_categories"].items())[:5])]]
+    base = load("temporal_recovery.json")["summary"]
+    side_rows = [[label, f3(base[m]["ndcg"]), f3(side["summary"][m]["ndcg"]), span(side["arxiv_minus_snapshot"][m])]
+                 for m, label in METHODS.items()]
+    return ["## arXiv crawl",
+            "Title phrase search in the arXiv API, five seconds between requests. A result counts only when the "
+            "normalized titles are equal and the author lists share an author, with the same first initial and "
+            "surname. The app shows the abstracts; the rankers in the tables above use the snapshot text.",
+            table(["Measure", "Value"], rows),
+            f"Test 1 again with the arXiv abstracts filled in ({side['abstracts_filled']} papers), nDCG@10. The "
+            "SPECTER vectors and the trained decision models stay as they are.",
+            table(["Method", "Snapshot", "With arXiv abstracts", "Difference"], side_rows),
+            source("arxiv_crawl.json", "temporal_recovery_arxiv.json")]
 
 
 def render():
@@ -198,7 +246,7 @@ def render():
              "Every number below is read from a result file in [artifacts/](artifacts/) by `scripts/results_md.py`. "
              "The files hold the per task rows behind each mean. `make evaluate` reruns the experiments, "
              f"`make results` rewrites this page. Corpus snapshot SHA-256: `{sha}`.",
-             *main_results(), *paired(), *cut_years(), *learners(), *rankers(), *opinion_and_search(), *collection()]
+             *main_results(), *paired(), *cut_years(), *learners(), *rankers(), *opinion_and_search(), *collection(), *arxiv()]
     return "\n\n".join(parts) + "\n"
 
 

@@ -157,7 +157,8 @@ def test_suites(papers, without_e3, table, split, with_query):
     topic = (lambda q: q) if with_query else (lambda q: None)
     e2 = json.loads((ROOT / "artifacts/temporal_recovery.json").read_text())["observations"]
     e2b = json.loads((ROOT / "artifacts/author_next.json").read_text())["observations"]
-    fusion_e3 = {r["paper_id"]: r["fusion"] for r in json.loads((ROOT / "artifacts/holdout_fusion.json").read_text())["rows"]}
+    e3 = json.loads((ROOT / "artifacts/holdout_fusion.json").read_text())["observations"]
+    fusion_e3 = {t["source"]: t["methods"]["fusion"]["ndcg"] for t in e3}
     graph_2020 = CutGraph(papers, 2020, table)
     graph_e3 = CutGraph(without_e3, max(year(p) for p in papers), table)
     return {

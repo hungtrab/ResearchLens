@@ -4,7 +4,7 @@ Every number below is read from a result file in [artifacts/](artifacts/) by `sc
 
 ## Main results
 
-Test 1 keeps the papers up to 2020 and hides a third of the references of 219 later papers (826 hidden). Test 2 predicts the papers 250 authors cite for the first time after 2020 (1,899 targets). Test 3 hides 442 random citation links of 120 papers. The time is the median per request, warm, in the server process.
+Test 1 keeps the papers up to 2020 and hides a third of the references of 219 later papers (826 hidden). Test 2 predicts the papers 250 authors cite for the first time after 2020 (1,899 targets). Test 3 hides 442 random citation links of 120 papers. Every method ranks through the recommend() function of the app. The time is the median per request, warm, in the server process.
 
 | Method | Test 1 nDCG@10 | Hit@10 | Test 2 nDCG@10 | Hit@10 | Test 3 nDCG@10 | Hit@10 | Median ms |
 |---|---|---|---|---|---|---|---|
@@ -17,7 +17,20 @@ Test 1 keeps the papers up to 2020 and hides a third of the references of 219 la
 | Decision model | 0.224 | 0.653 | 0.132 | 0.440 | 0.297 | 0.750 | 84.7 |
 | Decision model + topic | 0.237 | 0.644 | 0.182 | 0.584 | 0.304 | 0.783 | 89.0 |
 
-Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [author_next.json](artifacts/author_next.json), [holdout_fusion.json](artifacts/holdout_fusion.json), [decision_model.json](artifacts/decision_model.json), [decision_query_model.json](artifacts/decision_query_model.json), [latency_recommend.json](artifacts/latency_recommend.json).
+Precision@10 is the share of the ten suggestions that are hidden papers. MAP@10 averages, over tasks, the precision at each hit in the top ten divided by the number of hidden papers.
+
+| Method | Test 1 P@10 | MAP@10 | Test 2 P@10 | MAP@10 | Test 3 P@10 | MAP@10 |
+|---|---|---|---|---|---|---|
+| Popularity (PageRank) | 0.018 | 0.012 | 0.034 | 0.017 | 0.022 | 0.015 |
+| Text similarity (TF-IDF) | 0.044 | 0.065 | 0.040 | 0.034 | 0.027 | 0.043 |
+| Network closeness (PPR) | 0.050 | 0.075 | 0.032 | 0.018 | 0.071 | 0.104 |
+| Cocitation | 0.074 | 0.103 | 0.061 | 0.046 | 0.115 | 0.202 |
+| Hybrid (text + network) | 0.056 | 0.089 | 0.042 | 0.036 | 0.043 | 0.067 |
+| Rank fusion | 0.086 | 0.128 | 0.076 | 0.054 | 0.109 | 0.161 |
+| Decision model | 0.097 | 0.134 | 0.081 | 0.067 | 0.118 | 0.189 |
+| Decision model + topic | 0.100 | 0.149 | 0.122 | 0.089 | 0.120 | 0.193 |
+
+Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [author_next.json](artifacts/author_next.json), [holdout_fusion.json](artifacts/holdout_fusion.json), [latency_recommend.json](artifacts/latency_recommend.json).
 
 ## Paired differences
 
@@ -29,10 +42,10 @@ Differences in nDCG@10 on the same tasks, with 95% paired bootstrap intervals (2
 | Rank fusion − cocitation | **+0.034 [0.016, 0.054]** | +0.015 [−0.001, 0.030] | **−0.046 [−0.083, −0.007]** |
 | Decision model − rank fusion | +0.017 [−0.004, 0.038] | **+0.019 [0.004, 0.034]** | **+0.038 [0.001, 0.074]** |
 | Decision model + topic − rank fusion | **+0.030 [0.006, 0.055]** | **+0.069 [0.051, 0.087]** | **+0.045 [0.005, 0.087]** |
-| Cocitation − PPR | **+0.052 [0.029, 0.075]** |  |  |
-| Cocitation − text similarity |  | **+0.030 [0.006, 0.055]** |  |
+| Cocitation − PPR | **+0.052 [0.029, 0.075]** | **+0.052 [0.035, 0.071]** | **+0.131 [0.082, 0.177]** |
+| Cocitation − text similarity | **+0.063 [0.032, 0.095]** | **+0.030 [0.006, 0.055]** | **+0.235 [0.187, 0.284]** |
 
-Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [author_next.json](artifacts/author_next.json), [holdout_fusion.json](artifacts/holdout_fusion.json), [decision_model.json](artifacts/decision_model.json), [decision_query_model.json](artifacts/decision_query_model.json).
+Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [author_next.json](artifacts/author_next.json), [holdout_fusion.json](artifacts/holdout_fusion.json).
 
 ## Test 1 at three cut years
 
@@ -107,6 +120,15 @@ PeerRead ICLR 2017 reviews, 1,082 training, 123 development and 115 test, split 
 | Aspect lexicon | 0.436 | [0.333, 0.528] | 0.443 |
 | TF-IDF + logistic regression | 0.469 | [0.362, 0.552] | 0.461 |
 
+## Reviewer score from the review text
+
+The RMSE of the proposal, on the reviewer's score from 1 to 10. The penalty was chosen on the development reviews, where it reached RMSE 1.289. Ridge minus mean, RMSE: **−0.199 [−0.299, −0.073]**.
+
+| Method | RMSE | 95% interval | MAE |
+|---|---|---|---|
+| Mean training score | 1.609 | [1.388, 1.823] | 1.371 |
+| TF-IDF + ridge regression, penalty 0.3 | 1.409 | [1.225, 1.590] | 1.191 |
+
 ## Diversity on Test 3
 
 | Ranker | nDCG@10 | Diversity | Corpus coverage |
@@ -133,11 +155,64 @@ Source: [results.json](artifacts/results.json), [review_predictions.jsonl](artif
 | With an abstract | 2,725 |
 | Citation links inside the corpus | 13,481 |
 | Papers without an internal link | 770 |
+| PeerRead papers among them | 424 |
 | Largest weakly connected component | 2,798 |
 | Louvain communities, modularity | 787, 0.766 |
 | Spearman, PageRank and citations inside the corpus | 0.963 |
 | Spearman, PageRank and OpenAlex citation counts | 0.625 |
-| Conference catalog papers, with an abstract | 129,596, 94,691 |
-| Catalog search, median and 95th percentile ms | 44.2, 153.2 |
+| Conference catalog papers, with an abstract | 132,114, 74,523 |
+| Catalog search, median and 95th percentile ms | 37.8, 126.5 |
+| Catalog URLs checked against robots.txt, disallowed | 391, 0 |
 
-Source: [results.json](artifacts/results.json), [catalog_results.json](artifacts/catalog_results.json).
+## Largest communities
+
+Louvain uses the links only. Each community is named afterwards by the four terms with the highest mean TF-IDF weight over its papers.
+
+| Papers | Terms | Paper with the highest PageRank |
+|---|---|---|
+| 424 | reinforcement, learning, deep, rl | Temporal credit assignment in reinforcement learning |
+| 410 | graph, neural, networks, gnns | The Graph Neural Network Model |
+| 378 | sentiment, analysis, opinion, twitter | Sentiment analysis |
+| 375 | recommender, systems, recommendation, user | Application of Dimensionality Reduction in Recommender System: A Case Study |
+| 340 | knowledge, graphs, graph, embedding | Knowledge Graph Embedding by Translating on Hyperplanes |
+| 334 | language, large, models, llms | Large Language Models Are Zero-Shot Reasoners |
+
+## HITS hubs and authorities
+
+| Rank | Hub | Authority |
+|---|---|---|
+| 1 | A Survey on Knowledge Graphs: Representation, Acquisition, and Applications (2021) | Learning Entity and Relation Embeddings for Knowledge Graph Completion (2015) |
+| 2 | A Survey of Knowledge Graph Reasoning on Graph Types: Static, Dynamic, and Multi-Modal (2024) | Knowledge Graph Embedding by Translating on Hyperplanes (2014) |
+| 3 | Knowledge Graphs (2021) | Deep learning (2015) |
+| 4 | A Survey on Knowledge Graph Embeddings for Link Prediction (2021) | Knowledge Graph Embedding via Dynamic Mapping Matrix (2015) |
+| 5 | A Survey on Knowledge Graph Embedding: Approaches, Applications and Benchmarks (2020) | Toward the next generation of recommender systems: a survey of the state-of-the-art and possible extensions (2005) |
+
+Source: [results.json](artifacts/results.json), [catalog_results.json](artifacts/catalog_results.json), [robots_audit.json](artifacts/robots_audit.json).
+
+## arXiv crawl
+
+Title phrase search in the arXiv API, five seconds between requests. A result counts only when the normalized titles are equal and the author lists share an author, with the same first initial and surname. The app shows the abstracts; the rankers in the tables above use the snapshot text.
+
+| Measure | Value |
+|---|---|
+| Corpus papers searched by title | 1,013 |
+| Check set: papers with a known arXiv identifier, matched, right identifier | 143, 141, 141 |
+| Check set precision, recall | 1.000, 0.986 |
+| Papers without an abstract, found on arXiv, abstracts filled | 870, 102, 102 |
+| Not found: no result, only other titles, same title by other authors | 485, 231, 52 |
+| Most common primary categories | cs.LG 112, cs.CL 36, cs.AI 26, cs.CV 13, cs.IR 12 |
+
+Test 1 again with the arXiv abstracts filled in (102 papers), nDCG@10. The SPECTER vectors and the trained decision models stay as they are.
+
+| Method | Snapshot | With arXiv abstracts | Difference |
+|---|---|---|---|
+| Popularity (PageRank) | 0.032 | 0.032 | +0.000 [0.000, 0.000] |
+| Text similarity (TF-IDF) | 0.110 | 0.110 | +0.001 [−0.005, 0.006] |
+| Network closeness (PPR) | 0.121 | 0.121 | +0.000 [0.000, 0.000] |
+| Cocitation | 0.173 | 0.173 | +0.000 [0.000, 0.000] |
+| Hybrid (text + network) | 0.143 | 0.143 | +0.000 [−0.004, 0.004] |
+| Rank fusion | 0.207 | 0.211 | **+0.003 [0.000, 0.007]** |
+| Decision model | 0.224 | 0.226 | +0.002 [−0.003, 0.007] |
+| Decision model + topic | 0.237 | 0.240 | +0.002 [−0.004, 0.009] |
+
+Source: [arxiv_crawl.json](artifacts/arxiv_crawl.json), [temporal_recovery_arxiv.json](artifacts/temporal_recovery_arxiv.json).

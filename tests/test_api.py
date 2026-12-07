@@ -187,3 +187,44 @@ def test_experiments_show_every_method_on_the_three_tests(client):
     rows = client.get("/api/experiments").json()["tests"]
     assert [r["method"] for r in rows] == list(METHODS)
     assert all(len(r["ndcg"]) == len(r["hit"]) == 3 for r in rows)
+
+
+def test_experiments_report_precision_and_map_next_to_ndcg(client):
+    rows = client.get("/api/experiments").json()["tests"]
+    assert all(len(r[k]) == 3 and all(0 <= v <= 1 for v in r[k]) for r in rows for k in ("precision", "map"))
+
+
+def test_search_filters_by_entity(client):
+    assert client.get("/api/search", params={"venue": "SIGIR"}).json()["total"] == 2
+    assert client.get("/api/search", params={"author": "An Nguyen"}).json()["total"] == 6
+    assert client.get("/api/search", params={"author": "Nobody"}).json()["total"] == 0
+
+
+def test_dashboard_statistics_name_communities_and_hits_leaders(client):
+    stats = client.get("/api/stats").json()
+    assert stats["community_summaries"][0]["size"] >= stats["community_summaries"][-1]["size"]
+    assert all(c["terms"] and c["central"]["id"] for c in stats["community_summaries"])
+    assert stats["authorities"][0]["id"] == "P3"  # cited by every paper that cites anything
+    assert stats["top_venues"][0][1] == 2
+
+
+def test_arxiv_record_fills_a_missing_abstract_for_display_only(app_config, papers):
+    papers[4]["abstract"] = ""
+    data = app_config["data_dir"]
+    (data / "papers.jsonl").write_text("".join(json.dumps(p) + "\n" for p in papers))
+    record = dict(id="P5", arxiv_id="2101.00001", title="Opinion mining in reviews", abstract="We fine-tune BERT.",
+                  authors=["An Nguyen"], primary_category="cs.CL", categories=["cs.CL"], published="2021-01-01",
+                  abs_url="https://arxiv.org/abs/2101.00001", pdf_url="https://arxiv.org/pdf/2101.00001")
+    (data / "arxiv.jsonl").write_text(json.dumps(record) + "\n")
+    with TestClient(create_app(**app_config)) as client:
+        detail = client.get("/api/papers/P5").json()
+        assert detail["abstract"] == "" and detail["arxiv"]["arxiv_id"] == "2101.00001"
+        assert detail["entities"]["methods"][0]["text"] == "BERT"
+        item = client.get("/api/search", params={"q": "opinion"}).json()["items"][0]
+        assert item["abstract_source"] == "arXiv" and item["abstract"] == "We fine-tune BERT."
+        assert client.app.state.engine.texts[4] == "Opinion mining in reviews "  # the rankers keep the snapshot
+
+
+def test_opinion_predicts_a_reviewer_score(client):
+    prediction = client.post("/api/opinion", json={"text": "The experiments are convincing."}).json()["prediction"]
+    assert 1 <= prediction["rating"] <= 10
