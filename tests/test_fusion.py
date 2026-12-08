@@ -1,4 +1,4 @@
-"""Fusion ranks a candidate by its content/graph rank and its co-citation rank together."""
+"""Rank fusion ranks a candidate by its hybrid rank and its cocitation rank together."""
 import json
 
 import pytest
@@ -7,10 +7,9 @@ from fastapi.testclient import TestClient
 from researchlens.api import create_app
 from researchlens.mining import MiningEngine
 
-# S has no references, so personalized PageRank keeps all mass on S and the
-# content/graph rank is the content rank: C1 (same title as S), B (3 shared
-# terms), N (1 shared term), then K, W1, W2, W3 tied at zero in corpus order.
-# W1 and W2 cite S with K, W3 cites S with B: co-citation ranks K first, B second.
+# S has no references, so personalized PageRank keeps all mass on S and the hybrid rank is the content rank:
+# C1 (same title as S), B (3 shared terms), N (1 shared term), then K, W1, W2, W3 tied at zero in corpus order.
+# W1 and W2 cite S with K, W3 cites S with B: cocitation ranks K first, B second.
 TITLES = {
     "S": ("alpha beta gamma delta", []),
     "C1": ("alpha beta gamma delta", []),
@@ -43,75 +42,61 @@ def by_id(result):
     return {p["id"]: p for p in result["items"]}
 
 
-def test_fusion_is_the_default_recommender(fusion_engine):
-    default = fusion_engine.recommend(["S"], diversity=0)
-    assert default == fusion_engine.recommend(["S"], method="fusion", diversity=0)
-    assert ids(default) == ["B", "K", "C1", "N", "W1", "W2", "W3"]
-    assert ids(fusion_engine.recommend(["S"], method="hybrid", diversity=0))[:3] == ["C1", "B", "N"]
-
-
-def test_candidate_ranked_well_by_both_signals_beats_single_signal_leaders(fusion_engine):
-    result = fusion_engine.recommend(["S"], limit=3, diversity=0)
+def test_a_candidate_ranked_well_by_both_lists_beats_the_leader_of_one(fusion_engine):
+    result = fusion_engine.recommend(["S"], method="fusion", limit=3)
     assert ids(result) == ["B", "K", "C1"]
+    assert ids(fusion_engine.recommend(["S"], method="hybrid"))[:3] == ["C1", "B", "N"]
     scores = [p["score"] for p in result["items"]]
     assert scores == pytest.approx([1.0, (1 / 61 + 1 / 64) / BEST, (1 / 61) / BEST])
 
 
-def test_fusion_never_returns_seeds(fusion_engine):
-    result = fusion_engine.recommend(["S", "K", "S"], limit=50, diversity=0)
+def test_fusion_never_returns_saved_papers(fusion_engine):
+    result = fusion_engine.recommend(["S", "K", "S"], method="fusion", limit=50)
     assert set(ids(result)) == {"C1", "B", "N", "W1", "W2", "W3"}
     assert fusion_engine.recommend(fusion_engine.ids, method="fusion")["items"] == []
 
 
-def test_co_cited_fusion_items_expose_witnesses(fusion_engine):
-    items = by_id(fusion_engine.recommend(["S"], diversity=0))
+def test_each_item_names_its_two_ranks_and_the_papers_citing_it(fusion_engine):
+    items = by_id(fusion_engine.recommend(["S"], method="fusion"))
     seed = {"seed_id": "S", "seed_title": "alpha beta gamma delta"}
-    assert items["K"]["co_citation_count"] == 2
-    assert items["K"]["witnesses"] == [dict(seed, paper_id="W1", paper_title="kappa lambda"),
-                                       dict(seed, paper_id="W2", paper_title="rho phi")]
-    assert items["K"]["reason"] == ("Co-citation rank 1 (2 papers cite it with a saved paper) + content/graph rank 4, "
-                                    "reciprocal rank fusion k=60.")
-    assert items["B"]["co_citation_count"] == 1
-    assert items["B"]["witnesses"] == [dict(seed, paper_id="W3", paper_title="chi psi mu")]
-    assert items["B"]["reason"].startswith("Co-citation rank 2 (1 paper cites it with a saved paper) + "
-                                           "content/graph rank 2, reciprocal rank fusion k=60. Shared terms: ")
+    assert items["K"]["cociting_count"] == 2
+    assert items["K"]["cociting"] == [dict(seed, paper_id="W1", paper_title="kappa lambda"),
+                                      dict(seed, paper_id="W2", paper_title="rho phi")]
+    assert items["K"]["reason"] == "Hybrid rank 4 and cocitation rank 1, merged by reciprocal rank fusion."
+    assert items["B"]["reason"].startswith("Hybrid rank 2 and cocitation rank 2, merged by reciprocal rank fusion. "
+                                           "Shared terms: ")
     assert set(items["B"]["shared_terms"]) == {"alpha", "beta", "gamma"}
+    assert items["W1"]["cociting"] == [] and items["W1"]["reason"] == ("Hybrid rank 5 and no cocitation, merged by "
+                                                                       "reciprocal rank fusion.")
 
 
-def test_fusion_fills_the_limit_with_candidates_nobody_co_cites(fusion_engine):
+def test_fusion_fills_the_list_with_papers_nobody_cites_together_with_a_saved_paper(fusion_engine):
     assert ids(fusion_engine.recommend(["S"], method="cocitation", limit=5)) == ["K", "B"]
-    result = fusion_engine.recommend(["S"], limit=5, diversity=0)
-    assert ids(result) == ["B", "K", "C1", "N", "W1"]
-    uncited = by_id(result)
-    for pid in ("C1", "N", "W1"):
-        assert uncited[pid]["co_citation_count"] == 0 and uncited[pid]["witnesses"] == []
-    assert uncited["C1"]["reason"].startswith(
-        "Content/graph rank 1, not co-cited with a saved paper, reciprocal rank fusion k=60.")
-    assert uncited["W1"]["reason"] == "Content/graph rank 5, not co-cited with a saved paper, reciprocal rank fusion k=60."
+    assert ids(fusion_engine.recommend(["S"], method="fusion", limit=5)) == ["B", "K", "C1", "N", "W1"]
 
 
-def test_fusion_respects_diversity(fusion_engine):
-    diverse = fusion_engine.recommend(["S"], diversity=1)
+def test_diversity_reranks_the_list(fusion_engine):
+    diverse = fusion_engine.recommend(["S"], method="fusion", diversity=1)
     assert ids(diverse) == ["B", "K", "W1", "W2", "W3", "N", "C1"]
-    assert all(p["reason"].endswith(" Diversity reranking enabled (weight 1).") for p in diverse["items"])
+    assert all(p["reason"].endswith(" Reranked for diversity with weight 1.") for p in diverse["items"])
 
 
 @pytest.mark.parametrize("method", ["rrf", "Fusion", ""])
-def test_unknown_method_is_rejected_with_seeds(fusion_engine, method):
+def test_an_unknown_method_is_rejected(fusion_engine, method):
     with pytest.raises(ValueError):
         fusion_engine.recommend(["S"], method=method)
 
 
-def test_api_defaults_to_fusion_without_decision_model(app_config, fusion_papers):
+def test_the_api_ranks_with_the_walk_when_the_model_is_missing(app_config, fusion_papers):
     (app_config["data_dir"] / "papers.jsonl").write_text("".join(json.dumps(p) + "\n" for p in fusion_papers))
     (app_config["data_dir"] / "reviews.jsonl").unlink()
     with TestClient(create_app(**app_config)) as client:
-        client.app.state.decision = client.app.state.decision_topic = None
-        response = client.post("/api/recommendations", json={"seeds": ["S"], "diversity": 0})
-        assert response.status_code == 200
-        result = response.json()
-        assert ids(result) == ["B", "K", "C1", "N", "W1", "W2", "W3"]
-        assert [w["paper_id"] for w in by_id(result)["B"]["witnesses"]] == ["W3"]
-        default = client.post("/api/recommendations", json={"seeds": ["S"]}).json()
-        assert default == client.post("/api/recommendations", json={"seeds": ["S"], "method": "fusion"}).json()
+        client.app.state.ltr = None
+        result = client.post("/api/recommendations", json={"seeds": ["S"]}).json()
+        # W1 and W2 lead the walk from S to K, W3 to B: K gets twice the weight of B.
+        assert result["method"] == "walk" and ids(result) == ["K", "B"]
+        assert [c["paper_id"] for c in by_id(result)["B"]["cociting"]] == ["W3"]
+        fusion = client.post("/api/recommendations", json={"seeds": ["S"], "method": "fusion"}).json()
+        # C1 has the title and year of the saved paper S, so the app takes it for S and leaves it out.
+        assert ids(fusion) == ["B", "K", "N", "W1", "W2", "W3"]
         assert client.post("/api/recommendations", json={"seeds": ["S"], "method": "rrf"}).status_code == 422

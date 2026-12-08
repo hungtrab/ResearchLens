@@ -8,15 +8,17 @@ import shlex
 
 import numpy as np
 import networkx as nx
+import scipy.sparse as sp
 from sklearn.feature_extraction.text import CountVectorizer, TfidfTransformer, ENGLISH_STOP_WORDS
 from sklearn.preprocessing import normalize
 
 from researchlens import embedding
 
 TOKEN = re.compile(r"(?u)\b[a-zA-Z][a-zA-Z0-9_-]+\b")
-RECOMMEND_METHODS = ("fusion", "content", "graph", "hybrid", "popular", "cocitation", "decision")
+RECOMMEND_METHODS = ("ltr", "walk", "cocitation", "fusion", "hybrid", "ppr", "content", "popular")
 SEARCH_METHODS = ("bm25_embedding", "embedding", "hybrid", "bm25", "tfidf", "pagerank")
 RRF_K = 60
+HALF_LIFE = 4  # years after which a citing paper counts half in the walk, chosen by scripts/evaluate_walks.py
 DEPTH = 100  # search by embedding keeps this many papers closest to the query; the merged search, this many per list
 
 
@@ -92,9 +94,9 @@ def eligible_ranking(scores, eligible):
     return [i for i in np.argsort(-scores, kind="stable") if eligible[i]]
 
 
-def co_citation_ranking(witnesses):
-    """Candidate ids with the most witnesses first, ties broken by id."""
-    return sorted(witnesses, key=lambda pid: (-len(witnesses[pid]), pid))
+def co_citation_ranking(cociting):
+    """Candidate ids cited together with a saved paper by the most papers first, ties broken by id."""
+    return sorted(cociting, key=lambda pid: (-len(cociting[pid]), pid))
 
 
 def rank_positions(order):
@@ -111,27 +113,20 @@ def reciprocal_rank_fusion(rankings, size):
     return unit(fused)
 
 
-def decision_reason(probability, signals):
-    """The decision model's score and the signals a reader can check. The score is not a calibrated probability."""
-    votes, cites_saved, cited_by_saved = round(math.expm1(signals[0])), int(signals[4]), int(signals[3])
-    parts = [f"{votes} co-citing paper{'s' * (votes != 1)}"] if votes else []
+def plural(n, word):
+    return f"{n} {word}{'s' * (n != 1)}"
+
+
+def ltr_reason(score, signals):
+    """The model's score and the signals a reader can check. The score is not a calibrated probability."""
+    cociting, cited_by_saved, cites_saved = round(math.expm1(signals[0])), int(signals[4]), int(signals[5])
+    parts = [f"cited together with a saved paper by {plural(cociting, 'paper')}"] if cociting else []
     if cited_by_saved:
-        parts.append(f"cited by {cited_by_saved} saved paper{'s' * (cited_by_saved != 1)}")
+        parts.append(f"cited by {plural(cited_by_saved, 'saved paper')}")
     if cites_saved:
-        parts.append(f"cites {cites_saved} saved paper{'s' * (cites_saved != 1)}")
-    parts += [f"SPECTER similarity {signals[8]:.2f}", f"{int(signals[7])} years old"]
-    if len(signals) > 11:  # the model trained with a topic query also scores the match to that topic
-        parts.append(f"topic match {signals[11]:.2f}")
-    return f"Decision model score {probability:.2f} (higher means more likely read next). Signals: " + ", ".join(parts) + "."
-
-
-def fusion_reason(hybrid_rank, cocitation_rank, citers):
-    """Name the content/graph rank and the co-citation rank that were fused."""
-    suffix = f"reciprocal rank fusion k={RRF_K}."
-    if cocitation_rank is None:
-        return f"Content/graph rank {hybrid_rank}, not co-cited with a saved paper, {suffix}"
-    papers = "1 paper cites" if citers == 1 else f"{citers} papers cite"
-    return f"Co-citation rank {cocitation_rank} ({papers} it with a saved paper) + content/graph rank {hybrid_rank}, {suffix}"
+        parts.append(f"cites {plural(cites_saved, 'saved paper')}")
+    parts += [f"embedding similarity {signals[9]:.2f}", f"{plural(int(signals[8]), 'year')} old"]
+    return f"Learning to rank score {score:.2f}. Signals: " + ", ".join(parts) + "."
 
 
 class MiningEngine:
@@ -168,6 +163,11 @@ class MiningEngine:
             (p["id"], r) for p in papers for r in p.get("references", []) if r in self.pos and r != p["id"]
         )
         self.pagerank, self.authority, self.hubs, self.communities = graph_metrics(self.graph)
+        edges = [(self.pos[a], self.pos[b]) for a, b in self.graph.edges]
+        rows, cols = zip(*edges) if edges else ((), ())
+        self.links = sp.csr_matrix((np.ones(len(edges)), (rows, cols)), shape=(n, n))  # links[q, c]: q cites c
+        self.years = np.array([p.get("year") or 0 for p in papers], dtype=float)
+        self.years[self.years == 0] = self.years.max()
         self.pr = np.array([self.pagerank[pid] for pid in self.ids])
         self.features = self.vectorizer.get_feature_names_out()
 
@@ -259,37 +259,34 @@ class MiningEngine:
         order = np.argsort(-row.data)[:n]
         return [{"term": str(self.features[row.indices[i]]), "weight": round(float(row.data[i]), 4)} for i in order]
 
-    def co_citation_witnesses(self, seeds):
-        """Map each candidate to the papers that cite it together with a seed; one vote per citing paper."""
+    def cociting_papers(self, seeds):
+        """Map each candidate to the papers that cite it together with a saved paper, one entry per citing paper,
+        with the saved paper it shares (the first by id when it cites several)."""
         saved = set(seeds)
         citing_papers = {source for seed in saved for source in self.graph.predecessors(seed)}
-        witnesses = {}
+        cociting = {}
         for source in sorted(citing_papers):
             references = set(self.graph.successors(source))
             shared_seed = min(references & saved)
             for candidate in references - saved:
-                witnesses.setdefault(candidate, []).append({"paper_id": source, "seed_id": shared_seed})
-        return witnesses
+                cociting.setdefault(candidate, []).append({"paper_id": source, "seed_id": shared_seed})
+        return cociting
 
-    def titled_witnesses(self, evidence):
-        """The first three witnesses with the citing paper and seed titles attached."""
-        return [
-            dict(w, paper_title=self.by_id[w["paper_id"]]["title"], seed_title=self.by_id[w["seed_id"]]["title"])
-            for w in evidence[:3]
-        ]
-
-    def co_citation_item(self, pid, evidence):
-        """A co-citation recommendation scored by its number of witnesses."""
-        count = len(evidence)
-        if count > 1:
-            reason = f"{count} papers cite this paper alongside a saved paper."
-        else:
-            reason = "One paper cites this paper alongside a saved paper."
-        summary = self.summary(self.pos[pid], float(count))
-        return dict(summary, co_citation_count=count, witnesses=self.titled_witnesses(evidence), reason=reason)
+    def walk_scores(self, seeds, half_life=HALF_LIFE):
+        """Two random steps from the saved papers: to a paper that cites one of them, then to a paper that it cites.
+        Each step is uniform. With half_life, a citing paper counts half as much for every half_life years between
+        its year and the newest year in the corpus."""
+        start = np.zeros(len(self.ids))
+        for s in seeds:
+            start[self.pos[s]] = 1 / max(self.graph.in_degree(s), 1)
+        citing = self.links @ start
+        if half_life:
+            citing *= 0.5 ** ((self.years.max() - self.years) / half_life)
+        references = np.maximum(np.asarray(self.links.sum(axis=1)).ravel(), 1)
+        return self.links.T @ (citing / references)
 
     def content_graph_scores(self, seeds, eligible):
-        """Content similarity and personalized PageRank, each scaled so the best non-seed candidate scores 1."""
+        """Content similarity and personalized PageRank, each scaled so the best candidate that is not saved scores 1."""
         profile = normalize(np.asarray(self.tfidf[[self.pos[s] for s in seeds]].mean(axis=0)))
         content = np.asarray(self.tfidf @ profile.T).ravel()
         personalization = {pid: 1 / len(seeds) if pid in seeds else 0 for pid in self.ids}
@@ -298,6 +295,13 @@ class MiningEngine:
         content = content / (content[eligible].max(initial=0) or 1)
         graph = graph / (graph[eligible].max(initial=0) or 1)
         return content, graph
+
+    def base_scores(self, seeds):
+        """What the recommenders read: content similarity, personalized PageRank, the walk score and the papers that
+        cite each candidate together with a saved paper."""
+        eligible = np.array([pid not in set(seeds) for pid in self.ids])
+        content, ppr = self.content_graph_scores(seeds, eligible)
+        return content, ppr, self.walk_scores(seeds), self.cociting_papers(seeds)
 
     def mmr_select(self, scores, eligible, limit, diversity):
         """Greedy MMR over the top 150: (1 - diversity) * score - diversity * similarity to earlier picks."""
@@ -315,80 +319,80 @@ class MiningEngine:
             selected.append(pool.pop(int(np.argmax(mmr))))
         return selected
 
-    def score_reason(self, method, i, content, graph):
-        """How the content, graph, hybrid or popular score of paper i was computed."""
-        if method == "content":
-            return f"Normalized content similarity {content[i]:.3f}."
-        if method == "graph":
-            return f"Normalized personalized PageRank {graph[i]:.3f}."
-        if method == "hybrid":
-            return f"Content 0.7 × {content[i]:.3f} + personalized PageRank 0.3 × {graph[i]:.3f}."
-        return f"Global PageRank {self.pr[i]:.5f}."
+    def with_titles(self, cociting):
+        """The first three citing papers, newest first, with their titles and the title of the saved paper."""
+        newest = sorted(cociting, key=lambda c: (-self.years[self.pos[c["paper_id"]]], c["paper_id"]))
+        return [dict(c, paper_title=self.by_id[c["paper_id"]]["title"], seed_title=self.by_id[c["seed_id"]]["title"])
+                for c in newest[:3]]
 
-    def recommend(self, seeds, limit=12, method="fusion", diversity=0.15, decision=None, topic=None):
-        """decision is a researchlens.decision.DecisionModel and topic its optional query; only method="decision"
-        uses them."""
+    def recommend(self, seeds, limit=12, method="walk", diversity=0.0, ltr=None):
+        """The best `limit` papers for a library of saved papers, each with the reason for its rank. diversity above
+        zero reranks the best 150 with MMR. ltr is a trained researchlens.ltr.LTRModel, which the "ltr" method needs."""
         seeds = list(dict.fromkeys(seeds))
         if method not in RECOMMEND_METHODS:
             raise ValueError("Unknown recommendation method")
-        if method == "decision" and decision is None:
-            raise ValueError("Decision model is not available")
+        if method == "ltr" and ltr is None:
+            raise ValueError("The learning to rank model is not available")
         if any(s not in self.pos for s in seeds):
             raise ValueError("Unknown seed paper")
         if not 0 <= diversity <= 1:
             raise ValueError("Diversity must be between zero and one")
         if not seeds:
-            ordered = np.argsort(-self.pr, kind="stable")[:limit]
-            reason = "Cold start: influential within this corpus."
-            return {"cold_start": True, "items": [dict(self.summary(i, float(self.pr[i])), reason=reason) for i in ordered]}
-        witnesses = self.co_citation_witnesses(seeds)
-        cocitation_order = co_citation_ranking(witnesses)
-        if method == "cocitation":
-            items = [self.co_citation_item(pid, witnesses[pid]) for pid in cocitation_order[:limit]]
-            return {"cold_start": False, "items": items}
+            reason = "Cold start: one of the papers with the highest PageRank in the corpus."
+            order = np.argsort(-self.pr, kind="stable")[:limit]
+            return {"cold_start": True, "items": [dict(self.summary(i, float(self.pr[i])), reason=reason) for i in order]}
 
+        content, ppr, walk, cociting = self.base_scores(seeds)
         eligible = np.array([pid not in seeds for pid in self.ids])
-        content, graph = self.content_graph_scores(seeds, eligible)
-        hybrid = 0.7 * content + 0.3 * graph
-        hybrid_rank = rank_positions(eligible_ranking(hybrid, eligible))
-        cocitation_rank = rank_positions(self.pos[pid] for pid in cocitation_order)
-        fused = reciprocal_rank_fusion([hybrid_rank, cocitation_rank], len(self.ids))
-        scores = {
-            "content": content,
-            "graph": graph,
-            "hybrid": hybrid,
-            "popular": unit(self.pr),
-            "fusion": fused,
-            "decision": np.zeros(len(self.ids)),
-        }[method]
-        signals = {}
-        if method == "decision":
-            for pid, probability, row in zip(*decision.rank(self, seeds, topic, (content, graph, fused, witnesses))):
-                scores[self.pos[pid]] = probability
-                signals[self.pos[pid]] = row
+        hybrid = 0.7 * content + 0.3 * ppr
+        if method == "cocitation":  # only papers cited together with a saved paper, in the order of their counts
+            order = [self.pos[pid] for pid in co_citation_ranking(cociting)][:limit]
+            scores = np.zeros(len(self.ids))
+            for pid, papers in cociting.items():
+                scores[self.pos[pid]] = len(papers)
+        else:
+            hybrid_rank = rank_positions(eligible_ranking(hybrid, eligible))
+            cocitation_rank = rank_positions(self.pos[pid] for pid in co_citation_ranking(cociting))
+            scores = {"popular": unit(self.pr), "content": content, "ppr": ppr, "hybrid": hybrid, "walk": walk,
+                      "fusion": reciprocal_rank_fusion([hybrid_rank, cocitation_rank], len(self.ids)),
+                      "ltr": np.zeros(len(self.ids))}[method]
+            signals = {}
+            if method == "ltr":
+                ids, score, rows = ltr.rank(self, seeds, (content, ppr, walk, cociting))
+                for pid, value, row in zip(ids, score, rows):
+                    scores[self.pos[pid]], signals[self.pos[pid]] = value, row
+                eligible &= np.isin(np.arange(len(self.ids)), list(signals))
+            if method == "walk":  # only papers the walk reaches
+                eligible &= walk > 0
+            order = self.mmr_select(scores, eligible, limit, diversity)
+
         seed_terms = set(tokens(" ".join(self.texts[self.pos[s]] for s in seeds)))
         items = []
-        for i in self.mmr_select(scores, eligible, limit, diversity):
+        for i in order:
             pid = self.ids[i]
+            evidence = cociting.get(pid, [])
             shared = set(tokens(self.texts[i])) & seed_terms
             words = [x["term"] for x in self.keywords(pid, 20) if x["term"] in shared][:4]
-            item = dict(self.summary(i, float(scores[i])), content_score=float(content[i]),
-                        graph_score=float(graph[i]), shared_terms=words)
+            reason = {
+                "popular": f"Global PageRank {self.pr[i]:.5f}.",
+                "content": f"Content similarity {content[i]:.3f}.",
+                "ppr": f"Personalized PageRank {ppr[i]:.3f}.",
+                "hybrid": f"0.7 × content {content[i]:.3f} + 0.3 × personalized PageRank {ppr[i]:.3f}.",
+                "cocitation": f"Cited together with a saved paper by {plural(len(evidence), 'paper')}.",
+                "walk": f"Walk score {walk[i]:.4f}, through {plural(len(evidence), 'paper')} citing it together with "
+                        "a saved paper.",
+            }.get(method)
             if method == "fusion":
-                evidence = witnesses.get(pid, [])
-                item.update(co_citation_count=len(evidence), witnesses=self.titled_witnesses(evidence))
-                reason = fusion_reason(hybrid_rank[i], cocitation_rank.get(i), len(evidence))
-            elif method == "decision":
-                item.update(witnesses=self.titled_witnesses(witnesses.get(pid, [])))
-                reason = decision_reason(scores[i], signals[i])
-            else:
-                reason = self.score_reason(method, i, content, graph)
+                cocited = f"cocitation rank {cocitation_rank[i]}" if i in cocitation_rank else "no cocitation"
+                reason = f"Hybrid rank {hybrid_rank[i]} and {cocited}, merged by reciprocal rank fusion."
+            if method == "ltr":
+                reason = ltr_reason(scores[i], signals[i])
             if words and method in {"content", "hybrid", "fusion"}:
                 reason += " Shared terms: " + ", ".join(words) + "."
-            if diversity:
-                reason += f" Diversity reranking enabled (weight {diversity:g})."
-            item["reason"] = reason
-            items.append(item)
+            if diversity and method != "cocitation":
+                reason += f" Reranked for diversity with weight {diversity:g}."
+            items.append(dict(self.summary(i, float(scores[i])), reason=reason, shared_terms=words,
+                              cociting_count=len(evidence), cociting=self.with_titles(evidence)))
         return {"cold_start": False, "items": items}
 
     def subgraph(self, pid=None, limit=70):
@@ -448,75 +452,16 @@ class MiningEngine:
         return [{"id": pid, "title": self.by_id[pid]["title"], "year": self.by_id[pid].get("year"),
                  "community": self.communities[pid], "score": float(scores[pid])} for pid in top]
 
+    def community_summary(self, community, terms=4):
+        """A Louvain community named by the top TF-IDF terms of its papers, with its size and its highest PageRank
+        paper."""
+        rows = [self.pos[pid] for pid, c in self.communities.items() if c == community]
+        weights = np.asarray(self.tfidf[rows].mean(axis=0)).ravel()
+        central = max(rows, key=lambda i: (self.pr[i], -i))
+        return {"community": community, "size": len(rows),
+                "terms": [str(self.features[j]) for j in np.argsort(-weights, kind="stable")[:terms]],
+                "central": {"id": self.ids[central], "title": self.papers[central]["title"]}}
+
     def community_summaries(self, n=6, terms=4):
-        """The n largest Louvain communities, each named by the top TF-IDF terms of its papers and its highest
-        PageRank paper."""
-        members = {}
-        for pid, community in self.communities.items():
-            members.setdefault(community, []).append(self.pos[pid])
-        result = []
-        for community, rows in sorted(members.items(), key=lambda x: (-len(x[1]), x[0]))[:n]:
-            weights = np.asarray(self.tfidf[rows].mean(axis=0)).ravel()
-            central = max(rows, key=lambda i: (self.pr[i], -i))
-            result.append({"community": community, "size": len(rows),
-                           "terms": [str(self.features[j]) for j in np.argsort(-weights, kind="stable")[:terms]],
-                           "central": {"id": self.ids[central], "title": self.papers[central]["title"]}})
-        return result
-
-
-ASPECTS = {
-    "novelty": r"novel|original|contribut|incremental",
-    "soundness": r"theor|proof|correct|assumption|rigor|sound",
-    "evaluation": r"experiment|baseline|dataset|benchmark|evaluation|ablation",
-    "clarity": r"clear|clarity|writing|written|readab|explain",
-    "reproducibility": r"reproduc|code|implement|hyperparam|detail",
-}
-POS = {"good", "excellent", "strong", "novel", "clear", "interesting", "convincing", "thorough", "significant",
-       "impressive", "useful", "well"}
-NEG = {"weak", "unclear", "limited", "missing", "poor", "incorrect", "confusing", "insufficient", "flaw", "problem",
-       "lack", "lacks"}
-NEGATIONS = {"no", "not", "never", "hardly", "isn", "doesn", "wasn"}
-
-
-def polarity(score):
-    return "positive" if score > 0 else "critical" if score < 0 else "mixed"
-
-
-def opinion(text):
-    """Rule baseline with local negation and exact sentence evidence; not a factual verdict."""
-    sentences = re.split(r"(?<=[.!?])\s+|\n+", text.strip())
-    findings = []
-    for sentence in sentences:
-        if not sentence:
-            continue
-        words = re.findall(r"[a-z]+", sentence.lower())
-        score = 0
-        for i, w in enumerate(words):
-            s = 1 if w in POS else -1 if w in NEG else 0
-            if any(x in NEGATIONS for x in words[max(0, i - 3):i]):
-                s = -s
-            score += s
-        aspects = [a for a, pattern in ASPECTS.items() if re.search(pattern, sentence, re.I)]
-        if aspects:
-            findings.append({"text": sentence, "aspects": aspects, "polarity": polarity(score), "score": score})
-    total = sum(x["score"] for x in findings)
-    return {
-        "label": polarity(total),
-        "score": total,
-        "evidence": findings,
-        "method": "Aspect keywords + polarity lexicon with three-token negation; sentence-level heuristic.",
-    }
-
-
-def extract(text):
-    patterns = {
-        "datasets": r"\b(?:ImageNet|CIFAR[- ]?(?:10|100)|MNIST|SVHN|SQuAD|GLUE|Cora|CiteSeer|PubMed|MovieLens|COCO|WikiText|MS MARCO)\b",
-        "methods": r"\b(?:BERT|GPT[- ]?\d*|Transformer[s]?|GCN|GAT|GraphSAGE|LSTM|CNN|SVM|PageRank|BM25|TF[- ]?IDF|reinforcement learning|contrastive learning)\b",
-        "doi": r'10\.\d{4,9}/[^\s<>"\]]+',
-        "arxiv": r"\b\d{4}\.\d{4,5}(?:v\d+)?\b",
-    }
-    return {
-        kind: [{"text": m.group(), "start": m.start(), "end": m.end(), "method": "pattern"}
-               for m in re.finditer(pattern, text, re.I)]
-        for kind, pattern in patterns.items()
-    }
+        """The n largest Louvain communities. Community ids are numbered from the largest."""
+        return [self.community_summary(c, terms) for c in sorted(set(self.communities.values()))[:n]]

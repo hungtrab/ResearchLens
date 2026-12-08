@@ -1,7 +1,8 @@
-"""Review opinion mining with weak labels: the reviewer's score stands in for an annotated opinion.
+"""Opinion mining of peer reviews with weak labels: the reviewer's score stands in for an annotated opinion.
 
 Two models read the review text. A classifier predicts critical, mixed or positive, and a regression predicts the
-score itself, from 1 to 10. Both are fit on the train split of PeerRead only."""
+score itself, from 1 to 10. Both are fit on the train split of PeerRead only. A rule baseline finds the sentences
+about five aspects and their polarity, which the app shows as evidence."""
 import re
 
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -70,3 +71,47 @@ def predict(model, text, rating_model=None):
     if rating_model is not None:
         result["rating"] = round(min(10.0, max(1.0, float(rating_model.predict([text])[0]))), 1)
     return result
+
+
+ASPECTS = {
+    "novelty": r"novel|original|contribut|incremental",
+    "soundness": r"theor|proof|correct|assumption|rigor|sound",
+    "evaluation": r"experiment|baseline|dataset|benchmark|evaluation|ablation",
+    "clarity": r"clear|clarity|writing|written|readab|explain",
+    "reproducibility": r"reproduc|code|implement|hyperparam|detail",
+}
+POS = {"good", "excellent", "strong", "novel", "clear", "interesting", "convincing", "thorough", "significant",
+       "impressive", "useful", "well"}
+NEG = {"weak", "unclear", "limited", "missing", "poor", "incorrect", "confusing", "insufficient", "flaw", "problem",
+       "lack", "lacks"}
+NEGATIONS = {"no", "not", "never", "hardly", "isn", "doesn", "wasn"}
+
+
+def polarity(score):
+    return "positive" if score > 0 else "critical" if score < 0 else "mixed"
+
+
+def opinion(text):
+    """Rule baseline with local negation and exact sentence evidence; not a factual verdict."""
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", text.strip())
+    findings = []
+    for sentence in sentences:
+        if not sentence:
+            continue
+        words = re.findall(r"[a-z]+", sentence.lower())
+        score = 0
+        for i, w in enumerate(words):
+            s = 1 if w in POS else -1 if w in NEG else 0
+            if any(x in NEGATIONS for x in words[max(0, i - 3):i]):
+                s = -s
+            score += s
+        aspects = [a for a, pattern in ASPECTS.items() if re.search(pattern, sentence, re.I)]
+        if aspects:
+            findings.append({"text": sentence, "aspects": aspects, "polarity": polarity(score), "score": score})
+    total = sum(x["score"] for x in findings)
+    return {
+        "label": polarity(total),
+        "score": total,
+        "evidence": findings,
+        "method": "Aspect keywords + polarity lexicon with three-token negation; sentence-level heuristic.",
+    }

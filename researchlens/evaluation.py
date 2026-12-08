@@ -2,25 +2,37 @@
 recommendation tests share, and the table of saved test results that the app, the figures and the report checks
 read."""
 import json
+from pathlib import Path
 
 import numpy as np
 
+from researchlens.embedding import document_vectors
+from researchlens.mining import MiningEngine
+
+VECTORS = Path(__file__).resolve().parents[1] / "artifacts/bge.npz"
+
 METHODS = {
     "popular": "Popularity (PageRank)",
-    "content": "Text similarity (TF-IDF)",
-    "graph": "Network closeness (PPR)",
+    "content": "Content (TF-IDF)",
+    "ppr": "Personalized PageRank",
     "cocitation": "Cocitation",
-    "hybrid": "Hybrid (text + network)",
+    "walk": "Random walk (P3)",
+    "hybrid": "Hybrid (content + PPR)",
     "fusion": "Rank fusion",
-    "decision": "Decision model",
-    "decision_topic": "Decision model + topic",
+    "ltr": "Learning to rank",
 }
-TESTS = ("Test 1, past to future", "Test 2, next reading", "Test 3, random links")
+TESTS = ("Test 1, temporal split", "Test 2, author history", "Test 3, random split")
 TEST_FILES = ("temporal_recovery.json", "author_next.json", "holdout_fusion.json")
-BASELINES = ("popular", "content", "graph", "cocitation", "hybrid", "fusion")
+BASELINES = ("popular", "content", "ppr", "cocitation", "walk", "hybrid", "fusion")
 METRICS = ("ndcg", "precision", "map", "recall", "hit")
-COMPARISONS = (("fusion", "hybrid"), ("fusion", "cocitation"), ("cocitation", "graph"), ("cocitation", "content"),
-               ("decision", "fusion"), ("decision_topic", "fusion"))
+COMPARISONS = (("walk", "cocitation"), ("cocitation", "ppr"), ("cocitation", "content"), ("fusion", "hybrid"),
+               ("fusion", "cocitation"), ("ltr", "walk"), ("ltr", "fusion"))
+
+
+def engine_with_vectors(papers):
+    """A MiningEngine with the embedding vectors that the learning to rank model reads, saved in artifacts/bge.npz.
+    A paper whose text changed is embedded again."""
+    return MiningEngine(papers, document_vectors(papers, VECTORS)[0])
 
 
 def ranking_metrics(ranked, relevant, k=10):
@@ -66,18 +78,12 @@ def summarize(rows, metrics):
     return result
 
 
-def run_task(engine, seeds, targets, models, topic=None, exclude=None):
-    """Top ten of every method through the app's recommend(), scored against the hidden targets.
-
-    models maps "decision" and "decision_topic" to trained DecisionModels; only "decision_topic" reads the topic.
-    exclude is a paper that must not count, such as the paper whose links Test 3 hid."""
+def run_task(engine, seeds, targets, ltr, exclude=None):
+    """Top ten of every method through the app's recommend(), scored against the hidden targets. ltr is the
+    trained LTRModel. exclude is a paper that must not count, such as the paper whose links Test 3 hid."""
     results = {}
-    for method in BASELINES + tuple(models):
-        if method in models:
-            query = topic if method == "decision_topic" else None
-            items = engine.recommend(seeds, 11, "decision", 0, models[method], query)["items"]
-        else:
-            items = engine.recommend(seeds, 11, method, 0)["items"]
+    for method in BASELINES + ("ltr",):
+        items = engine.recommend(seeds, 11, method, 0, ltr)["items"]
         top10 = [item["id"] for item in items if item["id"] != exclude][:10]
         m = ranking_metrics(top10, targets)
         results[method] = dict(top10=top10, ndcg=m["ndcg_at_10"], precision=m["precision_at_10"], map=m["map"],

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T19:55:35.082134+00:00",
+  "generated_at": "2026-12-08T05:13:31.666636+00:00",
   "seed": 42,
   "environment": {
     "python": "3.11.16",
@@ -1620,7 +1620,7 @@
         "catalog_coverage": 0.07955493741307372
       },
       {
-        "method": "graph",
+        "method": "ppr",
         "n": 120,
         "recall_at_10": 0.23552757427757426,
         "recall_at_10_ci95": [

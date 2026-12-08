@@ -1,11 +1,11 @@
-"""Test 1 (E2), past to future: the graph keeps only papers up to the cut year. For each later paper with at least
-six references in that graph, a third of its references are hidden and the rest are the saved library.
+"""Test 1, temporal split: the graph keeps only papers up to the cut year. For each later paper with at least six
+references in that graph, a third of its references are hidden and the rest are the saved library.
 
     uv run python scripts/evaluate_temporal.py                # cut year 2020, the main test
     uv run python scripts/evaluate_temporal.py --cutoff 2021  # the same test with another cut year
     uv run python scripts/evaluate_temporal.py --with-arxiv   # missing abstracts filled from the arXiv crawl
 
-The decision models were trained on graphs cut at 2010-2018 with tasks from papers up to 2020, so cut years
+The learning to rank models were trained on graphs cut at 2010-2018 with tasks from papers up to 2020, so cut years
 from 2020 on never test on a paper seen in training."""
 import argparse
 import hashlib
@@ -13,17 +13,14 @@ import json
 import random
 from pathlib import Path
 
-from researchlens.decision import DecisionModel
-from researchlens.evaluation import bootstrap_mean, run_task, summarize_tasks
-from researchlens.mining import MiningEngine
+from researchlens.evaluation import bootstrap_mean, engine_with_vectors, run_task, summarize_tasks
+from researchlens.ltr import LTRModel
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def load_models():
-    vectors = ROOT / "artifacts/specter.npz"
-    return {name: DecisionModel.load(ROOT / f"artifacts/{file}.pkl", vectors)
-            for name, file in (("decision", "decision_model"), ("decision_topic", "decision_query_model"))}
+def load_ltr():
+    return LTRModel.load(ROOT / "artifacts/ltr_model.pkl")
 
 
 def main():
@@ -36,14 +33,14 @@ def main():
     with path.open() as source:
         papers = [json.loads(line) for line in source if line.strip()]
     filled = {}
-    if args.with_arxiv:  # only the text changes; the SPECTER vectors stay those of the snapshot
+    if args.with_arxiv:  # the changed abstracts are embedded again in engine_with_vectors
         found = {r["id"]: r["abstract"] for r in map(json.loads, (ROOT / "data/arxiv.jsonl").open())}
         filled = {p["id"]: found[p["id"]] for p in papers if not (p.get("abstract") or "").strip() and found.get(p["id"])}
         papers = [dict(p, abstract=filled[p["id"]]) if p["id"] in filled else p for p in papers]
     historical = [p for p in papers if 0 < (p.get("year") or 0) <= cutoff]
-    engine = MiningEngine(historical)
+    engine = engine_with_vectors(historical)
     candidates = set(engine.ids)
-    models = load_models()
+    ltr = load_ltr()
     observations = []
     for paper in sorted(papers, key=lambda p: p["id"]):
         if (paper.get("year") or 0) <= cutoff:
@@ -54,8 +51,7 @@ def main():
         rng = random.Random(f"42:{paper['id']}")
         hidden = set(rng.sample(references, len(references) // 3))
         seeds = sorted(set(references) - hidden)
-        topic = paper["title"] + " " + (paper.get("abstract") or "")
-        methods = run_task(engine, seeds, hidden, models, topic)
+        methods = run_task(engine, seeds, hidden, ltr)
         assert all(not set(r["top10"]) & set(seeds) and set(r["top10"]) <= candidates for r in methods.values())
         observations.append(dict(source=paper["id"], year=paper["year"], seeds=seeds, targets=sorted(hidden),
                                  methods=methods))

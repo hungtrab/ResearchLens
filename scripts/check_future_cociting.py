@@ -1,6 +1,6 @@
 """Test 3 keeps the papers that are newer than the hidden links. How much of cocitation's score comes from
-witnesses a reader could not have seen, because they appeared after the paper whose links were hidden?
-Run: uv run python scripts/check_future_witnesses.py  (writes artifacts/future_witnesses.json)"""
+cociting papers a reader could not have seen, because they appeared after the paper whose links were hidden?
+Run: uv run python -m scripts.check_future_cociting  (writes artifacts/future_cociting.json)"""
 import json
 from pathlib import Path
 
@@ -23,18 +23,18 @@ def main():
     scores = []
     for task in tasks:
         source_year = year[task["paper_id"]]
-        witnesses = train.co_citation_witnesses(task["seeds"])
+        cociting = train.cociting_papers(task["seeds"])
         for pid in task["relevant"]:
-            if pid in witnesses:
+            if pid in cociting:
                 found += 1
-                newer_only += all(year[w["paper_id"]] > source_year for w in witnesses[pid])
-        past = {c: [w for w in ev if year[w["paper_id"]] <= source_year] for c, ev in witnesses.items()}
-        past = {c: ev for c, ev in past.items() if ev and c != task["paper_id"]}
-        ranked = sorted(past, key=lambda c: (-len(past[c]), c))[:10]
+                newer_only += all(year[c["paper_id"]] > source_year for c in cociting[pid])
+        past = {pid: [c for c in found_by if year[c["paper_id"]] <= source_year] for pid, found_by in cociting.items()}
+        past = {pid: found_by for pid, found_by in past.items() if found_by and pid != task["paper_id"]}
+        ranked = sorted(past, key=lambda pid: (-len(past[pid]), pid))[:10]
         scores.append(ranking_metrics(ranked, set(task["relevant"]))["ndcg_at_10"])
-    result = dict(hidden_with_witness=found, only_newer_witnesses=newer_only,
-                  cocitation_ndcg_past_witnesses=float(np.mean(scores)))
-    (ROOT / "artifacts/future_witnesses.json").write_text(json.dumps(result, indent=2))
+    result = dict(hidden_links_found=found, found_only_by_newer_papers=newer_only,
+                  cocitation_ndcg_with_older_papers_only=float(np.mean(scores)))
+    (ROOT / "artifacts/future_cociting.json").write_text(json.dumps(result, indent=2))
     print(json.dumps(result, indent=2))
 
 

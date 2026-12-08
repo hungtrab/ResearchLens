@@ -6,7 +6,7 @@ from pathlib import Path
 from researchlens.evaluation import METHODS, TEST_FILES, results_table
 
 ROOT = Path(__file__).resolve().parents[1]
-SUITES = ("E2", "E2b", "E3")
+SUITES = ("test1", "test2", "test3")
 
 
 def load(name):
@@ -61,12 +61,13 @@ def main_results():
 
 def paired():
     tests = [load(name)["paired"] for name in TEST_FILES]
-    labels = (("Rank fusion \u2212 hybrid", "fusion_minus_hybrid"),
+    labels = (("Random walk \u2212 cocitation", "walk_minus_cocitation"),
+              ("Cocitation \u2212 PPR", "cocitation_minus_ppr"),
+              ("Cocitation \u2212 content", "cocitation_minus_content"),
+              ("Rank fusion \u2212 hybrid", "fusion_minus_hybrid"),
               ("Rank fusion \u2212 cocitation", "fusion_minus_cocitation"),
-              ("Decision model \u2212 rank fusion", "decision_minus_fusion"),
-              ("Decision model + topic \u2212 rank fusion", "decision_topic_minus_fusion"),
-              ("Cocitation \u2212 PPR", "cocitation_minus_graph"),
-              ("Cocitation \u2212 text similarity", "cocitation_minus_content"))
+              ("Learning to rank \u2212 random walk", "ltr_minus_walk"),
+              ("Learning to rank \u2212 rank fusion", "ltr_minus_fusion"))
     rows = [[label, *(span(t[key]) for t in tests)] for label, key in labels]
     return [
         "## Paired differences",
@@ -85,12 +86,11 @@ def cut_years():
             ["Papers, edges in the cut graph",
              *(f"{c['historical_papers']:,}, {c['historical_edges']:,}" for c in cuts.values())]]
     rows += [[METHODS[m], *(f3(c["summary"][m]["ndcg"]) for c in cuts.values())]
-             for m in ("cocitation", "hybrid", "fusion", "decision", "decision_topic")]
+             for m in ("cocitation", "walk", "fusion", "ltr")]
     rows += [[label, *(span(c["paired"][key]) for c in cuts.values())]
-             for label, key in (("Rank fusion \u2212 hybrid", "fusion_minus_hybrid"),
-                                ("Rank fusion \u2212 cocitation", "fusion_minus_cocitation"),
-                                ("Decision model \u2212 rank fusion", "decision_minus_fusion"),
-                                ("Decision model + topic \u2212 rank fusion", "decision_topic_minus_fusion"))]
+             for label, key in (("Random walk \u2212 cocitation", "walk_minus_cocitation"),
+                                ("Learning to rank \u2212 random walk", "ltr_minus_walk"),
+                                ("Learning to rank \u2212 rank fusion", "ltr_minus_fusion"))]
     return ["## Test 1 at three cut years", "nDCG@10 and paired differences.",
             table(["", *map(str, cuts)], rows), source(*names.values())]
 
@@ -99,14 +99,33 @@ def learners():
     labels = {"logistic": "Logistic regression", "hgb_no_ranks": "Gradient boosting, raw signals",
               "hgb": "Gradient boosting, raw signals and ranks (app)", "xgb": "XGBoost classifier",
               "xgb_rank": "XGBoost, ranking objective"}
-    result = load("decision_learners.json")["learners"]
+    result = load("ltr_learners.json")["learners"]
     rows = [[label, f3(result[k]["validation_ndcg"]), *(f3(result[k]["test"][s]["ndcg"]) for s in SUITES)]
             for k, label in labels.items()]
     rows += [[f"{labels[k]} \u2212 app model", "", *(span(result[k]["test"][s]["minus_hgb"]) for s in SUITES)]
              for k in ("xgb", "xgb_rank", "logistic")]
-    return ["## Learners for the decision model",
+    return ["## Learners for the learning to rank model",
             "Same candidates, signals and 2,081 training tasks. Validation uses the 219 tasks of cut year 2018.",
-            table(["Learner", "Validation", "Test 1", "Test 2", "Test 3"], rows), source("decision_learners.json")]
+            table(["Learner", "Validation", "Test 1", "Test 2", "Test 3"], rows), source("ltr_learners.json")]
+
+
+def walks():
+    result = load("walk_selection.json")
+    names = {"cocitation": "Cocitation", "p3": "P3", "rp3beta": "RP3beta", "salsa": "Personalized SALSA",
+             "ease": "EASE"}
+    options = {"beta": "beta", "restart": "restart", "lam": "lambda", "half_life": "half life"}
+
+    def label(setting):
+        extra = ", ".join(f"{options[k]} {v}" for k, v in setting["options"].items())
+        return names[setting["method"]] + (f", {extra}" if extra else "")
+
+    rows = [[label(s), f3(s["validation"]), *(f3(s[t]) for t in SUITES)] for s in result["settings"]]
+    gains = [["Chosen walk \u2212 cocitation", *(span(result["chosen_minus_cocitation"][t]) for t in SUITES)]]
+    return ["## Choosing the random walk",
+            f"Each setting ranks every candidate it reaches by its score alone. The choice uses only the "
+            f"{result['validation_tasks']} validation tasks of cut year 2018; the tests were read afterwards.",
+            table(["Setting", "Validation", "Test 1", "Test 2", "Test 3"], rows),
+            table(["Difference in nDCG@10", "Test 1", "Test 2", "Test 3"], gains), source("walk_selection.json")]
 
 
 def rankers():
@@ -125,25 +144,25 @@ def rankers():
 
     rows = [row("Rank fusion order", 20, {s: text20["baselines"][s]["fusion"] for s in SUITES},
                 f"{latency['fusion']['p50_ms']:.0f} ms"),
-            row("Decision model", 20, {s: text20["baselines"][s]["decision_pool"] for s in SUITES},
-                f"{latency['decision']['p50_ms']:.0f} ms"),
+            row("Learning to rank", 20, {s: text20["baselines"][s]["ltr_pool"] for s in SUITES},
+                f"{latency['ltr']['p50_ms']:.0f} ms"),
             row("SLM Qwen2.5 0.5B", 20, slm(slm20, "0.5b")["suites"], seconds(slm(slm20, "0.5b"))),
             row("SLM Qwen2.5 1.5B", 20, slm(slm20, "1.5b")["suites"], seconds(slm(slm20, "1.5b"))),
             row("LLM GLM 5.3 Flash, text only", 20, text20["suites"], seconds(text20)),
-            row("LLM GLM 5.3 Flash + graph RAG", 20, graph20["suites"], seconds(graph20)),
-            row("Decision model", 100, {s: graph100["baselines"][s]["decision_pool"] for s in SUITES},
-                f"{latency['decision']['p50_ms']:.0f} ms"),
+            row("LLM GLM 5.3 Flash, with citation evidence", 20, graph20["suites"], seconds(graph20)),
+            row("Learning to rank", 100, {s: graph100["baselines"][s]["ltr_pool"] for s in SUITES},
+                f"{latency['ltr']['p50_ms']:.0f} ms"),
             row("SLM Qwen2.5 0.5B", 100, slm(slm100, "0.5b")["suites"], seconds(slm(slm100, "0.5b"))),
             row("SLM Qwen2.5 1.5B", 100, slm(slm100, "1.5b")["suites"], seconds(slm(slm100, "1.5b"))),
-            row("LLM GLM 5.3 Flash + graph RAG", 100, graph100["suites"], seconds(graph100))]
-    gaps = [["LLM text only (20) \u2212 decision model", *(span(text20["suites"][s]["minus_decision_pool"]) for s in SUITES)],
-            ["LLM + graph RAG (20) \u2212 decision model",
-             *(span(graph20["suites"][s]["minus_decision_pool"]) for s in SUITES)],
-            ["LLM + graph RAG (100) \u2212 decision model",
-             *(span(graph100["suites"][s]["minus_decision_pool"]) for s in SUITES)]]
+            row("LLM GLM 5.3 Flash, with citation evidence", 100, graph100["suites"], seconds(graph100))]
+    gaps = [["LLM text only (20) \u2212 learning to rank", *(span(text20["suites"][s]["minus_ltr_pool"]) for s in SUITES)],
+            ["LLM with citation evidence (20) \u2212 learning to rank",
+             *(span(graph20["suites"][s]["minus_ltr_pool"]) for s in SUITES)],
+            ["LLM with citation evidence (100) \u2212 learning to rank",
+             *(span(graph100["suites"][s]["minus_ltr_pool"]) for s in SUITES)]]
     return ["## Language models as rankers",
             "Every ranker reorders the same candidates, the first 20 or 100 papers of rank fusion. The rule, fixed "
-            "before the runs: a language model wins if its gain over the decision model has an interval above zero "
+            "before the runs: a language model wins if its gain over learning to rank has an interval above zero "
             "in at least two of the three tests. None did.",
             table(["Ranker", "Candidates", "Test 1", "Test 2", "Test 3", "Median time"], rows),
             table(["Difference in nDCG@10", "Test 1", "Test 2", "Test 3"], gaps),
@@ -246,48 +265,9 @@ def arxiv():
             "surname. The app shows the abstracts; the rankers in the tables above use the snapshot text.",
             table(["Measure", "Value"], rows),
             f"Test 1 again with the arXiv abstracts filled in ({side['abstracts_filled']} papers), nDCG@10. The "
-            "SPECTER vectors and the trained decision models stay as they are.",
+            "embedding vectors and the trained learning to rank model stay as they are.",
             table(["Method", "Snapshot", "With arXiv abstracts", "Difference"], side_rows),
             source("arxiv_crawl.json", "temporal_recovery_arxiv.json")]
-
-
-def questions():
-    retrieval, answers = load("rag_retrieval.json"), load("rag_answers.json")
-    chosen, s = retrieval["chosen"], retrieval["summary"]
-    names = {"bm25": "BM25", "hybrid": "BM25 + PageRank, the old default", "embedding": "Embedding",
-             "bm25_embedding": "BM25 + embedding, merged", chosen: "Merged, then cocitation from the 5 best hits"}
-    rows = [[label, f3(s[k]["ndcg"]), "[{:.3f}, {:.3f}]".format(*s[k]["ndcg_ci95"]), f3(s[k]["precision"]),
-             f3(s[k]["map"]), f"{s[k]['ms_p50']:.0f} ms"] for k, label in names.items()]
-    p = retrieval["paired"]
-    v = retrieval["validation"]
-    a, p5 = answers, answers["precision_at_5"]
-    answer_rows = [["Answers parsed", f"{a['parsed']} of {a['questions']}"],
-                   ["Sentences, quotes, quotes found word for word in the cited paper",
-                    f"{a['sentences']}, {a['quotes']}, {a['quotes_found']}"],
-                   ["Quotes that cite a number outside the ten papers", f"{a['outside_list']}"],
-                   ["Quotes not found that cite a paper without an abstract", f"{a['missing_without_abstract']}"],
-                   ["P@5 of the first five retrieved papers, of the model's picks with them, of the model's picks "
-                    "without them", f"{f3(p5['retrieval'])}, {f3(p5['rag'])}, {f3(p5['closed'])}"],
-                   ["Papers named without retrieval, with the exact title of a paper in the corpus or in Semantic "
-                    "Scholar, in the corpus", f"{a['named']}, {a['named_found']}, {a['named_in_corpus']}"],
-                   ["Median seconds per answer with and without retrieval",
-                    f"{a['seconds_p50']['rag']:.1f}, {a['seconds_p50']['closed']:.1f}"]]
-    return ["## Test 4: a question before any paper is saved",
-            f"Each of the {retrieval['test']['tasks']} papers of Test 1 gives a question, its title, and the papers to "
-            "find are all its references up to 2020. The validation year 2018, with "
-            f"{v['tasks']} papers from 2019 and 2020, chose `{chosen}` among 30 settings "
-            f"(nDCG@10 {f3(v['ndcg'][chosen])}, against {f3(v['ndcg']['bm25_embedding'])} for the merged search). "
-            f"Merged minus BM25: {span(p['merged_minus_bm25'])}. Merged minus BM25 + PageRank: "
-            f"{span(p['merged_minus_hybrid'])}. Cocitation step minus merged: {span(p['chosen_minus_merged'])}.",
-            table(["Retrieval", "nDCG@10", "95% interval", "P@10", "MAP@10", "Median time"], rows),
-            f"Answers of {a['model']} (reasoning effort {a['reasoning_effort']}) to {a['questions']} of these "
-            "questions, with the ten retrieved papers and without any. A paper counts as a hit when the paper of the "
-            "question cites it in its full OpenAlex reference list. A name in parentheses at the end of a title the "
-            "model gives, as in (TransE), is dropped before matching. RAG minus no retrieval, P@5: "
-            f"{span(a['paired']['rag_minus_closed'])}. RAG minus the retrieved order: "
-            f"{span(a['paired']['rag_minus_retrieval'])}.",
-            table(["Measure", "Value"], answer_rows),
-            source("rag_retrieval.json", "rag_answers.json", "rag_answers_cache.jsonl")]
 
 
 def render():
@@ -296,7 +276,8 @@ def render():
              "Every number below is read from a result file in [artifacts/](artifacts/) by `scripts/results_md.py`. "
              "The files hold the per task rows behind each mean. `make evaluate` reruns the experiments, "
              f"`make results` rewrites this page. Corpus snapshot SHA-256: `{sha}`.",
-             *main_results(), *paired(), *cut_years(), *learners(), *rankers(), *questions(), *opinion_and_search(), *collection(), *arxiv()]
+             *main_results(), *paired(), *walks(), *cut_years(), *learners(), *rankers(), *opinion_and_search(),
+             *collection(), *arxiv()]
     return "\n\n".join(parts) + "\n"
 
 

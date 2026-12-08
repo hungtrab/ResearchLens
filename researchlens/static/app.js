@@ -1,132 +1,459 @@
 'use strict';
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num = n => Number(n || 0).toLocaleString('en-US');
-const short = (s,n=100) => s?.length>n ? s.slice(0,n)+'…' : s || '';
-const state = {saved: new Set(), stats:null, facets:null, epoch:0, query:'', offset:0, filters:{author:'', venue:'', topic:''}};
-async function api(path, options={}) {
-  const response=await fetch('/api'+path,{...options, headers:{'Content-Type':'application/json',...options.headers}});
-  if(!response.ok) {let msg=await response.text(); try{msg=JSON.parse(msg).detail;}catch{} throw new Error(typeof msg==='string'?msg:'Please check the form values.');}
+// ResearchLens in the browser. One page; the part after # in the address picks the view:
+// #search, #library, #paper?id=..., #graph, #reviews and #dashboard.
+
+const main = document.getElementById('main');
+const saved = new Set();
+let stats = null;
+let routeNumber = 0;
+
+// ---------- small helpers ----------
+
+function esc(value) {
+  const codes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(value ?? '').replace(/[&<>"']/g, c => codes[c]);
+}
+
+function fmt(n) {
+  return Number(n || 0).toLocaleString('en-US');
+}
+
+function short(text, n) {
+  text = text || '';
+  return text.length > n ? text.slice(0, n) + '…' : text;
+}
+
+function plural(n, word) {
+  return `${fmt(n)} ${word}${n === 1 ? '' : 's'}`;
+}
+
+// Join the parts of a line of details that are present, for example authors, venue and year.
+function meta(...parts) {
+  return parts.filter(Boolean).join(' · ');
+}
+
+async function api(path, options = {}) {
+  const response = await fetch('/api' + path, { ...options, headers: { 'Content-Type': 'application/json' } });
+  if (!response.ok) {
+    let message = await response.text();
+    try { message = JSON.parse(message).detail; } catch { /* plain text */ }
+    throw new Error(typeof message === 'string' ? message : 'The request was not accepted.');
+  }
   return response.json();
 }
-function toast(message){$('#toast').textContent=message;$('#toast').classList.add('show');clearTimeout(state.timer);state.timer=setTimeout(()=>$('#toast').classList.remove('show'),3200);}
-function safeURL(url){try{const u=new URL(url);return ['http:','https:'].includes(u.protocol)?u.href:'#';}catch{return '#';}}
-function heading(kicker,title,sub,aside=''){return `<div class="intro"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${sub}</p></div>${aside}</div>`;}
-function empty(title,body){return `<div class="empty"><h3>${title}</h3><p>${body}</p></div>`;}
-function paperCard(p,reason=''){
- const saved=state.saved.has(p.id); const authors=Array.isArray(p.authors)?p.authors.join(', '):p.authors;
- return `<article class="paper-card"><div class="paper-meta"><span class="year">${esc(p.year || 'UNDATED')}</span><span class="dot">/</span><span>${esc(short(p.venue,55))}</span>${p.open_access?'<span class="open-label">OPEN ACCESS</span>':''}</div><h3><button class="paper-title" data-paper="${esc(p.id)}">${esc(p.title)}</button></h3><button class="save-button ${saved?'saved':''}" data-save="${esc(p.id)}" aria-label="${saved?'Remove from':'Save to'} library" aria-pressed="${saved}">${saved?'▣':'▢'}</button><div class="paper-authors">${esc(short(authors,130)) || 'Author metadata unavailable'}</div><p class="abstract">${p.abstract_source==='arXiv'?'<span class="tag">arXiv abstract</span> ':''}${esc(p.abstract) || 'No abstract available from this source.'}</p><div class="paper-bottom"><span class="tag">${esc(p.collection_topic || p.topics?.[0] || 'Research')}</span><span>${num(p.local_citations)} local citations</span><span>PR ${(p.pagerank*100).toFixed(3)}%</span><button class="text-link" data-network="${esc(p.id)}">Connections ↗</button></div>${reason?`<p class="annotation" style="margin:14px 0 0">${esc(reason)}</p>`:''}</article>`;
+
+function href(view, params = {}) {
+  const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null));
+  return '#' + view + (query.size ? '?' + query : '');
 }
-function statStrip(){const s=state.stats;return `<div class="stat-strip"><div><strong>${num(s.papers)}</strong><span>Papers in the collection</span></div><div><strong>${num(s.edges)}</strong><span>Observed citation links</span></div><div><strong>${num(s.reviews)}</strong><span>Unique scored reviews</span></div><div><strong>${num(s.communities)}</strong><span>Graph communities, incl. isolates</span></div></div>`;}
-async function refreshLibrary(){const lib=await api('/library');state.saved=new Set(lib.ids);$('#saved-count').textContent=lib.ids.length;return lib;}
-function go(view,params={}){const q=new URLSearchParams(params);location.hash=view+(q.size?'?'+q:'');}
-async function router(){
- const epoch=++state.epoch;const [view='search',raw='']=location.hash.slice(1).split('?');const params=new URLSearchParams(raw);
- document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.dataset.view===view));
- $('#breadcrumb').innerHTML='ResearchLens <span>/</span> '+esc(({search:'Discover papers',graph:'Citation network',reviews:'Peer reviews',library:'My library',analytics:'Dashboard',catalog:'Conference library'})[view]||'Discover papers');
- $('#main').innerHTML='<div class="loading" role="status">Loading…</div>';
- try{if(!state.stats)state.stats=await api('/stats');if(epoch!==state.epoch)return;
-  const routes={search:renderSearch,graph:renderGraph,reviews:renderReviews,library:renderLibrary,analytics:renderAnalytics,catalog:renderCatalog};
-  await (routes[view]||renderSearch)(params,epoch);
- }catch(e){if(epoch===state.epoch)$('#main').innerHTML=`<div class="error" role="alert">${esc(e.message)} <button class="secondary" data-retry>Retry</button></div>`;}
+
+function paperLink(id, title, n = 140) {
+  return `<a href="${href('paper', { id })}">${esc(short(title, n))}</a>`;
 }
-const ENTITY={author:'Author',venue:'Venue',topic:'Topic'};
-function entityChips(){const f=Object.entries(state.filters).filter(([,v])=>v);return f.length?`<div class="chip-row" aria-label="Active filters">${f.map(([k,v])=>`<button class="tag" data-clear="${k}" title="Remove this filter">${ENTITY[k]}: ${esc(short(v,60))} ✕</button>`).join('')}</div>`:'';}
-async function renderSearch(params,epoch){
- state.query=params.get('q')||'';state.offset=0;state.filters={author:params.get('author')||'',venue:params.get('venue')||'',topic:params.get('topic')||''};
- if(!state.facets)state.facets=await api('/facets');if(epoch!==state.epoch)return;
- const s=state.stats;
- $('#main').innerHTML=heading('Recommendation corpus','Search papers and save the ones you have read','Rank by words and meaning together, or by BM25, TF-IDF or PageRank alone. The papers you save become the input of the recommender.',`<div class="issue">The collection<strong>${num(s.papers)}</strong>papers in your mining workspace</div>`)+
- discoveryTabs('workspace',state.query)+`<form id="search-form" class="search-form"><span class="search-mark" aria-hidden="true">⌕</span><input id="query" name="q" value="${esc(state.query)}" placeholder="Search papers, methods, or research questions…" aria-label="Search papers"><button class="primary" type="submit">Search ↗</button></form><div class="suggestions">EXPLORE <button data-query="graph neural networks">Graph neural networks</button><button data-query="recommender systems">Recommender systems</button><button data-query="sentiment analysis">Sentiment analysis</button></div>
- <div class="search-layout"><section aria-label="Search results"><div class="filterbar"><label>Rank by <select id="method">${state.embedding?'<option value="bm25_embedding">BM25 + embedding</option><option value="embedding">Embedding (meaning)</option>':''}<option value="hybrid">BM25 + PageRank</option><option value="bm25">BM25</option><option value="tfidf">TF-IDF cosine</option><option value="pagerank">PageRank</option></select></label><label><select id="topic" aria-label="Research area"><option value="">All research areas</option>${state.facets.topics.map(t=>`<option ${t===state.filters.topic?'selected':''}>${esc(t)}</option>`).join('')}</select></label><label>From <input id="year-min" type="number" min="1800" max="2100" placeholder="Year" aria-label="Start year"></label><label><input type="checkbox" id="open-access"> Open access</label></div>${entityChips()}<div id="results"></div></section>
- <aside class="right-rail"><div class="rail-block"><div class="rail-title">The connected literature</div><svg id="mini-graph" class="mini-network" viewBox="0 0 260 180" aria-label="Citation network preview"></svg><p>Every link is an observed reference. Follow the papers that connect research areas.</p><a href="#graph" class="text-link">Open citation network ↗</a></div><div class="rail-block"><div class="rail-title">Corpus at a glance</div><div class="rail-stat"><span>Citation links</span><strong>${num(s.edges)}</strong></div><div class="rail-stat"><span>Scored reviews</span><strong>${num(s.reviews)}</strong></div><div class="rail-stat"><span>Abstract coverage</span><strong>${(100*s.abstracts/s.papers).toFixed(1)}%</strong></div><p>OpenAlex metadata + PeerRead.<br>A fixed research snapshot, not live web search.</p></div><p class="annotation">Use “quoted phrases”, AND, or -excluded terms to refine your question.</p></aside></div>`;
- $('#search-form').addEventListener('submit',e=>{e.preventDefault();state.query=$('#query').value;state.offset=0;runSearch(epoch);});
- for(const id of ['method','topic','year-min','open-access'])$('#'+id).addEventListener('change',()=>{if(id==='topic')state.filters.topic='';state.offset=0;runSearch(epoch);});
- await runSearch(epoch);
- api('/graph?limit=24').then(g=>{if(epoch===state.epoch&&$('#mini-graph'))drawGraph($('#mini-graph'),g,260,180,false);}).catch(()=>{});
+
+function saveButton(id) {
+  const isSaved = saved.has(id);
+  return `<button class="save ${isSaved ? 'saved' : ''}" data-save="${esc(id)}">${isSaved ? 'Saved' : 'Save'}</button>`;
 }
-async function runSearch(epoch){
- const serial=state.searchSerial=(state.searchSerial||0)+1;
- const p=new URLSearchParams({q:state.query,method:$('#method').value,offset:state.offset,limit:10});
- const topic=$('#topic').value||state.filters.topic;if(topic)p.set('topic',topic);for(const k of ['author','venue'])if(state.filters[k])p.set(k,state.filters[k]);if($('#year-min').value)p.set('year_min',$('#year-min').value);if($('#open-access').checked)p.set('open_access','true');
- $('#results').innerHTML='<div class="loading" role="status">Searching the collection…</div>';
- try{const result=await api('/search?'+p);if(epoch!==state.epoch||serial!==state.searchSerial)return;
- $('#results').innerHTML=`<div class="result-head"><span><strong>${num(result.total)}</strong> ${state.query?'matching papers':'papers, ordered by influence'}</span><span class="muted">${result.elapsed_ms.toFixed(1)} ms · ${esc((SEARCH_LABEL[result.method]||result.method).toUpperCase())}</span></div>`+
- (result.items.length?result.items.map(p=>paperCard(p)).join(''):empty('No papers match this query.','Try broader terms or remove a filter. <a class="text-link" href="#catalog">Search the conference library ↗</a>'))+
- `<div class="pagination"><button class="secondary" id="prev-page" ${!state.offset?'disabled':''}>← Previous</button><span>${result.total?state.offset+1:0}–${Math.min(state.offset+10,result.total)} of ${num(result.total)}</span><button class="secondary" id="next-page" ${state.offset+10>=result.total?'disabled':''}>Next →</button></div>`;
- $('#prev-page').onclick=()=>{state.offset=Math.max(0,state.offset-10);runSearch(epoch);};$('#next-page').onclick=()=>{state.offset+=10;runSearch(epoch);};
- }catch(e){if(epoch===state.epoch&&serial===state.searchSerial)$('#results').innerHTML=`<div class="error" role="alert">${esc(e.message)}</div>`;}
+
+function authors(p) {
+  const names = Array.isArray(p.authors) ? p.authors : [];
+  return names.length > 4 ? names.slice(0, 4).join(', ') + ' and others' : names.join(', ');
 }
-function drawGraph(svg,g,width,height,interactive=true){mountCitationGraph(svg,g,width,height,interactive);}
-async function renderGraph(params,epoch){
- const pid=params.get('paper_id');const g=await api('/graph?limit=85'+(pid?'&paper_id='+encodeURIComponent(pid):''));if(epoch!==state.epoch)return;
- $('#main').innerHTML=heading('Link analysis','Citation network','Each edge points from the citing paper to the cited paper. Node size shows PageRank and color shows the Louvain community.')+
- `<div class="graph-layout"><div class="graph-wrap"><div class="graph-toolbar"><span>${g.nodes.length} papers · ${g.edges.length} links in this view${pid?' · ego network':''}</span><div>${pid?'<button class="secondary" data-all-graph>All papers</button> ':''}<button class="secondary" id="reset-graph">Reset view</button></div></div><svg id="network" class="graph-canvas" aria-label="Interactive directed citation graph"></svg><div class="legend"><span>Node size = PageRank</span><span>Groups toggle = Louvain communities</span><span>Citing → cited</span><span>Drag nodes or canvas · scroll to zoom</span></div></div><aside class="panel"><div class="rail-title">Influential in this corpus</div>${state.stats.top_papers.slice(0,6).map((p,i)=>`<div class="rank-row"><span>0${i+1}</span><div><button class="paper-title" data-paper="${esc(p.id)}">${esc(short(p.title,90))}</button><small>${p.year} · PR ${(100*p.pagerank).toFixed(3)}%</small></div></div>`).join('')}<p class="metric-note">PageRank is calculated on the local directed graph. External citation counts are separate metadata.</p></aside></div>`+statStrip()+`<p class="annotation">${num(state.stats.isolates)} isolated papers have no observed links inside this snapshot. An absent edge does not imply an absent real-world citation.</p>`;
- drawGraph($('#network'),g,850,520);
+
+function paperItem(p, extra = '') {
+  return `<article class="paper">
+    <div class="paper-head"><h3>${paperLink(p.id, p.title, 200)}</h3>${saveButton(p.id)}</div>
+    <p class="meta">${meta(esc(authors(p)), esc(short(p.venue, 70)), p.year)}</p>
+    ${p.abstract ? `<p class="abstract">${esc(short(p.abstract, 300))}</p>` : ''}
+    <p class="meta">${plural(p.local_citations, 'citation')} in the corpus · PageRank ${(100 * p.pagerank).toFixed(3)}%</p>
+    ${extra}
+  </article>`;
 }
-async function renderReviews(params,epoch){
- const r=await api('/reviews?limit=8&offset='+(params.get('offset')||0));if(epoch!==state.epoch)return;
- $('#main').innerHTML=heading('Opinion mining','Peer reviews','PeerRead reviews with their score label, the classifier prediction and the sentences about novelty, soundness, evaluation, clarity and reproducibility.')+
- `<div class="two-col"><section><div class="result-head"><span><strong>${num(r.total)}</strong> unique scored reviews</span><span class="muted">PeerRead · ICLR 2017</span></div>${r.items.map(x=>`<article class="review-card"><div class="paper-meta"><span class="label ${esc(x.observed_label)}">${esc(x.observed_label.toUpperCase())} · RATING ${x.rating}/10</span><span>${esc(x.split)} split</span></div><h3 style="margin:12px 0"><button class="paper-title" data-paper="${esc(x.paper_id)}">${esc(x.title)}</button></h3><blockquote>${esc(x.text)}</blockquote><a class="text-link" href="${esc(safeURL(x.source_url))}" target="_blank" rel="noopener">View source ↗</a></article>`).join('')}<div class="pagination"><button class="secondary" data-review-page="${Math.max(0,Number(params.get('offset')||0)-8)}" ${!Number(params.get('offset'))?'disabled':''}>← Previous</button><span>${Number(params.get('offset')||0)+1}–${Math.min(Number(params.get('offset')||0)+8,r.total)}</span><button class="secondary" data-review-page="${Number(params.get('offset')||0)+8}" ${Number(params.get('offset')||0)+8>=r.total?'disabled':''}>Next →</button></div></section><aside><div class="panel"><div class="rail-title">Inspect a review</div><p class="muted" style="font-size:12px">Paste review text to see the predicted score, the rating-derived polarity and the exact sentences behind each aspect.</p><form id="opinion-form"><label for="review-text" class="muted">Review text</label><textarea id="review-text" required maxlength="30000">The method is novel and the paper is clearly written. However, the evaluation lacks strong baselines. The code is missing, which limits reproducibility.</textarea><button class="primary" type="submit" style="margin-top:13px">Analyze review ↗</button></form><div id="analysis-result" class="analysis-result"></div></div><p class="annotation" style="margin-top:20px">Rating-derived polarity is a proxy label. Reviewer judgments are subjective; these scores do not determine scientific quality.</p><div class="rail-block" style="margin-top:20px"><div class="rail-title">Three views of the same text</div><p><strong>Score:</strong> TF-IDF and ridge regression predict the reviewer's score from 1 to 10.</p><p><strong>Statistical:</strong> TF-IDF and logistic regression trained on the official train split.</p><p><strong>Inspectable:</strong> aspect keywords and a polarity lexicon with local negation, linked to source sentences.</p></div></aside></div>`;
- $('#opinion-form').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;$('#analysis-result').textContent='Analyzing…';try{const a=await api('/opinion',{method:'POST',body:JSON.stringify({text:$('#review-text').value})});$('#analysis-result').innerHTML=(a.prediction?.rating!=null?`<strong>Predicted reviewer score ${a.prediction.rating.toFixed(1)} / 10</strong><p class="muted" style="margin:4px 0 12px">Ridge regression on the review text, fit on the train split.</p>`:'')+(a.prediction?`<strong>Predicted polarity</strong><div class="chip-row">${Object.entries(a.prediction.probabilities).map(([label,p])=>`<span class="label ${esc(label)}">${esc(label)} ${(100*p).toFixed(1)}%</span>`).join('')}</div>`:'')+`<p class="muted">Aspect heuristic: ${esc(a.label)}</p>`+(a.evidence.length?a.evidence.map(x=>`<div class="evidence"><span class="label ${esc(x.polarity)}">${esc(x.aspects.join(' · '))}</span><p style="margin:8px 0 0">${esc(x.text)}</p></div>`).join(''):'No aspect keywords detected.');}catch(err){$('#analysis-result').textContent=err.message;}finally{button.disabled=false;}};
+
+function table(rows, columns) {
+  const head = columns.map(([, label]) => `<th>${label}</th>`).join('');
+  const body = rows.map(row => '<tr>' + columns.map(([key]) => {
+    const value = typeof key === 'function' ? key(row) : row[key];
+    return `<td>${typeof value === 'number' ? value.toFixed(3) : value ?? ''}</td>`;
+  }).join('') + '</tr>').join('');
+  return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
-async function renderLibrary(params,epoch){
- const lib=await refreshLibrary();if(epoch!==state.epoch)return;
- $('#main').innerHTML=heading('Recommender','My library and what to read next','Your saved papers are the input. Each suggestion shows the citation evidence behind it.')+
- `<div class="section-head"><h2>Saved papers <span class="muted">/ ${lib.items.length}</span></h2><a class="secondary" href="/api/library/export?format=bibtex" download>Export BibTeX ↓</a></div><div id="library-papers">${lib.items.length?lib.items.map(p=>paperCard(p)).join(''):empty('Your library starts with a question.','Save papers from Discover to personalize recommendations. <a class="text-link" href="#search">Find your first paper ↗</a>')}</div><div class="section-head"><h2 id="rec-heading">${lib.items.length?'Recommended from your library':'Influential starting points'}</h2></div><p class="seed-note" id="seed-note">${lib.items.length?'All saved papers are seed interests. Saved papers are excluded from the suggestions.':'Cold start: these suggestions use local PageRank until you save a paper or ask a question in the topic box.'}</p><div class="rec-options"><label>Method <select id="rec-method"><option value="decision">Decision model (default)</option><option value="fusion">Rank fusion (cocitation + hybrid)</option><option value="hybrid">Hybrid (text + network)</option><option value="content">Text similarity (TF-IDF)</option><option value="cocitation">Cocitation</option><option value="graph">Network closeness (PPR)</option><option value="popular">Popularity (PageRank)</option></select></label><label>Topic <input type="text" id="rec-topic" style="min-width:18rem" maxlength="2000" placeholder="${lib.items.length?'Optional: what are you working on?':'Ask a question to start, for example: graph neural networks for recommendation'}"></label><label>MMR diversity <input type="range" id="diversity" min="0" max="0.7" step="0.05" value="0"><output id="diversity-value">0</output></label><button class="secondary" id="refresh-recs">Refresh recommendations</button></div><div id="recommendations"></div>`;
- $('#diversity').oninput=()=>$('#diversity-value').textContent=$('#diversity').value;
- const writeAnswer=async()=>{const el=$('#answer');el.innerHTML='<div class="loading">Writing an answer from the ten best papers…</div>';try{const a=await api('/answer',{method:'POST',body:JSON.stringify({question:$('#rec-topic').value})});const cite=q=>{const p=a.papers[q.paper-1];return `<span class="label ${q.found?'positive':'critical'}" title="${esc(q.quote)}">${p?`<button class="text-link" data-paper="${esc(p.id)}">[${q.paper}]</button>`:`[${q.paper}]`} ${q.found?'quote found':'quote not found'}</span>`;};const first=a.read_first.map(id=>a.papers.find(p=>p.id===id)).filter(Boolean);el.innerHTML=a.sentences.map(x=>`<p>${esc(x.text)} ${x.quotes.map(cite).join(' ')}</p>`).join('')+(first.length?`<p><strong>Read first:</strong> ${first.map(p=>`<button class="text-link" data-paper="${esc(p.id)}">${esc(short(p.title,80))}</button>`).join(' · ')}</p>`:'')+'<p>A language model wrote this from the papers below. The code looked for each quoted phrase in the paper it cites.</p>';}catch(e){el.innerHTML=`<div class="error">${esc(e.message)}</div>`;}};
- let recSerial=0;const recommend=async()=>{const serial=++recSerial;const el=$('#recommendations');el.innerHTML='<div class="loading">Finding connections…</div>';try{const r=await api('/recommendations',{method:'POST',body:JSON.stringify({seeds:[...state.saved],method:$('#rec-method').value,topic:$('#rec-topic').value,diversity:Number($('#diversity').value),limit:8})});if(epoch!==state.epoch||serial!==recSerial)return;if(r.question){$('#rec-heading').textContent='Starting points for your question';$('#seed-note').textContent='Search by words and meaning, then the papers cited together with the five best results. Save a paper to get recommendations from your library.';}el.innerHTML=(r.question&&state.answers?'<button class="secondary" id="write-answer">Write an answer from these papers</button><div id="answer" class="seed-note"></div>':'')+(r.items.length?r.items.map(p=>paperCard(p,p.reason)+(p.witnesses||[]).map(w=>`<div class="evidence"><button class="text-link" data-paper="${esc(w.paper_id)}">${esc(short(w.paper_title,90))}</button> cites this result and <button class="text-link" data-paper="${esc(w.seed_id)}">${esc(short(w.seed_title,90))}</button>.</div>`).join('')).join(''):empty('No recommendations with this evidence.','Try a different method or save another paper.'));if($('#write-answer'))$('#write-answer').onclick=writeAnswer;}catch(e){if(epoch===state.epoch&&serial===recSerial)el.innerHTML=`<div class="error">${esc(e.message)}</div>`;}};
- $('#rec-method').onchange=()=>{const co=$('#rec-method').value==='cocitation';$('#diversity').disabled=co;$('#diversity-value').textContent=co?'n/a':$('#diversity').value;recommend();};
- $('#refresh-recs').onclick=recommend;$('#rec-topic').onkeydown=e=>{if(e.key==='Enter')recommend();};await recommend();
+
+function bars(counts) {
+  const max = Math.max(...Object.values(counts), 1);
+  return '<div class="bars">' + Object.entries(counts).map(([label, n]) =>
+    `<div class="bar-row"><span>${esc(label)}</span><div class="bar"><i style="width:${100 * n / max}%"></i></div><b>${fmt(n)}</b></div>`
+  ).join('') + '</div>';
 }
-const SEARCH_LABEL={bm25_embedding:'BM25 + embedding',embedding:'Embedding',hybrid:'BM25 + PageRank',bm25:'BM25',tfidf:'TF-IDF',pagerank:'PageRank'};
-const LABEL={majority:'Majority class',aspect_lexicon:'Aspect lexicon',tfidf_logreg:'TF-IDF + logistic regression',train_mean:'Mean score of the train split',tfidf_ridge:'TF-IDF + ridge regression',bm25:'BM25',tfidf:'TF-IDF cosine'};
-const METRIC={ndcg:'nDCG@10',hit:'Hit@10',precision:'P@10',map:'MAP@10'};
-function testsTable(rows,metric){return `<table class="experiment-table"><thead><tr><th>Method</th><th>Test 1</th><th>Test 2</th><th>Test 3</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.label)}</td>${r[metric].map(v=>`<td>${v.toFixed(3)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;}
-function table(rows,fields){return `<table class="experiment-table"><thead><tr>${fields.map(f=>`<th>${esc(f[1])}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+fields.map(f=>`<td>${typeof r[f[0]]==='number'?r[f[0]].toFixed(3):esc(LABEL[r[f[0]]]||r[f[0]])}</td>`).join('')+'</tr>').join('')}</tbody></table>`;}
-function bars(entries){const max=Math.max(...entries.map(x=>x[1]));return entries.map(([t,n])=>`<div class="bar-row"><span title="${esc(t)}">${esc(short(t,28))}</span><div class="bar-bg"><div class="bar-fill" style="width:${100*n/max}%"></div></div><span>${num(n)}</span></div>`).join('');}
-function leaders(rows){return rows.map((p,i)=>`<div class="rank-row"><span>0${i+1}</span><div><button class="paper-title" data-paper="${esc(p.id)}">${esc(short(p.title,80))}</button><small>${esc(p.year)} · score ${(100*p.score).toFixed(2)}%</small></div></div>`).join('');}
-function sourceStrip(s,catalog){const a=s.arxiv;const cards=[
- [num(s.sources.OpenAlex||0),'OpenAlex works','Harvested through the OpenAlex API with eight topic queries.'],
- [num(s.reviews),'Scored peer reviews','ICLR 2017 reviews from OpenReview, taken from the PeerRead release.'],
- [a?num(a.matched):'not run','Papers found on arXiv',a?`Title search on the arXiv API. ${num(a.without_abstract.abstracts_filled)} of ${num(a.without_abstract.papers)} missing abstracts found. On ${num(a.check_set.papers)} papers with a known arXiv ID, precision ${(100*a.check_set.precision).toFixed(0)}%.`:'Run the arXiv crawler to fill this card.'],
- [catalog?num(catalog.papers):'n/a','Conference records','Eight AI conferences from 2020 to 2026, crawled within robots.txt, for search and import.']];
- return `<div class="stat-strip">${cards.map(([v,l,n])=>`<div><strong>${v}</strong><span>${l}</span><p class="metric-note" style="margin:6px 0 0">${n}</p></div>`).join('')}</div>`;}
-async function renderAnalytics(params,epoch){
- const [results,catalog]=await Promise.all([api('/experiments'),api('/discovery/status').catch(()=>null)]);if(epoch!==state.epoch)return;
- const s=state.stats;const years=Object.entries(s.years).filter(([y])=>Number(y)>=2000);const maxYear=Math.max(...years.map(x=>x[1]));
- const graph=results.graph||{};
- $('#main').innerHTML=heading('Dashboard','Data, link analysis and evaluation','What the crawlers collected, what the citation graph shows and how each recommender scores on the three tests.')+
- `<div class="section-head"><h2>Data sources</h2></div>`+sourceStrip(s,catalog)+
- `<div class="section-head"><h2>Corpus</h2><span class="muted" style="font-size:11px">${num(s.papers)} papers · ${(100*s.abstracts/s.papers).toFixed(1)}% with an abstract</span></div>`+
- `<div class="two-col"><div class="panel"><div class="chart-title">Papers per collection query</div>${bars(Object.entries(s.topics))}<p class="metric-note">Each paper counts for the first query that found it. This is not a gold topic label.</p></div><div class="panel"><div class="chart-title">Publication years, 2000 onward</div><div class="plot-area">${years.map(([y,n])=>`<div class="year-column" style="height:${Math.max(1,100*n/maxYear)}%" title="${y}: ${n} papers"></div>`).join('')}</div><div class="year-labels"><span>2000</span><span>2010</span><span>2020</span><span>2025</span></div><p class="metric-note">The collection ranks by relevance, so this is not a census of publications.</p></div></div>`+
- `<div class="panel" style="margin-top:24px"><div class="chart-title">Most frequent venues</div>${bars(s.top_venues)}</div>`+
- `<div class="section-head"><h2>Link analysis</h2><span class="muted" style="font-size:11px">${num(s.edges)} citation links · largest component ${num(s.largest_component)} papers${graph.modularity!=null?` · modularity ${graph.modularity.toFixed(3)}`:''}</span></div>`+
- `<div class="two-col"><div class="panel"><div class="chart-title">Largest Louvain communities, named by their top TF-IDF terms</div>${s.community_summaries.map(c=>`<div class="rank-row"><span>${num(c.size)}</span><div><strong>${esc(c.terms.join(' · '))}</strong><small>Highest PageRank: <button class="text-link" data-paper="${esc(c.central.id)}">${esc(short(c.central.title,80))}</button></small></div></div>`).join('')}<p class="metric-note">Louvain uses the links only. The terms are computed afterwards to name each group.</p></div><div class="panel"><div class="chart-title">HITS hubs and authorities</div><div class="rail-title">Hubs cite many authorities</div>${leaders(s.hubs)}<div class="rail-title" style="margin-top:18px">Authorities are cited by many hubs</div>${leaders(s.authorities)}</div></div>`+
- `<div class="section-head"><h2>Evaluation</h2><span class="muted" style="font-size:11px">Seed 42 · fixed ${num(s.benchmark_papers)}-paper snapshot</span></div>`+
- (results.status==='not_run'?empty('Experiments have not been run.','Run the evaluation command in the project README.'):
- `<div class="panel"><div class="graph-toolbar" style="padding:0 0 16px;border:0"><div class="chart-title" style="margin:0">Recommendation · three tests built from hidden citations</div><label class="muted">Metric <select id="test-metric">${Object.entries(METRIC).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label></div><div id="tests-table">${testsTable(results.tests||[],'ndcg')}</div><p class="metric-note">Test 1 hides a third of the references of 219 papers published after 2020, with the graph cut at 2020. Test 2 predicts the papers 250 authors cite for the first time after 2020. Test 3 hides 442 random citation links. Citations stand in for reading; there are no user logs.</p></div><div class="two-col" style="margin-top:24px"><div class="panel"><div class="chart-title">Review mining · official test papers</div>${table(results.opinion?.summary||[],[['method','Polarity from text'],['macro_f1','Macro-F1'],['accuracy','Accuracy']])}<div style="height:18px"></div>${table(results.opinion?.rating?.summary||[],[['method','Score from text'],['rmse','RMSE'],['mae','MAE']])}<p class="metric-note">Labels and scores come from the reviewers. No test review is used for training.</p></div><div class="panel"><div class="chart-title">Search · held-out scientific questions</div>${table(results.retrieval?.summary||[],[['method','Method'],['ndcg_at_10','nDCG@10'],['map','MAP'],['precision_at_10','P@10']])}<p class="metric-note">${esc(results.retrieval?.dataset||'')}</p></div></div>`);
- const select=$('#test-metric');if(select)select.onchange=()=>{$('#tests-table').innerHTML=testsTable(results.tests||[],select.value);};
+
+async function refreshLibrary() {
+  const library = await api('/library');
+  saved.clear();
+  library.ids.forEach(id => saved.add(id));
+  document.getElementById('saved-count').textContent = saved.size;
+  return library;
 }
-async function openPaper(pid){
- const dialog=$('#paper-dialog');if(!dialog.open)dialog.showModal();$('#paper-body').innerHTML='<div class="loading">Loading paper…</div>';const serial=state.paperSerial=(state.paperSerial||0)+1;
- try{const [p,reviews]=await Promise.all([api('/papers/'+encodeURIComponent(pid)),api('/papers/'+encodeURIComponent(pid)+'/reviews')]);if(serial!==state.paperSerial)return;
- $('#paper-body').innerHTML=`<div class="paper-meta"><span class="year">${esc(p.year)}</span><button class="text-link" style="font-size:10px;color:inherit" data-filter="venue" data-value="${esc(p.venue)}">${esc(p.venue)}</button><span>${esc(p.source)}</span></div><h2>${esc(p.title)}</h2><div class="muted">${(Array.isArray(p.authors)?p.authors:[]).map(a=>`<button class="text-link" style="color:inherit" data-filter="author" data-value="${esc(a)}">${esc(a)}</button>`).join(', ')}</div><div class="detail-actions"><button class="primary" data-save="${esc(p.id)}">${state.saved.has(p.id)?'Remove from library':'Save to library'}</button><a class="secondary" href="${esc(safeURL(p.url))}" target="_blank" rel="noopener">Read source ↗</a><button class="secondary" data-network="${esc(p.id)}">Citation neighborhood ↗</button></div><p class="detail-abstract">${p.abstract?esc(p.abstract):p.arxiv?.abstract?`<span class="tag">Abstract from arXiv</span> ${esc(p.arxiv.abstract)}`:'Abstract unavailable from this source.'}</p>${p.arxiv?`<div class="rail-stat"><span>arXiv <a class="text-link" href="${esc(safeURL(p.arxiv.abs_url))}" target="_blank" rel="noopener">${esc(p.arxiv.arxiv_id)}</a> · ${esc(p.arxiv.categories.join(', '))}</span><a class="text-link" href="${esc(safeURL(p.arxiv.pdf_url))}" target="_blank" rel="noopener">PDF ↗</a></div>`:''}<h3 style="margin-top:20px">Topics</h3><div class="chip-row">${(p.topics||[]).map(t=>`<button class="tag" data-filter="topic" data-value="${esc(t)}">${esc(t)}</button>`).join('')||'<span class="muted">No topic labels.</span>'}</div><h3>Keywords</h3><div class="chip-row">${p.keywords.map(k=>`<span class="tag">${esc(k.term)}</span>`).join('')}</div><div class="rail-stat"><span>Local PageRank ${(100*p.metrics.pagerank).toFixed(4)}% · HITS authority ${p.metrics.authority.toFixed(5)}</span><span>${num(p.citations)} external citations</span></div><h3 style="margin-top:23px">Extracted mentions</h3><div class="chip-row">${Object.entries(p.entities).flatMap(([kind,mentions])=>mentions.map(m=>`<span class="tag">${esc(kind)}: ${esc(m.text)}</span>`)).join('')||'<span class="muted">No supported method, dataset, or identifier mentions found.</span>'}</div><div class="detail-grid" style="margin-top:25px"><div><h3>References in this corpus (${p.references.length})</h3>${p.references.slice(0,15).map(r=>`<div class="detail-ref"><button class="paper-title" data-paper="${esc(r.id)}">${esc(r.title)}</button></div>`).join('')||'<p class="muted">No local references observed.</p>'}</div><div><h3>Cited by in this corpus (${p.cited_by.length})</h3>${p.cited_by.slice(0,15).map(r=>`<div class="detail-ref"><button class="paper-title" data-paper="${esc(r.id)}">${esc(r.title)}</button></div>`).join('')||'<p class="muted">No local citations observed.</p>'}</div></div><h3 style="margin-top:28px">Reviewer evidence (${reviews.items.length})</h3>${reviews.items.length?reviews.items.map(r=>`<article class="review-card"><span class="label ${esc(r.observed_label)}">Observed rating ${r.rating}/10 · ${esc(r.observed_label)}</span><blockquote>${esc(r.text)}</blockquote><div class="chip-row">${[...new Set(r.analysis.evidence.flatMap(x=>x.aspects))].map(a=>`<span class="tag">${esc(a)}</span>`).join('')}</div></article>`).join(''):'<p class="muted">No scored review is linked to this paper in the current collection.</p>'}`;
- }catch(e){$('#paper-body').innerHTML=`<div class="error">${esc(e.message)}</div>`;}
-}
-$('#close-dialog').onclick=()=>$('#paper-dialog').close();$('#paper-dialog').addEventListener('click',e=>{if(e.target===$('#paper-dialog'))$('#paper-dialog').close();});
-document.addEventListener('click',async e=>{
- const t=e.target.closest('[data-paper],[data-save],[data-network],[data-query],[data-retry],[data-review-page],[data-all-graph],[data-filter],[data-clear]');if(!t)return;
- if(t.hasAttribute('data-filter')){$('#paper-dialog').close();return go('search',{[t.dataset.filter]:t.dataset.value});}
- if(t.hasAttribute('data-clear')){const f={...state.filters,[t.dataset.clear]:''};return go('search',Object.fromEntries(Object.entries({q:state.query,...f}).filter(([,v])=>v)));}
- if(t.hasAttribute('data-paper'))return openPaper(t.dataset.paper);
- if(t.hasAttribute('data-network')){$('#paper-dialog').close();return go('graph',{paper_id:t.dataset.network});}
- if(t.hasAttribute('data-query'))return go('search',{q:t.dataset.query});
- if(t.hasAttribute('data-retry'))return router();
- if(t.hasAttribute('data-review-page'))return go('reviews',{offset:t.dataset.reviewPage});
- if(t.hasAttribute('data-all-graph'))return go('graph');
- if(t.hasAttribute('data-save')){const id=t.dataset.save;const saved=state.saved.has(id);t.disabled=true;try{await api('/library/'+encodeURIComponent(id),{method:saved?'DELETE':'POST'});await refreshLibrary();document.querySelectorAll('[data-save]').forEach(b=>{if(b.dataset.save===id){b.classList.toggle('saved',!saved);b.setAttribute('aria-pressed',String(!saved));b.setAttribute('aria-label',!saved?'Remove from library':'Save to library');b.textContent=b.classList.contains('save-button')?(!saved?'▣':'▢'):(!saved?'Remove from library':'Save to library');}});toast(saved?'Removed from your library.':'Saved. Your recommendations will reflect this paper.');if(location.hash.startsWith('#library')&&!$('#paper-dialog').open)await router();}catch(err){toast(err.message);}finally{t.disabled=false;}}
+
+// Save or remove a paper from any view.
+document.addEventListener('click', async event => {
+  const button = event.target.closest('[data-save]');
+  if (!button) return;
+  const id = button.dataset.save;
+  await api('/library/' + encodeURIComponent(id), { method: saved.has(id) ? 'DELETE' : 'POST' });
+  await refreshLibrary();
+  document.querySelectorAll(`[data-save="${CSS.escape(id)}"]`).forEach(b => {
+    b.outerHTML = saveButton(id);
+  });
 });
-window.addEventListener('hashchange',router);
-(async()=>{try{await refreshLibrary();const h=await api('/health');state.embedding=h.embedding;state.answers=h.answers;$('#corpus-count').textContent=num(h.papers)+' papers';await router();}catch(e){$('#main').innerHTML=`<div class="error">${esc(e.message)}</div>`;}})();
+
+// ---------- search ----------
+
+async function showSearch(params, isCurrent) {
+  const source = params.get('source') === 'catalog' ? 'catalog' : 'corpus';
+  const q = params.get('q') || '';
+  const catalog = await api('/discovery/status');
+  if (!isCurrent()) return;
+  const filters = ['author', 'venue', 'topic'].filter(key => params.get(key));
+  const corpusChoice = `
+    <select name="method" aria-label="Ranking">
+      <option value="bm25_embedding">Words and meaning</option>
+      <option value="bm25">BM25</option>
+      <option value="tfidf">TF-IDF</option>
+      <option value="pagerank">PageRank</option>
+    </select>`;
+  const catalogChoice = `
+    <select name="conference" aria-label="Conference"><option value="">All conferences</option>
+      ${catalog.conferences.map(c => `<option>${esc(c)}</option>`).join('')}
+    </select>`;
+  const removeFilter = key => href('search', Object.fromEntries([...params].filter(([k]) => k !== key)));
+  main.innerHTML = `
+    <h1>Search</h1>
+    <p class="lead">Find the papers you have read and save them. The Library page then recommends what to read next.</p>
+    <div class="tabs">
+      <a href="${href('search', { q })}" class="${source === 'corpus' ? 'active' : ''}">Corpus, ${fmt(stats.papers)} papers</a>
+      <a href="${href('search', { q, source: 'catalog' })}" class="${source === 'catalog' ? 'active' : ''}">Conference catalog, ${fmt(catalog.papers)} papers</a>
+    </div>
+    <form id="search-form" class="search">
+      <input name="q" value="${esc(q)}" aria-label="Search"
+        placeholder="${source === 'corpus' ? 'For example: graph neural networks' : 'Words of the title, for example: diffusion models'}">
+      ${source === 'corpus' ? corpusChoice : catalogChoice}
+      <input name="year_min" type="number" min="1900" max="2100" placeholder="From year" value="${esc(params.get('year_min') || '')}">
+      <button type="submit">Search</button>
+    </form>
+    ${filters.map(key => `<a class="chip" href="${removeFilter(key)}">${key}: ${esc(params.get(key))} ✕</a>`).join(' ')}
+    <div id="results"></div>`;
+  const form = document.getElementById('search-form');
+  if (params.get('method')) form.method.value = params.get('method');
+  if (params.get('conference')) form.conference.value = params.get('conference');
+  form.onsubmit = event => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(form));
+    filters.forEach(key => { values[key] = params.get(key); });
+    location.hash = href('search', { ...values, source: source === 'catalog' ? 'catalog' : '' });
+  };
+
+  const results = document.getElementById('results');
+  const query = new URLSearchParams([...params].filter(([k]) => k !== 'source'));
+  let offset = 0;
+  async function more() {
+    query.set('offset', offset);
+    const page = await api((source === 'catalog' ? '/catalog/search?' : '/search?') + query);
+    if (!isCurrent()) return;
+    if (offset === 0) results.innerHTML = `<p class="muted">${fmt(page.total)} papers, ${page.elapsed_ms} ms</p>`;
+    results.querySelector('.more')?.remove();
+    results.insertAdjacentHTML('beforeend', page.items.map(source === 'catalog' ? catalogItem : p => paperItem(p)).join(''));
+    offset += page.items.length;
+    if (offset < page.total) {
+      results.insertAdjacentHTML('beforeend', '<button class="more secondary">Show more</button>');
+      results.querySelector('.more').onclick = more;
+    }
+  }
+  await more();
+}
+
+function catalogItem(p) {
+  const action = p.workspace_id
+    ? `<a class="button secondary" href="${href('paper', { id: p.workspace_id })}">Open in corpus</a>`
+    : `<button class="secondary" data-import="${esc(p.id)}">Import into corpus</button>`;
+  return `<article class="paper">
+    <div class="paper-head"><h3>${esc(p.title)}</h3>${action}</div>
+    <p class="meta">${meta(esc(authors(p)), esc(p.venue), p.year,
+      `<a href="${esc(p.official_url || p.url)}" target="_blank" rel="noopener">official page</a>`)}</p>
+    ${p.abstract ? `<p class="abstract">${esc(short(p.abstract, 300))}</p>` : '<p class="meta">No abstract on the official list.</p>'}
+  </article>`;
+}
+
+// Import a catalog paper into the corpus; the server asks OpenAlex for its references.
+document.addEventListener('click', async event => {
+  const button = event.target.closest('[data-import]');
+  if (!button) return;
+  button.disabled = true;
+  button.textContent = 'Importing…';
+  try {
+    const result = await api('/discovery/import', { method: 'POST', body: JSON.stringify({ id: button.dataset.import }) });
+    stats = await api('/stats');
+    button.outerHTML = `<a class="button secondary" href="${href('paper', { id: result.id })}">Open in corpus</a>`
+      + (result.warning ? `<p class="meta">${esc(result.warning)}</p>` : '');
+  } catch (error) {
+    button.textContent = error.message;
+  }
+});
+
+// ---------- library and recommendations ----------
+
+const METHODS = {
+  ltr: 'Learning to rank (default)',
+  walk: 'Random walk (P3)',
+  cocitation: 'Cocitation',
+  fusion: 'Rank fusion',
+  hybrid: 'Hybrid (content + PPR)',
+  ppr: 'Personalized PageRank',
+  content: 'Content (TF-IDF)',
+  popular: 'Popularity (PageRank)',
+};
+
+function evidence(item) {
+  if (!item.cociting?.length) return '';
+  const rows = item.cociting.map(c =>
+    `<li>${paperLink(c.paper_id, c.paper_title, 90)} cites it together with your paper ${paperLink(c.seed_id, c.seed_title, 70)}</li>`);
+  const more = item.cociting_count > rows.length ? `<li class="muted">and ${item.cociting_count - rows.length} more</li>` : '';
+  return `<ul class="evidence">${rows.join('')}${more}</ul>`;
+}
+
+async function showLibrary(params, isCurrent) {
+  const library = await refreshLibrary();
+  if (!isCurrent()) return;
+  const n = library.items.length;
+  const options = `
+    <form id="options" class="controls">
+      <label>Method <select name="method">${Object.entries(METHODS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+      <label>Diversity (MMR) <input name="diversity" type="range" min="0" max="0.7" step="0.05" value="0"> <output>0</output></label>
+    </form>`;
+  main.innerHTML = `
+    <h1>Library</h1>
+    <section>
+      <div class="section-head"><h2>Saved papers (${n})</h2>
+        ${n ? '<a class="button secondary" href="/api/library/export?format=bibtex">Export BibTeX</a>' : ''}</div>
+      ${n ? library.items.map(p => paperItem(p)).join('') : '<p class="muted">No saved papers yet. Search the corpus and save the papers you have read.</p>'}
+    </section>
+    <section>
+      <div class="section-head"><h2>${n ? 'What to read next' : 'Papers with the highest PageRank'}</h2></div>
+      ${n ? options : '<p class="muted">Save a paper to get recommendations from your library.</p>'}
+      <div id="recommendations"></div>
+    </section>`;
+  const form = document.getElementById('options');
+  async function recommend() {
+    const body = { seeds: [...saved], limit: 10 };
+    if (form) {
+      body.method = form.method.value;
+      body.diversity = Number(form.diversity.value);
+      form.querySelector('output').textContent = form.diversity.value;
+    }
+    const box = document.getElementById('recommendations');
+    box.innerHTML = '<p class="muted">Ranking…</p>';
+    const result = await api('/recommendations', { method: 'POST', body: JSON.stringify(body) });
+    if (!isCurrent()) return;
+    box.innerHTML = result.items.length
+      ? result.items.map(p => paperItem(p, `<p class="reason">${esc(p.reason)}</p>${evidence(p)}`)).join('')
+      : '<p class="muted">This method found no paper linked to your library. Try another method.</p>';
+  }
+  if (form) form.onchange = recommend;
+  await recommend();
+}
+
+// ---------- one paper ----------
+
+function reviewBlock(r) {
+  const score = r.rating != null
+    && `Reviewer score ${r.rating} of 10, <span class="label ${r.observed_label}">${r.observed_label}</span>`;
+  const prediction = r.prediction
+    && `predicted <span class="label ${r.prediction.label}">${r.prediction.label}</span>, score ${r.prediction.rating}`;
+  const aspects = r.analysis.evidence.map(e =>
+    `<li><span class="label ${e.polarity}">${e.aspects.join(', ')}</span> ${esc(short(e.text, 240))}</li>`).join('');
+  return `<article class="review">
+    <p class="meta">${meta(score, prediction, r.split === 'train' && 'a training review')}</p>
+    <p>${esc(short(r.text, 600))}</p>
+    ${aspects ? `<ul class="aspects">${aspects}</ul>` : ''}
+  </article>`;
+}
+
+async function showPaper(params, isCurrent) {
+  const path = '/papers/' + encodeURIComponent(params.get('id'));
+  const [p, reviews] = await Promise.all([api(path), api(path + '/reviews')]);
+  if (!isCurrent()) return;
+  const m = p.metrics;
+  const abstract = p.abstract || p.arxiv?.abstract || '';
+  const names = (p.authors || []).map(a => `<a href="${href('search', { author: a })}">${esc(a)}</a>`).join(', ');
+  const topics = (p.topics || []).map(t => `<a class="chip" href="${href('search', { topic: t })}">${esc(t)}</a>`).join(' ');
+  const list = papers => papers.length
+    ? '<ul class="plain">' + papers.map(x => `<li>${paperLink(x.id, x.title, 110)} <span class="muted">${x.year || ''}</span></li>`).join('') + '</ul>'
+    : '<p class="muted">None in the corpus.</p>';
+  const links = meta(
+    p.venue && `<a href="${href('search', { venue: p.venue })}">${esc(p.venue)}</a>`,
+    p.year,
+    p.url && `<a href="${esc(p.url)}" target="_blank" rel="noopener">source</a>`,
+    p.arxiv && `<a href="https://arxiv.org/abs/${esc(p.arxiv.arxiv_id)}" target="_blank" rel="noopener">arXiv ${esc(p.arxiv.arxiv_id)}</a>`);
+  main.innerHTML = `
+    <div class="paper-head"><h1>${esc(p.title)}</h1>${saveButton(p.id)}</div>
+    <p class="meta">${names}</p>
+    <p class="meta">${links}</p>
+    <p>${topics}</p>
+    <div class="columns">
+      <div>
+        <h2>Abstract</h2>
+        <p>${abstract ? esc(abstract) : '<span class="muted">No abstract in OpenAlex or arXiv.</span>'}
+          ${!p.abstract && abstract ? '<span class="muted">(from arXiv)</span>' : ''}</p>
+        <h2>Peer reviews (${reviews.items.length})</h2>
+        ${reviews.items.length ? reviews.items.map(reviewBlock).join('') : '<p class="muted">No reviews for this paper.</p>'}
+      </div>
+      <aside>
+        <h2>Link analysis</h2>
+        <dl>
+          <dt>Citations in the corpus</dt><dd>${fmt(m.local_citations)}</dd>
+          <dt>PageRank</dt><dd>${(100 * m.pagerank).toFixed(3)}%</dd>
+          <dt>HITS authority</dt><dd>${(100 * m.authority).toFixed(3)}%</dd>
+        </dl>
+        <p>${p.community.size > 1
+          ? `In a Louvain community of ${fmt(p.community.size)} papers, named by its terms ${esc(p.community.terms.join(', '))}.`
+          : 'No citation links in the corpus, so it forms a community of its own.'}</p>
+        <p><a href="${href('graph', { id: p.id })}">Show its citations in the graph</a></p>
+        <h2>Keywords</h2>
+        <p>${p.keywords.map(k => esc(k.term)).join(', ')}</p>
+        <h2>Cites (${p.references.length})</h2>${list(p.references)}
+        <h2>Cited by (${p.cited_by.length})</h2>${list(p.cited_by)}
+      </aside>
+    </div>`;
+}
+
+// ---------- citation graph ----------
+
+async function showGraph(params, isCurrent) {
+  const id = params.get('id');
+  const graph = await api('/graph' + (id ? '?paper_id=' + encodeURIComponent(id) : ''));
+  if (!isCurrent()) return;
+  const focus = id ? graph.nodes.find(n => n.id === id) : null;
+  main.innerHTML = `
+    <h1>Citation graph</h1>
+    <p class="lead">${focus
+      ? `${esc(focus.title)} and the papers it cites or that cite it, ${graph.nodes.length} papers.`
+      : `The ${graph.nodes.length} papers with the highest PageRank, out of ${fmt(graph.total_nodes)}.`}
+      Size shows PageRank, color shows the Louvain community, and an arrow points from the citing paper to the cited
+      paper. Click a paper to open it. ${focus ? `<a href="${href('graph')}">Show the whole corpus</a>` : ''}</p>
+    <svg id="network" class="network" viewBox="0 0 1000 520" role="img" aria-label="Citation graph"></svg>`;
+  drawGraph(document.getElementById('network'), graph, id, node => { location.hash = href('paper', { id: node.id }); });
+}
+
+// ---------- reviews ----------
+
+async function showReviews(params, isCurrent) {
+  const offset = Number(params.get('offset') || 0);
+  const page = await api('/reviews?limit=10&offset=' + offset);
+  if (!isCurrent()) return;
+  const pager = [
+    offset > 0 ? `<a class="button secondary" href="${href('reviews', { offset: Math.max(0, offset - 10) })}">Previous</a>` : '',
+    offset + 10 < page.total ? `<a class="button secondary" href="${href('reviews', { offset: offset + 10 })}">Next</a>` : '',
+  ].join(' ');
+  main.innerHTML = `
+    <h1>Reviews</h1>
+    <p class="lead">${fmt(page.total)} peer reviews of ICLR 2017 papers, first posted on OpenReview. A classifier trained
+      on the reviewers' scores labels a review critical, mixed or positive, a regression predicts the score, and a rule
+      finds the sentences about novelty, soundness, evaluation, clarity and reproducibility.</p>
+    <form id="analyze" class="analyze">
+      <textarea name="text" rows="5" placeholder="Paste a review to analyze it" required></textarea>
+      <button type="submit">Analyze</button>
+    </form>
+    <div id="analysis"></div>
+    <h2>All reviews</h2>
+    ${page.items.map(r => `<article class="review">
+      <p class="meta">${paperLink(r.paper_id, r.title, 120)} · score ${r.rating} of 10,
+        <span class="label ${r.observed_label}">${r.observed_label}</span></p>
+      <p>${esc(short(r.text, 400))}</p></article>`).join('')}
+    <p>${pager}</p>`;
+  const form = document.getElementById('analyze');
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const result = await api('/opinion', { method: 'POST', body: JSON.stringify({ text: form.text.value }) });
+    document.getElementById('analysis').innerHTML =
+      reviewBlock({ text: form.text.value, analysis: result, prediction: result.prediction });
+  };
+}
+
+// ---------- dashboard ----------
+
+const METRICS = { ndcg: 'nDCG@10', precision: 'P@10', map: 'MAP@10', hit: 'Hit@10' };
+
+async function showDashboard(params, isCurrent) {
+  const [results, catalog] = await Promise.all([api('/experiments'), api('/discovery/status')]);
+  if (!isCurrent()) return;
+  const s = stats;
+  const years = Object.fromEntries(Object.entries(s.years).filter(([y]) => Number(y) >= 2000));
+  const leaders = rows => '<ol>' + rows.map(r =>
+    `<li>${paperLink(r.id, r.title, 80)} <span class="muted">${r.year || ''}</span></li>`).join('') + '</ol>';
+  main.innerHTML = `
+    <h1>Dashboard</h1>
+    <div class="tiles">
+      <div><b>${fmt(s.papers)}</b>papers in the corpus</div>
+      <div><b>${fmt(s.edges)}</b>citation links</div>
+      <div><b>${fmt(s.reviews)}</b>peer reviews</div>
+      <div><b>${fmt(catalog.papers)}</b>papers in the conference catalog</div>
+    </div>
+    <section>
+      <h2>Recommenders on the three tests</h2>
+      <label>Metric <select id="metric">${Object.entries(METRICS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+      <div id="tests"></div>
+      <p class="muted">Test 1 hides a third of the references of papers published after 2020, with the graph cut at 2020.
+        Test 2 predicts the papers that authors cite for the first time after 2020. Test 3 hides random citation links.</p>
+    </section>
+    <div class="columns even">
+      <section><h2>Corpus by topic query</h2>${bars(s.topics)}</section>
+      <section><h2>Corpus by year, from 2000</h2>${bars(years)}</section>
+    </div>
+    <section>
+      <h2>Largest Louvain communities</h2>
+      ${table(s.community_summaries, [[r => fmt(r.size), 'Papers'], [r => esc(r.terms.join(', ')), 'Terms'],
+        [r => paperLink(r.central.id, r.central.title, 90), 'Highest PageRank']])}
+    </section>
+    <div class="columns even">
+      <section><h2>HITS hubs</h2>${leaders(s.hubs)}</section>
+      <section><h2>HITS authorities</h2>${leaders(s.authorities)}</section>
+    </div>
+    <div class="columns even">
+      <section><h2>Review labels on the test reviews</h2>
+        ${table(results.opinion?.summary || [], [['method', 'Method'], ['macro_f1', 'Macro F1'], ['accuracy', 'Accuracy']])}
+        ${table(results.opinion?.rating?.summary || [], [['method', 'Score regression'], ['rmse', 'RMSE'], ['mae', 'MAE']])}</section>
+      <section><h2>Search on SciFact</h2>
+        ${table(results.retrieval?.summary || [], [['method', 'Method'], ['ndcg_at_10', 'nDCG@10'], ['map', 'MAP']])}</section>
+    </div>`;
+  const metric = document.getElementById('metric');
+  const draw = () => {
+    document.getElementById('tests').innerHTML = table(results.tests || [], [['label', 'Method'],
+      [r => r[metric.value][0], 'Test 1'], [r => r[metric.value][1], 'Test 2'], [r => r[metric.value][2], 'Test 3']]);
+  };
+  metric.onchange = draw;
+  draw();
+}
+
+// ---------- routing ----------
+
+const VIEWS = { search: showSearch, library: showLibrary, paper: showPaper, graph: showGraph, reviews: showReviews,
+  dashboard: showDashboard };
+
+async function route() {
+  const [name, query] = location.hash.slice(1).split('?');
+  const view = VIEWS[name] ? name : 'search';
+  const number = ++routeNumber;
+  const isCurrent = () => number === routeNumber;  // a slow answer must not overwrite a newer view
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.dataset.view === view));
+  main.innerHTML = '<p class="muted">Loading…</p>';
+  try {
+    stats = stats || await api('/stats');
+    await VIEWS[view](new URLSearchParams(query || ''), isCurrent);
+  } catch (error) {
+    if (isCurrent()) main.innerHTML = `<p class="error">${esc(error.message)}</p>`;
+  }
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener('hashchange', route);
+refreshLibrary().then(route);

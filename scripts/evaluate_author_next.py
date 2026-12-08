@@ -1,6 +1,6 @@
-"""Test 2 (E2b), next reading: what does an author read next? The library is the author's papers up to the cut year
-and their references. The targets are the papers the author cites for the first time after the cut. The graph stops
-at the cut year. The topic of the decision model that reads one is the titles of the author's later papers."""
+"""Test 2, author history: what does an author read next? The library is the author's papers up to the cut year and
+their references. The targets are the papers the author cites for the first time after the cut. The graph stops at
+the cut year."""
 import ast
 import hashlib
 import json
@@ -8,9 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
-from researchlens.evaluation import run_task, summarize_tasks
-from researchlens.mining import MiningEngine
-from scripts.evaluate_temporal import load_models
+from researchlens.evaluation import engine_with_vectors, run_task, summarize_tasks
+from scripts.evaluate_temporal import load_ltr
 
 ROOT = Path(__file__).resolve().parents[1]
 CUTOFF = 2020
@@ -31,9 +30,9 @@ def main():
     with path.open() as source:
         papers = [json.loads(line) for line in source if line.strip()]
     historical = [p for p in papers if 0 < year(p) <= CUTOFF]
-    engine = MiningEngine(historical)
+    engine = engine_with_vectors(historical)
     candidates = set(engine.ids)
-    models = load_models()
+    ltr = load_ltr()
 
     by_author = {}
     for paper in papers:
@@ -54,9 +53,8 @@ def main():
         if len(library) < MIN_LIBRARY or not targets:
             continue
         seeds = sorted(library)
-        topic = " ".join(p["title"] for p in after)
         observations.append(dict(author=name, seeds=seeds, targets=sorted(targets),
-                                 methods=run_task(engine, seeds, targets, models, topic)))
+                                 methods=run_task(engine, seeds, targets, ltr)))
 
     summary, paired = summarize_tasks(observations)
     result = dict(cutoff_year=CUTOFF, corpus_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),

@@ -1,66 +1,126 @@
-"""Independently check saved data/splits/aggregate metrics against their artifacts."""
-import hashlib,json
-from collections import defaultdict,Counter
+"""Check the saved data, splits and results against each other, apart from the code that wrote them.
+Run: uv run python -m scripts.verify_artifacts"""
+import hashlib
+import json
+from collections import Counter
 from pathlib import Path
+
 import numpy as np
-from researchlens.reviews import deduplicate
+
 from researchlens.catalog import title_key
-from researchlens.embedding import digest,paper_text
-ROOT=Path(__file__).resolve().parents[1]
+from researchlens.embedding import digest, paper_text
+from researchlens.evaluation import TEST_FILES
+from researchlens.ltr import SIGNALS
+from researchlens.reviews import deduplicate
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
 def rows(path):
- with open(ROOT/path,encoding='utf8') as f:return [json.loads(x) for x in f if x.strip()]
-def sha(path):return hashlib.sha256((ROOT/path).read_bytes()).hexdigest()
+    with open(ROOT / path, encoding="utf8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def load(path):
+    return json.loads((ROOT / path).read_text())
+
+
+def sha(path):
+    return hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+
+
+def check_data(results, papers, reviews):
+    ids = {p["id"] for p in papers}
+    assert len(ids) == len(papers), "Duplicate paper ids"
+    assert all(r["paper_id"] in ids for r in reviews), "A review of a paper outside the corpus"
+    assert len(deduplicate(reviews)) == len(reviews), "Duplicate reviews"
+    assert results["corpus_sha256"] == sha("data/papers.jsonl"), "The corpus changed since the evaluation"
+    assert results["reviews_sha256"] == sha("data/reviews.jsonl"), "The reviews changed since the evaluation"
+    provenance = load("data/provenance.json")
+    for name in ("papers", "reviews"):
+        assert provenance["files"][name] == sha(f"data/{name}.jsonl"), f"{name}.jsonl differs from its provenance"
+    papers_in = {s: {r["paper_id"] for r in reviews if r["split"] == s} for s in ("train", "dev", "test")}
+    assert not (papers_in["train"] & papers_in["dev"] or papers_in["train"] & papers_in["test"]
+                or papers_in["dev"] & papers_in["test"]), "One paper has reviews in two review splits"
+    vectors = np.load(ROOT / "artifacts/bge.npz")
+    assert vectors["ids"].tolist() == [p["id"] for p in papers], "The embedding vectors do not follow the corpus"
+    assert vectors["digests"].tolist() == [digest(paper_text(p)) for p in papers], "A text changed since embedding"
+
+
+def check_random_split(results, papers):
+    """Test 3: in each task the saved papers and the hidden links split the source paper's references."""
+    by_id = {p["id"]: p for p in papers}
+    tasks = rows("artifacts/recommendation_split.jsonl")
+    hidden = set()
+    for t in tasks:
+        assert not set(t["seeds"]) & set(t["relevant"])
+        assert set(t["seeds"]) | set(t["relevant"]) == set(by_id[t["paper_id"]]["references"]) & set(by_id) - {t["paper_id"]}
+        hidden.update((t["paper_id"], r) for r in t["relevant"])
+    summary = results["recommendation"]
+    assert len(tasks) == summary["tasks"] and len(hidden) == summary["masked_edges"]
+    assert summary["split_sha256"] == sha("artifacts/recommendation_split.jsonl")
+    return len(tasks), len(hidden)
+
+
+def check_means(results):
+    """Every mean in the result files equals the mean of the saved rows of single queries or tasks."""
+    per_row = (("retrieval", "retrieval_per_query.jsonl", ("ndcg_at_10", "map", "precision_at_10", "mrr")),
+               ("recommendation", "recommendation_per_paper.jsonl", ("ndcg_at_10", "recall_at_10", "mrr", "diversity")))
+    for step, path, metrics in per_row:
+        saved = rows("artifacts/" + path)
+        for summary in results[step]["summary"]:
+            group = [r for r in saved if r["method"] == summary["method"]]
+            assert len(group) == summary["n"]
+            for metric in metrics:
+                assert np.isclose(np.mean([r[metric] for r in group]), summary[metric], atol=1e-12)
+    for name in TEST_FILES:
+        test = load(f"artifacts/{name}")
+        for method, summary in test["summary"].items():
+            for metric, value in summary.items():
+                assert np.isclose(np.mean([o["methods"][method][metric] for o in test["observations"]]), value,
+                                  atol=1e-12), f"{name}: {method} {metric}"
+
+
+def check_models():
+    """The walk was chosen on validation tasks only, and the learning to rank model reads the signals the app has."""
+    walks = load("artifacts/walk_selection.json")
+    best = max(walks["settings"][1:], key=lambda s: s["validation"])  # the first row is cocitation, for reference
+    assert walks["chosen"] == {"method": best["method"], "options": best["options"]}, "The walk is not the best one"
+    assert tuple(load("artifacts/ltr_model.json")["signals"]) == SIGNALS
+
+
+def check_catalog():
+    manifest = load("data/conferences/manifest.json")
+    papers = rows("data/conferences/papers.jsonl")
+    assert manifest["sha256"] == sha("data/conferences/papers.jsonl")
+    assert len(papers) == manifest["papers"] == len({p["id"] for p in papers})
+    assert len({(p["conference"], p["year"], title_key(p["title"])) for p in papers}) == len(papers)
+    counts = Counter((p["conference"], p["year"]) for p in papers)
+    assert all(counts[c["conference"], c["year"]] == c["papers"] for c in manifest["coverage"])
+    measured = load("artifacts/catalog_results.json")
+    assert measured["source_sha256"] == manifest["sha256"] and measured["papers"] == len(papers)
+    assert measured["abstracts"] == sum(bool(p["abstract"]) for p in papers)
+    times = [m["elapsed_ms"] for m in measured["measurements"]]
+    assert measured["latency"]["queries"] == len(times) == 100
+    for percentile in (50, 95):
+        assert np.isclose(measured["latency"][f"p{percentile}_ms"], np.percentile(times, percentile))
+    return len(papers)
+
+
 def main():
- r=json.load(open(ROOT/'artifacts/results.json'));p=rows('data/papers.jsonl');v=rows('data/reviews.jsonl');ids={x['id'] for x in p};by={x['id']:x for x in p}
- assert len(ids)==len(p),'Duplicate paper IDs'
- assert all(x['paper_id'] in ids for x in v),'Orphan review'
- assert len(deduplicate(v))==len(v),'Duplicate reviews'
- assert r['corpus_sha256']==sha('data/papers.jsonl'),'Corpus changed since evaluation'
- assert r['reviews_sha256']==sha('data/reviews.jsonl'),'Reviews changed since evaluation'
- provenance=json.load(open(ROOT/'data/provenance.json'))
- for name in ('papers','reviews'):assert provenance['files'][name]==sha(f'data/{name}.jsonl')
- splits={s:{x['paper_id'] for x in v if x['split']==s} for s in ['train','dev','test']}
- assert not(splits['train']&splits['test'] or splits['train']&splits['dev'] or splits['dev']&splits['test'])
- held=set();tasks=rows('artifacts/recommendation_split.jsonl')
- for t in tasks:
-  assert not(set(t['seeds'])&set(t['relevant']))
-  assert set(t['seeds'])|set(t['relevant'])==set(by[t['paper_id']]['references'])&ids-{t['paper_id']}
-  held.update((t['paper_id'],d) for d in t['relevant'])
- assert len(held)==r['recommendation']['masked_edges']
- assert len(tasks)==r['recommendation']['tasks']
- assert r['recommendation']['split_sha256']==sha('artifacts/recommendation_split.jsonl')
- for task,path,metrics in [('retrieval','retrieval_per_query.jsonl',['ndcg_at_10','map','precision_at_10','recall_at_10','mrr']),('recommendation','recommendation_per_paper.jsonl',['ndcg_at_10','recall_at_10','mrr','diversity'])]:
-  records=rows('artifacts/'+path)
-  for summary in r[task]['summary']:
-   group=[x for x in records if x['method']==summary['method']]
-   assert len(group)==summary['n']
-   for metric in metrics:assert np.isclose(np.mean([x[metric] for x in group]),summary[metric],atol=1e-12)
- vectors=np.load(ROOT/'artifacts/bge.npz')
- assert vectors['ids'].tolist()==[x['id'] for x in p],'Embedding vectors do not follow the corpus'
- assert vectors['digests'].tolist()==[digest(paper_text(x)) for x in p],'A paper text changed since embedding'
- rag=json.loads((ROOT/'artifacts/rag_retrieval.json').read_text())
- assert rag['corpus_sha256']==sha('data/papers.jsonl')
- assert [t['source'] for t in rag['observations']]==[t['source'] for t in json.loads((ROOT/'artifacts/temporal_recovery.json').read_text())['observations']]
- for method,summary in rag['summary'].items():
-  assert np.isclose(np.mean([t['methods'][method]['ndcg'] for t in rag['observations']]),summary['ndcg'],atol=1e-12)
- assert all((by[x].get('year') or 0)<=rag['test']['cut_year'] for t in rag['observations'] for m in t['methods'].values() for x in m['top10'])
- answers=json.loads((ROOT/'artifacts/rag_answers.json').read_text())
- assert len(answers['observations'])==answers['questions'] and answers['quotes_found']==sum(x['quotes_found'] for x in answers['observations'])
- for k,value in answers['precision_at_5'].items():assert np.isclose(value,sum(x[f'hits_{k}'] for x in answers['observations'])/(answers['read']*answers['questions']))
- conference_check={}
- manifest_path=ROOT/'data/conferences/manifest.json'
- if manifest_path.exists():
-  manifest=json.loads(manifest_path.read_text());conference=rows('data/conferences/papers.jsonl')
-  assert manifest['sha256']==sha('data/conferences/papers.jsonl')
-  assert len(conference)==manifest['papers']==len({x['id'] for x in conference})
-  assert len({(x['conference'],x['year'],title_key(x['title'])) for x in conference})==len(conference)
-  counts=Counter((x['conference'],x['year']) for x in conference)
-  assert all(counts[x['conference'],x['year']]==x['papers'] for x in manifest['coverage'])
-  measured=json.loads((ROOT/'artifacts/catalog_results.json').read_text())
-  assert measured['source_sha256']==manifest['sha256'] and measured['papers']==len(conference)
-  assert measured['abstracts']==sum(bool(x['abstract']) for x in conference)
-  assert measured['latency']['queries']==len(measured['measurements'])==100
-  for percentile in (50,95):assert np.isclose(measured['latency'][f'p{percentile}_ms'],np.percentile([x['elapsed_ms'] for x in measured['measurements']],percentile))
-  conference_check={'conference_papers':len(conference),'coverage_cells':len(manifest['coverage']),'catalog_latency_aggregates':True}
- print(json.dumps({'verified':True,'papers':len(p),'reviews':len(v),'reference_tasks':len(tasks),'masked_edges':len(held),'checks':['IDs','orphan reviews','deduplication','data hashes','split disjointness','target partition','split hash','aggregate metrics','embedding vectors','Test 4 tasks and candidates'],**conference_check},indent=2))
-if __name__=='__main__':main()
+    results = load("artifacts/results.json")
+    papers, reviews = rows("data/papers.jsonl"), rows("data/reviews.jsonl")
+    check_data(results, papers, reviews)
+    tasks, hidden = check_random_split(results, papers)
+    check_means(results)
+    check_models()
+    catalog = check_catalog()
+    print(json.dumps(dict(verified=True, papers=len(papers), reviews=len(reviews), test3_tasks=tasks,
+                          test3_hidden_links=hidden, catalog_papers=catalog,
+                          checks=["ids", "reviews", "data hashes", "review splits", "embedding vectors",
+                                  "Test 3 split", "means of saved rows", "walk choice", "model signals",
+                                  "conference catalog"]), indent=2))
+
+
+if __name__ == "__main__":
+    main()

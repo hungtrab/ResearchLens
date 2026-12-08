@@ -10,8 +10,7 @@ from researchlens.evaluation import METHODS
 def test_lifespan_health_headers_and_frontend(client):
     response = client.get("/api/health")
     health = response.json()
-    assert health == {"status": "ok", "papers": 6, "review_model": True, "decision_model": True, "embedding": True,
-                      "answers": False}
+    assert health == {"status": "ok", "papers": 6, "review_model": True, "ltr_model": True, "embedding": True}
     assert response.headers["Cache-Control"] == "no-store"
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
@@ -41,7 +40,6 @@ def test_search_detail_graph_and_facets_are_consistent(client):
     assert [p["id"] for p in detail["references"]] == ["P3"]
     assert [p["id"] for p in detail["cited_by"]] == ["P2"]
     assert detail["review_count"] == 1 and detail["keywords"]
-    assert "GCN" in [e["text"] for e in detail["entities"]["methods"]]
     graph = client.get("/api/graph", params={"paper_id": "P1", "limit": 3}).json()
     assert {n["id"] for n in graph["nodes"]} == {"P1", "P2", "P3"}
     facets = client.get("/api/facets").json()
@@ -64,10 +62,8 @@ def test_reviews_and_text_analysis(client):
     assert review["analysis"]["evidence"] and review["prediction"]["probabilities"]
     result = client.post("/api/opinion", json={"text": "The experiments are not convincing."}).json()
     assert result["label"] == "critical"
-    result = client.post("/api/extract", json={"text": "BERT on SQuAD"}).json()
-    assert result["datasets"][0]["text"] == "SQuAD"
     assert client.post("/api/opinion", json={"text": ""}).status_code == 422
-    assert client.post("/api/extract", json={"text": "x" * 30001}).status_code == 422
+    assert client.post("/api/opinion", json={"text": "x" * 30001}).status_code == 422
 
 
 @pytest.mark.parametrize("body", [{"seeds": ["missing"]}, {"method": "unknown"}, {"diversity": -0.1}, {"diversity": 1.1}, {"limit": 0}, {"limit": 51}, {"seeds": ["P1"] * 10001}])
@@ -153,7 +149,7 @@ def test_jsonl_preserves_unicode_line_separator_inside_fields(app_config, papers
 
 
 def test_large_library_seed_set_is_accepted_and_entirely_excluded(app_config, papers):
-    corpus = [dict(papers[i % len(papers)], id=f"S{i}", references=[]) for i in range(60)]
+    corpus = [dict(papers[i % len(papers)], id=f"S{i}", title=f"Paper {i}", references=[]) for i in range(60)]
     (app_config["data_dir"] / "papers.jsonl").write_text("".join(json.dumps(row) + "\n" for row in corpus))
     (app_config["data_dir"] / "reviews.jsonl").unlink()
     seeds = [row["id"] for row in corpus[:51]]
@@ -220,10 +216,18 @@ def test_arxiv_record_fills_a_missing_abstract_for_display_only(app_config, pape
     with TestClient(create_app(**app_config)) as client:
         detail = client.get("/api/papers/P5").json()
         assert detail["abstract"] == "" and detail["arxiv"]["arxiv_id"] == "2101.00001"
-        assert detail["entities"]["methods"][0]["text"] == "BERT"
         item = client.get("/api/search", params={"q": "opinion"}).json()["items"][0]
         assert item["abstract_source"] == "arXiv" and item["abstract"] == "We fine-tune BERT."
         assert client.app.state.engine.texts[4] == "Opinion mining in reviews "  # the rankers keep the snapshot
+
+
+def test_a_paper_that_openalex_holds_twice_is_recommended_once(app_config, papers):
+    corpus = papers + [dict(papers[2], id="P3b")]  # P3 again under a second id, like a journal version and a preprint
+    (app_config["data_dir"] / "papers.jsonl").write_text("".join(json.dumps(p) + "\n" for p in corpus))
+    with TestClient(create_app(**app_config)) as client:
+        result = client.post("/api/recommendations", json={"seeds": ["P1"], "method": "popular", "limit": 10}).json()
+        found = [p["id"] for p in result["items"]]
+        assert len(found) == 5 and len({"P3", "P3b"} & set(found)) == 1
 
 
 def test_opinion_predicts_a_reviewer_score(client):

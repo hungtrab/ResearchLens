@@ -1,4 +1,4 @@
-"""Co-citation means a shared citing paper, with independently checkable evidence."""
+"""Cocitation means a shared citing paper, with evidence anyone can check."""
 import json
 
 import pytest
@@ -37,9 +37,9 @@ def assert_evidence(result, papers, seeds):
                         if pid in refs and refs & seeds}
         assert pid not in seeds
         assert supported_by
-        assert candidate["co_citation_count"] == len(supported_by)
-        assert candidate["witnesses"]
-        pairs = [(w["paper_id"], w["seed_id"]) for w in candidate["witnesses"]]
+        assert candidate["cociting_count"] == len(supported_by)
+        assert candidate["cociting"]
+        pairs = [(c["paper_id"], c["seed_id"]) for c in candidate["cociting"]]
         assert len(pairs) == len(set(pairs))
         for source, seed in pairs:
             assert source in supported_by and seed in seeds
@@ -49,7 +49,7 @@ def assert_evidence(result, papers, seeds):
 def test_co_citation_counts_distinct_citers_across_multiple_seeds(cocitation_engine, cocitation_papers):
     result = cocitation_engine.recommend(["S1", "S2"], method="cocitation", limit=20)
     assert result["cold_start"] is False
-    assert [(p["id"], p["co_citation_count"]) for p in result["items"]] == [("A", 4), ("B", 1), ("C", 1)]
+    assert [(p["id"], p["cociting_count"]) for p in result["items"]] == [("A", 4), ("B", 1), ("C", 1)]
     assert_evidence(result, cocitation_papers, ["S1", "S2"])
 
 
@@ -61,7 +61,7 @@ def test_seed_duplicates_and_order_do_not_inflate_support(cocitation_engine):
 
 def test_single_seed_does_not_count_citers_that_only_reference_other_seeds(cocitation_engine, cocitation_papers):
     result = cocitation_engine.recommend(["S1"], method="cocitation")
-    assert [(p["id"], p["co_citation_count"]) for p in result["items"]] == [("A", 3), ("B", 1), ("C", 1), ("S2", 1)]
+    assert [(p["id"], p["cociting_count"]) for p in result["items"]] == [("A", 3), ("B", 1), ("C", 1), ("S2", 1)]
     assert_evidence(result, cocitation_papers, ["S1"])
 
 
@@ -78,7 +78,7 @@ def test_co_citation_order_is_deterministic_and_independent_of_mmr(cocitation_en
     diverse = cocitation_engine.recommend(["S1", "S2"], method="cocitation", diversity=1)
     reverse_engine = MiningEngine(list(reversed(cocitation_papers)))
     reverse = reverse_engine.recommend(["S1", "S2"], method="cocitation", diversity=1)
-    selected = lambda result: [(p["id"], p["co_citation_count"], p["witnesses"]) for p in result["items"]]
+    selected = lambda result: [(p["id"], p["cociting_count"], p["cociting"]) for p in result["items"]]
     assert selected(plain) == selected(diverse) == selected(reverse)
     assert [p["id"] for p in plain["items"]] == ["A", "B", "C"]
     limited = cocitation_engine.recommend(["S1", "S2"], method="cocitation", limit=2)
@@ -91,7 +91,7 @@ def test_co_citation_cold_start_preserves_existing_influence_fallback(cocitation
     assert result == expected and result["cold_start"] is True
 
 
-def test_api_co_citation_counts_witnesses_empty_support_and_validation(app_config, cocitation_papers):
+def test_api_cocitation_counts_empty_support_and_validation(app_config, cocitation_papers):
     path = app_config["data_dir"] / "papers.jsonl"
     path.write_text("".join(json.dumps(p) + "\n" for p in cocitation_papers))
     (app_config["data_dir"] / "reviews.jsonl").unlink()
@@ -99,9 +99,9 @@ def test_api_co_citation_counts_witnesses_empty_support_and_validation(app_confi
         response = client.post("/api/recommendations", json={"method": "cocitation", "seeds": ["S1", "S2"], "limit": 10, "diversity": 1})
         assert response.status_code == 200
         result = response.json()
-        assert [(p["id"], p["co_citation_count"]) for p in result["items"]] == [("A", 4), ("B", 1), ("C", 1)]
+        assert [(p["id"], p["cociting_count"]) for p in result["items"]] == [("A", 4), ("B", 1), ("C", 1)]
         assert_evidence(result, cocitation_papers, ["S1", "S2"])
         empty = client.post("/api/recommendations", json={"method": "cocitation", "seeds": ["W4"]})
-        assert empty.status_code == 200 and empty.json() == {"cold_start": False, "items": []}
+        assert empty.status_code == 200 and empty.json() == {"cold_start": False, "method": "cocitation", "items": []}
         assert client.post("/api/recommendations", json={"method": "cocitation", "seeds": []}).json()["cold_start"]
         assert client.post("/api/recommendations", json={"method": "cocitation", "seeds": ["unknown"]}).status_code == 422

@@ -1,5 +1,23 @@
 # Nhật ký tiến độ ResearchLens
 
+## 08/12/2026 (tối): Bỏ RAG và RQ3, thêm random walk và learning to rank
+
+Thầy không thích RAG thuần, nên phần mới chuyển sang recommender system. Câu chuyện còn một bài toán: từ các bài đã lưu, gợi ý bài nên đọc tiếp. RQ1 so sánh các tín hiệu liên kết, RQ2 so sánh các cách kết hợp. Review là bằng chứng đi kèm mỗi gợi ý.
+
+- **Đã bỏ.** RAG, Test 4 và RQ3, câu trả lời của LLM, vector SPECTER, decision model và trang tài liệu API. Các phần này không trả lời bài toán chính.
+- **RQ1, random walk.** Coi bài trích dẫn là user, bài được trích là item, rồi thử năm thuật toán random walk của recommender system: P3, RP3beta, personalized SALSA, EASE và P3 có trọng số thời gian. Chọn trên 219 tác vụ validation (năm cắt 2018) trước khi xem test: P3 với nửa đời 4 năm. Trên ba test đạt nDCG@10 0,220, 0,118 và 0,345, hơn đồng trích dẫn +0,047, +0,019 và +0,040, cả ba khoảng tin cậy trên 0. Bảng chọn walk giờ dùng đúng hàm xếp hạng đồng trích dẫn của app, nên số khớp bảng chính.
+- **RQ2, learning to rank.** Mặc định của app là gradient boosting trên 11 tín hiệu và hạng của chúng, học từ 2.081 tác vụ của các năm cắt 2010 đến 2018, không cần ai gán nhãn. Đạt 0,261, 0,152 và 0,303. Hơn walk ở Test 1 và 2, kém ở Test 3 (split ngẫu nhiên). Hơn rank fusion ở cả ba năm cắt 2020, 2021, 2022. XGBoost, kể cả objective xếp hạng, nằm trong nhiễu. SLM và LLM xếp lại cùng ứng viên đều không thắng.
+- **App.** Trang bài báo hiện cộng đồng Louvain bằng từ khóa và bài trung tâm thay cho số thứ tự. Review thuộc tập train có nhãn riêng. Ảnh chụp dùng một bài thuộc tập test. Đã chụp lại bảy màn hình.
+- **Code dễ đọc hơn.** Viết lại `catalog.py`, `sources.py`, `collect.py` và `evaluate_catalog.py`, vốn viết kiểu nhiều lệnh trên một dòng. Harvester viết lại chạy trên cache (chặn mạng) cho ra `papers.jsonl` và `reviews.jsonl` giống hệt từng byte. Crawler arXiv dùng chung `title_key`.
+- **Report và slide.** Report 24 trang, slide 15 trang, theo thứ tự: bài toán, dữ liệu crawl, link analysis, phương pháp, hệ thống, đánh giá RQ1, RQ2, opinion mining, hạn chế. `tests/test_report_numbers.py` viết lại: 192 test so từng dòng bảng và từng câu có số với file kết quả, và chặn gạch dài, từ ghép có gạch nối, đường dẫn file trong report và slide.
+- **383/383 test đạt.**
+
+### Phần còn mở
+
+- Chưa có user study. Citation chỉ thay cho hành vi đọc.
+- Số latency (67 ms cho learning to rank) đo khi máy đang tải nặng, load khoảng 14,7.
+- Review OpenReview vẫn lấy qua PeerRead, chỉ một hội nghị một năm.
+
 ## 08/12/2026: Tìm theo nghĩa bằng embedding và bắt đầu từ một câu hỏi (RQ3)
 
 Thầy nhận xét RAG đã gặp nhiều, nên phần mới nằm ở chỗ khác: người đọc chưa lưu bài nào thì trước đây app chỉ có danh sách PageRank. Giờ người đọc gõ một câu hỏi. Câu hỏi được tìm bằng BM25 và embedding, gộp bằng RRF. Đồng trích dẫn từ 5 kết quả đầu thêm các bài hay được trích cùng chúng. Nếu có LLM thì nó trả lời chỉ từ các bài này, và code kiểm từng cụm từ nó trích.

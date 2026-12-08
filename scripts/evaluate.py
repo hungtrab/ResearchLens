@@ -23,8 +23,8 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 from researchlens import embedding
 from researchlens.embedding import document_vectors, save_vectors
 from researchlens.evaluation import bootstrap_mean, ranking_metrics, summarize
-from researchlens.mining import MiningEngine, opinion
-from researchlens.reviews import (LABELS, RATING_ALPHA, RATING_ALPHAS, deduplicate, rating_label, train_model,
+from researchlens.mining import MiningEngine
+from researchlens.reviews import (LABELS, RATING_ALPHA, RATING_ALPHAS, deduplicate, opinion, rating_label, train_model,
                                   train_rating_model)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +33,7 @@ SCIFACT_URL = "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/dataset
 PREFIX = "Represent this sentence for searching relevant passages: "  # the bge model card suggests it for queries
 # Test 3 rankers: the app's recommend() method and its MMR diversity weight.
 STEPS = ["graph", "retrieval", "recommendation", "opinion", "latency"]
-RANKERS = {"popular": ("popular", 0), "content": ("content", 0), "graph": ("graph", 0), "hybrid": ("hybrid", 0),
+RANKERS = {"popular": ("popular", 0), "content": ("content", 0), "ppr": ("ppr", 0), "hybrid": ("hybrid", 0),
            "hybrid_mmr": ("hybrid", 0.15)}
 
 

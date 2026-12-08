@@ -1,14 +1,13 @@
-"""Can a small language model rank papers instead of the decision model? The SLM + RAG baseline.
+"""Can a small language model rank papers instead of the learning to rank model? The SLM reranker baseline.
 
 Retrieval: fusion's top 20 candidates. Ranking: the model reads the saved papers' titles (up to 30) and one
 candidate's title and abstract, and is asked whether the reader should read it next; the score is the logit of
 "Yes" minus "No". The saved papers come first in the prompt, so llama.cpp reuses them across the 20 candidates.
-Same frozen tasks as decision_model.py: E2, E2b and E3. Decision model and fusion are rerun here on the same
-graphs, so the deltas are paired per task. The decision model is scored twice: on the same 20 candidates
-("decision_pool", the fair comparison) and on its own candidates as the app runs it ("decision"), where about a
-third of its top 10 lies outside fusion's 20.
-Pre-registered: the SLM ranker beats the decision model only if its nDCG@10 is higher with a paired 95% CI
-excluding 0 on at least two of the three suites.
+Same frozen tasks as train_ltr.py: Tests 1, 2 and 3. The learning to rank model and fusion are rerun here on the
+same graphs, so the deltas are paired per task. The learning to rank model is scored twice: on the same 20
+candidates ("ltr_pool", the fair comparison) and on its own candidates as the app runs it ("ltr").
+Pre-registered: the SLM ranker beats the learning to rank model only if its nDCG@10 is higher with a paired 95% CI
+excluding 0 on at least two of the three tests.
 Run: uv run --with llama-cpp-python python -m scripts.evaluate_slm_ranker [--models 0.5b 1.5b] [--limit N]
 --rescore recomputes the baselines and deltas of slm_ranker.json from its stored per-task scores."""
 import argparse
@@ -20,16 +19,16 @@ from pathlib import Path
 
 import numpy as np
 
-from researchlens.decision import DecisionModel, citation_links
-from researchlens.evaluation import bootstrap_mean, ranking_metrics
-from researchlens.mining import MiningEngine
+from researchlens.evaluation import bootstrap_mean, engine_with_vectors, ranking_metrics
+from researchlens.ltr import LTRModel, citation_links
 from scripts.evaluate_author_next import year
 
 ROOT = Path(__file__).resolve().parents[1]
 POOL, SEEDS_SHOWN, THREADS = 20, 30, 8
-BASELINES = ("decision_pool", "decision", "fusion")  # decision_pool: the decision model on the same 20 candidates
+BASELINES = ("ltr_pool", "ltr", "fusion")  # ltr_pool: the learning to rank model on the same 20 candidates
+TESTS = ("test1", "test2", "test3")
 SYSTEM = "You help a researcher decide which paper to read next."
-RULE = "beats the decision model if nDCG@10 delta CI95 > 0 on at least 2 of 3 suites"
+RULE = "beats the learning to rank model if nDCG@10 delta CI95 > 0 on at least 2 of 3 tests"
 
 
 def describe(paper, words=45):
@@ -66,19 +65,19 @@ class Ranker:
         return float(logits[self.yes] - logits[self.no])
 
 
-def suites(papers, without_e3, split):
+def suites(papers, without_test3, split):
     """(name, engine, tasks) with tasks as (seeds, targets, paper to leave out)."""
-    e2 = json.loads((ROOT / "artifacts/temporal_recovery.json").read_text())["observations"]
-    e2b = json.loads((ROOT / "artifacts/author_next.json").read_text())["observations"]
-    cut = MiningEngine([p for p in papers if 0 < year(p) <= 2020])
-    full = MiningEngine([p for p in without_e3 if year(p) > 0])
-    return [("E2", cut, [(t["seeds"], t["targets"], None) for t in e2]),
-            ("E2b", cut, [(t["seeds"], t["targets"], None) for t in e2b]),
-            ("E3", full, [(t["seeds"], t["relevant"], t["paper_id"]) for t in split])]
+    test1 = json.loads((ROOT / "artifacts/temporal_recovery.json").read_text())["observations"]
+    test2 = json.loads((ROOT / "artifacts/author_next.json").read_text())["observations"]
+    cut = engine_with_vectors([p for p in papers if 0 < year(p) <= 2020])
+    full = engine_with_vectors([p for p in without_test3 if year(p) > 0])
+    return [("test1", cut, [(t["seeds"], t["targets"], None) for t in test1]),
+            ("test2", cut, [(t["seeds"], t["targets"], None) for t in test2]),
+            ("test3", full, [(t["seeds"], t["relevant"], t["paper_id"]) for t in split])]
 
 
 def graph_evidence(pid, seeds, refs, citers, votes):
-    """What the citation graph says about one candidate, in words, for the LLM + graph RAG prompt."""
+    """What the citation graph says about one candidate, in words, for the prompt with citation evidence."""
     saved = set(seeds)
     return (f"{len(votes.get(pid, []))} papers cite it together with a saved paper; "
             f"{sum(pid in refs.get(s, ()) for s in saved)} saved papers cite it; "
@@ -96,33 +95,33 @@ def summary(rows, key):
 
 
 def retrieval_jobs(limit=None, size=POOL):
-    """Every frozen task with fusion's top-`size` pool and the decision model and fusion scores on it."""
-    papers =[json.loads(line) for line in (ROOT / "data/papers.jsonl").read_text().splitlines() if line.strip()]
+    """Every frozen task with fusion's top-`size` pool and the learning to rank and fusion scores on it."""
+    papers = [json.loads(line) for line in (ROOT / "data/papers.jsonl").read_text().splitlines() if line.strip()]
     split = [json.loads(line) for line in (ROOT / "artifacts/recommendation_split.jsonl").open() if line.strip()]
     hidden = {(t["paper_id"], r) for t in split for r in t["relevant"]}
-    without_e3 = [dict(p, references=[r for r in p.get("references", []) if (p["id"], r) not in hidden])
-                  for p in papers]
-    decision = DecisionModel.load(ROOT / "artifacts/decision_model.pkl", ROOT / "artifacts/specter.npz")
+    without_test3 = [dict(p, references=[r for r in p.get("references", []) if (p["id"], r) not in hidden])
+                     for p in papers]
+    ltr = LTRModel.load(ROOT / "artifacts/ltr_model.pkl")
 
     # Retrieval and the two baselines, once.
     jobs = []
-    for name, engine, tasks in suites(papers, without_e3, split):
+    for name, engine, tasks in suites(papers, without_test3, split):
         refs, citers = citation_links(engine)
         for seeds, targets, source in tasks[:limit]:
             drop = lambda items: [i["id"] for i in items if i["id"] != source]
             pool = drop(engine.recommend(seeds, size + 1, "fusion", 0)["items"])[:size]
-            ranked = drop(engine.recommend(seeds, 11, "decision", 0, decision)["items"])
-            probability = dict(zip(*decision.rank(engine, seeds)[:2]))
+            ranked = drop(engine.recommend(seeds, 11, "ltr", 0, ltr)["items"])
+            probability = dict(zip(*ltr.rank(engine, seeds)[:2]))
             on_pool = sorted(pool, key=lambda pid: -probability.get(pid, -1))  # unscored: after the rest, in fusion order
             titles = [engine.by_id[s]["title"] for s in sorted(seeds)[:SEEDS_SHOWN]]
-            votes = engine.co_citation_witnesses(seeds)
+            votes = engine.cociting_papers(seeds)
             hit = lambda order: float(bool(set(order[:10]) & set(targets)))
             jobs.append(dict(suite=name, seeds=seeds, targets=sorted(targets), pool=pool, titles=titles,
                              candidates=[describe(engine.by_id[pid], 40) for pid in pool],
                              graph=[graph_evidence(pid, seeds, refs, citers, votes) for pid in pool],
                              fusion=ndcg(pool, targets), fusion_hit=hit(pool),
-                             decision=ndcg(ranked, targets), decision_hit=hit(ranked),
-                             decision_pool=ndcg(on_pool, targets), decision_pool_hit=hit(on_pool),
+                             ltr=ndcg(ranked, targets), ltr_hit=hit(ranked),
+                             ltr_pool=ndcg(on_pool, targets), ltr_pool_hit=hit(on_pool),
                              pool_recall=len(set(pool) & set(targets)) / len(targets)))
         print(name, "retrieval done", flush=True)
     return jobs
@@ -130,7 +129,7 @@ def retrieval_jobs(limit=None, size=POOL):
 
 def baselines(jobs):
     out = {}
-    for name in ("E2", "E2b", "E3"):
+    for name in TESTS:
         sub = [j for j in jobs if j["suite"] == name]
         if sub:
             out[name] = dict(tasks=len(sub), pool_recall=float(np.mean([j["pool_recall"] for j in sub])),
@@ -141,7 +140,7 @@ def baselines(jobs):
 def compare(rows, key):
     """Per suite: the ranker's nDCG@10 and Hit@10 and its paired deltas vs each baseline."""
     per_suite = {}
-    for name in ("E2", "E2b", "E3"):
+    for name in TESTS:
         sub = [r for r in rows if r["suite"] == name]
         if sub:
             per_suite[name] = dict(tasks=len(sub), **summary(sub, key), **{
@@ -152,9 +151,9 @@ def compare(rows, key):
 
 
 def beats(per_suite):
-    """The pre-registered rule, against the decision model on the same candidates and as the app runs it."""
+    """The pre-registered rule, against the learning to rank model on the same candidates and as the app runs it."""
     return {base: sum(s[f"minus_{base}"]["ci95"][0] > 0 for s in per_suite.values()) >= 2
-            for base in ("decision_pool", "decision")}
+            for base in ("ltr_pool", "ltr")}
 
 
 def with_baselines(rows, jobs):
@@ -163,14 +162,18 @@ def with_baselines(rows, jobs):
     return [dict(r, **{k: j[k] for k in BASELINES}) for r, j in zip(rows, jobs)]
 
 
-def rescore(jobs):
-    """Recompute slm_ranker.json's baselines and deltas without rerunning the language models."""
-    path = ROOT / "artifacts/slm_ranker.json"
+def result_name(pool, smoke=False):
+    return "slm_ranker" + (f"_pool{pool}" if pool != POOL else "") + ("_smoke" if smoke else "")
+
+
+def rescore(jobs, pool):
+    """Recompute the stored baselines and deltas without rerunning the language models."""
+    path = ROOT / f"artifacts/{result_name(pool)}.json"
     result = json.loads(path.read_text())
     for model in result["models"].values():
         model["rows"] = with_baselines(model["rows"], jobs)
         model["suites"] = compare(model["rows"], "slm")
-        model["beats_decision"] = beats(model["suites"])
+        model["beats_ltr"] = beats(model["suites"])
     result.update(rule=RULE, baselines=baselines(jobs))
     path.write_text(json.dumps(result, indent=2))
     print(json.dumps({n: m["suites"] for n, m in result["models"].items()}, indent=1))
@@ -185,7 +188,7 @@ def main():
     args = parser.parse_args()
     jobs = retrieval_jobs(args.limit, args.pool)
     if args.rescore:
-        return rescore(jobs)
+        return rescore(jobs, args.pool)
     models = {}
     paths = glob.glob(str(Path.home() / ".cache/huggingface/hub/models--Qwen--Qwen2.5-*-Instruct-GGUF/snapshots/*/*.gguf"))
     for size in args.models:
@@ -205,7 +208,7 @@ def main():
         load.append(os.getloadavg()[0])
         rows = with_baselines(rows, jobs)
         per_suite = compare(rows, "slm")
-        models[ranker.name] = dict(suites=per_suite, beats_decision=beats(per_suite),
+        models[ranker.name] = dict(suites=per_suite, beats_ltr=beats(per_suite),
                                    seconds_per_request=dict(p50=float(np.percentile(seconds, 50)),
                                                             p95=float(np.percentile(seconds, 95))),
                                    load_average_1min=load, rows=rows)
@@ -215,8 +218,7 @@ def main():
     result = dict(rule=RULE,
                   pool=args.pool, seeds_shown=SEEDS_SHOWN, threads=THREADS, system=SYSTEM, baselines=baselines(jobs),
                   models=models)
-    name = "slm_ranker" + (f"_pool{args.pool}" if args.pool != POOL else "") + ("_smoke" if args.limit else "")
-    out = ROOT / f"artifacts/{name}.json"
+    out = ROOT / f"artifacts/{result_name(args.pool, bool(args.limit))}.json"
     out.write_text(json.dumps(result, indent=2))
     print(json.dumps(result["baselines"], indent=1))
 

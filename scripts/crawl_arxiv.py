@@ -3,8 +3,9 @@
 Two groups of papers are searched by title: every paper without an abstract (the gap the crawl can fill) and every
 paper whose arXiv ID OpenAlex already gives (the check set, where the right answer is known). A search result
 matches a paper when the titles agree after dropping case and punctuation and the two author lists share an
-author, compared by first initial and surname. Responses are cached in data/raw/arxiv. Requests are five seconds apart (the arXiv API asks for at least
-three), and the crawler waits five minutes whenever arXiv answers that it is busy.
+author, compared by first initial and surname. Responses are cached in data/raw/arxiv. Requests are five seconds
+apart (the arXiv API asks for at least three), and the crawler waits five minutes whenever arXiv answers that it is
+busy.
 
     uv run python scripts/crawl_arxiv.py
 """
@@ -19,16 +20,14 @@ from pathlib import Path
 
 import httpx
 
+from researchlens.catalog import title_key
+
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "data/raw/arxiv"
 API = "https://export.arxiv.org/api/query"
 ATOM = {"a": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas/atom"}
 DELAY = 5
 KNOWN_ID = re.compile(r"(?:arxiv\.org/(?:abs|pdf)/|10\.48550/arxiv\.)(\d{4}\.\d{4,5})", re.I)
-
-
-def title_key(title):
-    return re.sub(r"\W+", "", title.casefold())
 
 
 def people(authors):

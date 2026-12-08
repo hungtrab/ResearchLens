@@ -9,26 +9,26 @@ Test 1 keeps the papers up to 2020 and hides a third of the references of 219 la
 | Method | Test 1 nDCG@10 | Hit@10 | Test 2 nDCG@10 | Hit@10 | Test 3 nDCG@10 | Hit@10 | Median ms |
 |---|---|---|---|---|---|---|---|
 | Popularity (PageRank) | 0.032 | 0.178 | 0.047 | 0.308 | 0.038 | 0.192 | n/a |
-| Text similarity (TF-IDF) | 0.110 | 0.365 | 0.068 | 0.224 | 0.070 | 0.217 | n/a |
-| Network closeness (PPR) | 0.121 | 0.365 | 0.047 | 0.228 | 0.174 | 0.533 | n/a |
-| Cocitation | 0.173 | 0.525 | 0.099 | 0.396 | 0.305 | 0.750 | 0.7 |
-| Hybrid (text + network) | 0.143 | 0.416 | 0.070 | 0.236 | 0.112 | 0.333 | 20.2 |
-| Rank fusion | 0.207 | 0.580 | 0.113 | 0.420 | 0.259 | 0.708 | 20.8 |
-| Decision model | 0.224 | 0.653 | 0.132 | 0.440 | 0.297 | 0.750 | 84.7 |
-| Decision model + topic | 0.237 | 0.644 | 0.182 | 0.584 | 0.304 | 0.783 | 89.0 |
+| Content (TF-IDF) | 0.110 | 0.365 | 0.068 | 0.224 | 0.070 | 0.217 | n/a |
+| Personalized PageRank | 0.121 | 0.365 | 0.047 | 0.228 | 0.174 | 0.533 | n/a |
+| Cocitation | 0.173 | 0.525 | 0.099 | 0.396 | 0.305 | 0.750 | 23.4 |
+| Random walk (P3) | 0.220 | 0.616 | 0.118 | 0.428 | 0.345 | 0.783 | 25.4 |
+| Hybrid (content + PPR) | 0.143 | 0.416 | 0.070 | 0.236 | 0.112 | 0.333 | 25.5 |
+| Rank fusion | 0.207 | 0.580 | 0.113 | 0.420 | 0.259 | 0.708 | 26.5 |
+| Learning to rank | 0.261 | 0.685 | 0.152 | 0.472 | 0.303 | 0.750 | 66.5 |
 
 Precision@10 is the share of the ten suggestions that are hidden papers. MAP@10 averages, over tasks, the precision at each hit in the top ten divided by the number of hidden papers.
 
 | Method | Test 1 P@10 | MAP@10 | Test 2 P@10 | MAP@10 | Test 3 P@10 | MAP@10 |
 |---|---|---|---|---|---|---|
 | Popularity (PageRank) | 0.018 | 0.012 | 0.034 | 0.017 | 0.022 | 0.015 |
-| Text similarity (TF-IDF) | 0.044 | 0.065 | 0.040 | 0.034 | 0.027 | 0.043 |
-| Network closeness (PPR) | 0.050 | 0.075 | 0.032 | 0.018 | 0.071 | 0.104 |
+| Content (TF-IDF) | 0.044 | 0.065 | 0.040 | 0.034 | 0.027 | 0.043 |
+| Personalized PageRank | 0.050 | 0.075 | 0.032 | 0.018 | 0.071 | 0.104 |
 | Cocitation | 0.074 | 0.103 | 0.061 | 0.046 | 0.115 | 0.202 |
-| Hybrid (text + network) | 0.056 | 0.089 | 0.042 | 0.036 | 0.043 | 0.067 |
+| Random walk (P3) | 0.097 | 0.135 | 0.074 | 0.054 | 0.131 | 0.235 |
+| Hybrid (content + PPR) | 0.056 | 0.089 | 0.042 | 0.036 | 0.043 | 0.067 |
 | Rank fusion | 0.086 | 0.128 | 0.076 | 0.054 | 0.109 | 0.161 |
-| Decision model | 0.097 | 0.134 | 0.081 | 0.067 | 0.118 | 0.189 |
-| Decision model + topic | 0.100 | 0.149 | 0.122 | 0.089 | 0.120 | 0.193 |
+| Learning to rank | 0.110 | 0.166 | 0.090 | 0.083 | 0.124 | 0.196 |
 
 Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [author_next.json](artifacts/author_next.json), [holdout_fusion.json](artifacts/holdout_fusion.json), [latency_recommend.json](artifacts/latency_recommend.json).
 
@@ -38,14 +38,40 @@ Differences in nDCG@10 on the same tasks, with 95% paired bootstrap intervals (2
 
 | Comparison | Test 1 | Test 2 | Test 3 |
 |---|---|---|---|
+| Random walk − cocitation | **+0.047 [0.022, 0.073]** | **+0.019 [0.004, 0.034]** | **+0.040 [0.015, 0.068]** |
+| Cocitation − PPR | **+0.052 [0.029, 0.075]** | **+0.052 [0.035, 0.071]** | **+0.131 [0.082, 0.177]** |
+| Cocitation − content | **+0.063 [0.032, 0.095]** | **+0.030 [0.006, 0.055]** | **+0.235 [0.187, 0.284]** |
 | Rank fusion − hybrid | **+0.064 [0.042, 0.087]** | **+0.043 [0.024, 0.063]** | **+0.147 [0.115, 0.178]** |
 | Rank fusion − cocitation | **+0.034 [0.016, 0.054]** | +0.015 [−0.001, 0.030] | **−0.046 [−0.083, −0.007]** |
-| Decision model − rank fusion | +0.017 [−0.004, 0.038] | **+0.019 [0.004, 0.034]** | **+0.038 [0.001, 0.074]** |
-| Decision model + topic − rank fusion | **+0.030 [0.006, 0.055]** | **+0.069 [0.051, 0.087]** | **+0.045 [0.005, 0.087]** |
-| Cocitation − PPR | **+0.052 [0.029, 0.075]** | **+0.052 [0.035, 0.071]** | **+0.131 [0.082, 0.177]** |
-| Cocitation − text similarity | **+0.063 [0.032, 0.095]** | **+0.030 [0.006, 0.055]** | **+0.235 [0.187, 0.284]** |
+| Learning to rank − random walk | **+0.041 [0.015, 0.067]** | **+0.035 [0.018, 0.052]** | **−0.042 [−0.080, −0.003]** |
+| Learning to rank − rank fusion | **+0.054 [0.027, 0.081]** | **+0.039 [0.021, 0.059]** | +0.044 [−0.001, 0.087] |
 
 Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [author_next.json](artifacts/author_next.json), [holdout_fusion.json](artifacts/holdout_fusion.json).
+
+## Choosing the random walk
+
+Each setting ranks every candidate it reaches by its score alone. The choice uses only the 219 validation tasks of cut year 2018; the tests were read afterwards.
+
+| Setting | Validation | Test 1 | Test 2 | Test 3 |
+|---|---|---|---|---|
+| Cocitation | 0.161 | 0.173 | 0.099 | 0.305 |
+| P3 | 0.205 | 0.218 | 0.103 | 0.369 |
+| RP3beta, beta 0.25 | 0.190 | 0.210 | 0.098 | 0.366 |
+| RP3beta, beta 0.5 | 0.149 | 0.178 | 0.083 | 0.275 |
+| Personalized SALSA, restart 0.5 | 0.200 | 0.209 | 0.109 | 0.350 |
+| Personalized SALSA, restart 0.25 | 0.198 | 0.195 | 0.120 | 0.333 |
+| EASE, lambda 5 | 0.184 | 0.218 | 0.091 | 0.376 |
+| EASE, lambda 20 | 0.190 | 0.227 | 0.105 | 0.376 |
+| EASE, lambda 100 | 0.185 | 0.214 | 0.104 | 0.348 |
+| P3, half life 2 | 0.213 | 0.222 | 0.123 | 0.299 |
+| P3, half life 4 | 0.214 | 0.220 | 0.118 | 0.345 |
+| P3, half life 8 | 0.210 | 0.219 | 0.112 | 0.363 |
+
+| Difference in nDCG@10 | Test 1 | Test 2 | Test 3 |
+|---|---|---|---|
+| Chosen walk − cocitation | **+0.047 [0.022, 0.073]** | **+0.019 [0.004, 0.034]** | **+0.040 [0.015, 0.068]** |
+
+Source: [walk_selection.json](artifacts/walk_selection.json).
 
 ## Test 1 at three cut years
 
@@ -57,84 +83,56 @@ nDCG@10 and paired differences.
 | Hidden references | 826 | 627 | 431 |
 | Papers, edges in the cut graph | 2,520, 7,881 | 2,791, 9,377 | 3,006, 10,573 |
 | Cocitation | 0.173 | 0.202 | 0.153 |
-| Hybrid (text + network) | 0.143 | 0.138 | 0.096 |
+| Random walk (P3) | 0.220 | 0.220 | 0.167 |
 | Rank fusion | 0.207 | 0.209 | 0.156 |
-| Decision model | 0.224 | 0.227 | 0.200 |
-| Decision model + topic | 0.237 | 0.248 | 0.196 |
-| Rank fusion − hybrid | **+0.064 [0.042, 0.087]** | **+0.071 [0.043, 0.100]** | **+0.060 [0.029, 0.091]** |
-| Rank fusion − cocitation | **+0.034 [0.016, 0.054]** | +0.007 [−0.014, 0.029] | +0.003 [−0.020, 0.025] |
-| Decision model − rank fusion | +0.017 [−0.004, 0.038] | +0.018 [−0.008, 0.043] | **+0.044 [0.014, 0.073]** |
-| Decision model + topic − rank fusion | **+0.030 [0.006, 0.055]** | **+0.039 [0.010, 0.068]** | **+0.040 [0.010, 0.069]** |
+| Learning to rank | 0.261 | 0.247 | 0.212 |
+| Random walk − cocitation | **+0.047 [0.022, 0.073]** | +0.018 [−0.004, 0.043] | +0.014 [−0.011, 0.041] |
+| Learning to rank − random walk | **+0.041 [0.015, 0.067]** | +0.027 [−0.000, 0.053] | **+0.045 [0.012, 0.080]** |
+| Learning to rank − rank fusion | **+0.054 [0.027, 0.081]** | **+0.038 [0.008, 0.066]** | **+0.056 [0.027, 0.089]** |
 
 Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [temporal_recovery_2021.json](artifacts/temporal_recovery_2021.json), [temporal_recovery_2022.json](artifacts/temporal_recovery_2022.json).
 
-## Learners for the decision model
+## Learners for the learning to rank model
 
 Same candidates, signals and 2,081 training tasks. Validation uses the 219 tasks of cut year 2018.
 
 | Learner | Validation | Test 1 | Test 2 | Test 3 |
 |---|---|---|---|---|
-| Logistic regression | 0.212 | 0.227 | 0.138 | 0.278 |
-| Gradient boosting, raw signals | 0.224 | 0.216 | 0.122 | 0.276 |
-| Gradient boosting, raw signals and ranks (app) | 0.258 | 0.224 | 0.132 | 0.297 |
-| XGBoost classifier | 0.262 | 0.239 | 0.131 | 0.307 |
-| XGBoost, ranking objective | 0.250 | 0.237 | 0.137 | 0.304 |
-| XGBoost classifier − app model |  | **+0.015 [0.002, 0.027]** | −0.002 [−0.010, 0.006] | +0.010 [−0.011, 0.031] |
-| XGBoost, ranking objective − app model |  | +0.013 [−0.002, 0.028] | +0.005 [−0.007, 0.017] | +0.007 [−0.015, 0.030] |
-| Logistic regression − app model |  | +0.003 [−0.015, 0.022] | +0.006 [−0.009, 0.022] | −0.019 [−0.055, 0.014] |
+| Logistic regression | 0.226 | 0.239 | 0.154 | 0.260 |
+| Gradient boosting, raw signals | 0.248 | 0.232 | 0.124 | 0.262 |
+| Gradient boosting, raw signals and ranks (app) | 0.266 | 0.261 | 0.152 | 0.303 |
+| XGBoost classifier | 0.253 | 0.247 | 0.147 | 0.294 |
+| XGBoost, ranking objective | 0.253 | 0.261 | 0.155 | 0.318 |
+| XGBoost classifier − app model |  | −0.014 [−0.029, 0.001] | −0.005 [−0.017, 0.006] | −0.009 [−0.032, 0.015] |
+| XGBoost, ranking objective − app model |  | −0.000 [−0.017, 0.016] | +0.003 [−0.011, 0.018] | +0.015 [−0.010, 0.041] |
+| Logistic regression − app model |  | −0.022 [−0.045, 0.000] | +0.001 [−0.014, 0.017] | **−0.043 [−0.072, −0.014]** |
 
-Source: [decision_learners.json](artifacts/decision_learners.json).
+Source: [ltr_learners.json](artifacts/ltr_learners.json).
 
 ## Language models as rankers
 
-Every ranker reorders the same candidates, the first 20 or 100 papers of rank fusion. The rule, fixed before the runs: a language model wins if its gain over the decision model has an interval above zero in at least two of the three tests. None did.
+Every ranker reorders the same candidates, the first 20 or 100 papers of rank fusion. The rule, fixed before the runs: a language model wins if its gain over learning to rank has an interval above zero in at least two of the three tests. None did.
 
 | Ranker | Candidates | Test 1 | Test 2 | Test 3 | Median time |
 |---|---|---|---|---|---|
-| Rank fusion order | 20 | 0.207 | 0.113 | 0.259 | 21 ms |
-| Decision model | 20 | 0.219 | 0.131 | 0.293 | 85 ms |
+| Rank fusion order | 20 | 0.207 | 0.113 | 0.259 | 27 ms |
+| Learning to rank | 20 | 0.236 | 0.146 | 0.312 | 67 ms |
 | SLM Qwen2.5 0.5B | 20 | 0.148 | 0.078 | 0.155 | 3.48 s |
 | SLM Qwen2.5 1.5B | 20 | 0.186 | 0.114 | 0.193 | 6.17 s |
 | LLM GLM 5.3 Flash, text only | 20 | 0.204 | 0.122 | 0.250 | 110.61 s |
-| LLM GLM 5.3 Flash + graph RAG | 20 | 0.202 | 0.127 | 0.303 | 221.95 s |
-| Decision model | 100 | 0.229 | 0.130 | 0.296 | 85 ms |
+| LLM GLM 5.3 Flash, with citation evidence | 20 | 0.202 | 0.127 | 0.303 | 221.95 s |
+| Learning to rank | 100 | 0.260 | 0.149 | 0.302 | 67 ms |
 | SLM Qwen2.5 0.5B | 100 | 0.067 | 0.040 | 0.075 | 14.00 s |
 | SLM Qwen2.5 1.5B | 100 | 0.127 | 0.068 | 0.088 | 24.71 s |
-| LLM GLM 5.3 Flash + graph RAG | 100 | 0.242 | 0.135 | 0.310 | 202.13 s |
+| LLM GLM 5.3 Flash, with citation evidence | 100 | 0.242 | 0.137 | 0.310 | 201.53 s |
 
 | Difference in nDCG@10 | Test 1 | Test 2 | Test 3 |
 |---|---|---|---|
-| LLM text only (20) − decision model | −0.015 [−0.039, 0.011] | −0.010 [−0.025, 0.005] | **−0.044 [−0.089, −0.001]** |
-| LLM + graph RAG (20) − decision model | −0.017 [−0.037, 0.002] | −0.004 [−0.016, 0.008] | +0.009 [−0.023, 0.040] |
-| LLM + graph RAG (100) − decision model | +0.013 [−0.012, 0.036] | +0.006 [−0.011, 0.024] | +0.013 [−0.031, 0.051] |
+| LLM text only (20) − learning to rank | **−0.031 [−0.057, −0.005]** | **−0.024 [−0.042, −0.007]** | **−0.063 [−0.106, −0.021]** |
+| LLM with citation evidence (20) − learning to rank | **−0.034 [−0.057, −0.010]** | **−0.019 [−0.033, −0.004]** | −0.010 [−0.043, 0.023] |
+| LLM with citation evidence (100) − learning to rank | −0.019 [−0.049, 0.010] | −0.012 [−0.032, 0.008] | +0.007 [−0.035, 0.049] |
 
 Source: [slm_ranker.json](artifacts/slm_ranker.json), [slm_ranker_pool100.json](artifacts/slm_ranker_pool100.json), [llm_ranker.json](artifacts/llm_ranker.json), [llm_ranker_graph.json](artifacts/llm_ranker_graph.json), [llm_ranker_graph_pool100.json](artifacts/llm_ranker_graph_pool100.json).
-
-## Test 4: a question before any paper is saved
-
-Each of the 219 papers of Test 1 gives a question, its title, and the papers to find are all its references up to 2020. The validation year 2018, with 113 papers from 2019 and 2020, chose `bm25_embedding+cocitation@5` among 30 settings (nDCG@10 0.276, against 0.219 for the merged search). Merged minus BM25: **+0.020 [0.004, 0.036]**. Merged minus BM25 + PageRank: +0.009 [−0.008, 0.026]. Cocitation step minus merged: **+0.045 [0.034, 0.056]**.
-
-| Retrieval | nDCG@10 | 95% interval | P@10 | MAP@10 | Median time |
-|---|---|---|---|---|---|
-| BM25 | 0.199 | [0.173, 0.225] | 0.153 | 0.084 | 8 ms |
-| BM25 + PageRank, the old default | 0.210 | [0.185, 0.236] | 0.161 | 0.088 | 9 ms |
-| Embedding | 0.173 | [0.152, 0.195] | 0.146 | 0.069 | 27 ms |
-| BM25 + embedding, merged | 0.219 | [0.195, 0.245] | 0.164 | 0.093 | 30 ms |
-| Merged, then cocitation from the 5 best hits | 0.264 | [0.238, 0.291] | 0.221 | 0.112 | 30 ms |
-
-Answers of z-ai/glm-5.3-flash (reasoning effort low) to 50 of these questions, with the ten retrieved papers and without any. A paper counts as a hit when the paper of the question cites it in its full OpenAlex reference list. A name in parentheses at the end of a title the model gives, as in (TransE), is dropped before matching. RAG minus no retrieval, P@5: **+0.092 [0.020, 0.164]**. RAG minus the retrieved order: **+0.096 [0.032, 0.156]**.
-
-| Measure | Value |
-|---|---|
-| Answers parsed | 48 of 50 |
-| Sentences, quotes, quotes found word for word in the cited paper | 241, 294, 276 |
-| Quotes that cite a number outside the ten papers | 0 |
-| Quotes not found that cite a paper without an abstract | 12 |
-| P@5 of the first five retrieved papers, of the model's picks with them, of the model's picks without them | 0.196, 0.292, 0.200 |
-| Papers named without retrieval, with the exact title of a paper in the corpus or in Semantic Scholar, in the corpus | 250, 183, 101 |
-| Median seconds per answer with and without retrieval | 5.0, 3.2 |
-
-Source: [rag_retrieval.json](artifacts/rag_retrieval.json), [rag_answers.json](artifacts/rag_answers.json), [rag_answers_cache.jsonl](artifacts/rag_answers_cache.jsonl).
 
 ## Opinion mining of peer reviews
 
@@ -230,17 +228,17 @@ Title phrase search in the arXiv API, five seconds between requests. A result co
 | Not found: no result, only other titles, same title by other authors | 485, 231, 52 |
 | Most common primary categories | cs.LG 112, cs.CL 36, cs.AI 26, cs.CV 13, cs.IR 12 |
 
-Test 1 again with the arXiv abstracts filled in (102 papers), nDCG@10. The SPECTER vectors and the trained decision models stay as they are.
+Test 1 again with the arXiv abstracts filled in (102 papers), nDCG@10. The embedding vectors and the trained learning to rank model stay as they are.
 
 | Method | Snapshot | With arXiv abstracts | Difference |
 |---|---|---|---|
 | Popularity (PageRank) | 0.032 | 0.032 | +0.000 [0.000, 0.000] |
-| Text similarity (TF-IDF) | 0.110 | 0.110 | +0.001 [−0.005, 0.006] |
-| Network closeness (PPR) | 0.121 | 0.121 | +0.000 [0.000, 0.000] |
+| Content (TF-IDF) | 0.110 | 0.110 | +0.001 [−0.005, 0.006] |
+| Personalized PageRank | 0.121 | 0.121 | +0.000 [0.000, 0.000] |
 | Cocitation | 0.173 | 0.173 | +0.000 [0.000, 0.000] |
-| Hybrid (text + network) | 0.143 | 0.143 | +0.000 [−0.004, 0.004] |
+| Random walk (P3) | 0.220 | 0.220 | +0.000 [0.000, 0.000] |
+| Hybrid (content + PPR) | 0.143 | 0.143 | +0.000 [−0.004, 0.004] |
 | Rank fusion | 0.207 | 0.211 | **+0.003 [0.000, 0.007]** |
-| Decision model | 0.224 | 0.226 | +0.002 [−0.003, 0.007] |
-| Decision model + topic | 0.237 | 0.240 | +0.002 [−0.004, 0.009] |
+| Learning to rank | 0.261 | 0.262 | +0.001 [−0.005, 0.007] |
 
 Source: [arxiv_crawl.json](artifacts/arxiv_crawl.json), [temporal_recovery_arxiv.json](artifacts/temporal_recovery_arxiv.json).

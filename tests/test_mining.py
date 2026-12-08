@@ -4,7 +4,8 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from researchlens.mining import MiningEngine, extract, graph_metrics, opinion, query_parts, tokens
+from researchlens.mining import MiningEngine, graph_metrics, query_parts, tokens
+from researchlens.reviews import opinion
 
 
 def ids(result):
@@ -96,7 +97,7 @@ def test_subgraph_contains_focus_and_correct_edges(engine):
         engine.subgraph("missing")
 
 
-@pytest.mark.parametrize("method", ["fusion", "content", "graph", "hybrid", "popular"])
+@pytest.mark.parametrize("method", ["fusion", "content", "ppr", "hybrid", "popular"])
 def test_recommendation_excludes_seeds_and_returns_finite_explanations(engine, method):
     result = engine.recommend(["P1", "P1"], limit=99, method=method)
     assert not result["cold_start"]
@@ -108,10 +109,22 @@ def test_recommendation_excludes_seeds_and_returns_finite_explanations(engine, m
 
 def test_recommendation_content_graph_coldstart_and_all_seeds(engine):
     assert ids(engine.recommend(["P1"], method="content", diversity=0))[0] == "P2"
-    assert ids(engine.recommend(["P1"], method="graph", diversity=0))[0] == "P3"
+    assert ids(engine.recommend(["P1"], method="ppr", diversity=0))[0] == "P3"
     cold = engine.recommend([], limit=2)
     assert cold["cold_start"] and ids(cold)[0] == "P3" and len(ids(cold)) == 2
     assert engine.recommend(engine.ids)["items"] == []
+
+
+def test_the_walk_goes_to_a_citing_paper_and_then_to_its_references(engine):
+    # P2 is the only paper that cites P1, and it cites P1 and P3, so each gets half of the walk.
+    plain = dict(zip(engine.ids, engine.walk_scores(["P1"], half_life=None)))
+    assert plain["P3"] == pytest.approx(0.5) and plain["P1"] == pytest.approx(0.5)
+    # P2 is from 2019 and the newest paper from 2022: with a half life of four years it counts 0.5 ** (3 / 4).
+    timed = dict(zip(engine.ids, engine.walk_scores(["P1"], half_life=4)))
+    assert timed["P3"] == pytest.approx(0.5 * 0.5 ** (3 / 4))
+    item = engine.recommend(["P1"], method="walk")["items"]
+    assert [p["id"] for p in item] == ["P3"]  # only the papers the walk reaches
+    assert item[0]["reason"] == f"Walk score {timed['P3']:.4f}, through 1 paper citing it together with a saved paper."
 
 
 def test_maximal_diversity_reduces_selected_redundancy(engine):
@@ -150,18 +163,6 @@ def test_opinion_evidence_preserves_sentences_and_aspects():
     assert result["evidence"][1]["aspects"] == ["reproducibility"]
     assert all(e["text"] in text for e in result["evidence"])
     assert opinion("")["evidence"] == []
-
-
-def test_information_extraction_exact_spans():
-    text = "Việt Nam: BERT uses SQuAD and MS MARCO; compare BM25, GCN and CIFAR-100. See 10.1234/abc and 2301.12345v2"
-    entities = extract(text)
-    assert {e["text"] for e in entities["datasets"]} == {"SQuAD", "MS MARCO", "CIFAR-100"}
-    assert {e["text"] for e in entities["methods"]} == {"BERT", "BM25", "GCN"}
-    assert entities["doi"][0]["text"] == "10.1234/abc"
-    assert entities["arxiv"][0]["text"] == "2301.12345v2"
-    for group in entities.values():
-        for entity in group:
-            assert text[entity["start"]:entity["end"]] == entity["text"]
 
 
 def test_empty_corpus_rejected():

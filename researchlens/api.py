@@ -13,19 +13,18 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-import httpx
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from researchlens import embedding, rag
-from researchlens.catalog import Catalog
-from researchlens.decision import DecisionModel
+from researchlens import embedding
+from researchlens.catalog import Catalog, title_key
 from researchlens.discovery import discovery_router, resolve_references
 from researchlens.evaluation import results_table
-from researchlens.mining import RECOMMEND_METHODS, SEARCH_METHODS, MiningEngine, extract, opinion
-from researchlens.reviews import deduplicate, predict, rating_label, train_model, train_rating_model
+from researchlens.ltr import LTRModel
+from researchlens.mining import RECOMMEND_METHODS, SEARCH_METHODS, MiningEngine
+from researchlens.reviews import deduplicate, opinion, predict, rating_label, train_model, train_rating_model
 from researchlens.sources import OpenAlex
 from researchlens.store import Store
 
@@ -37,15 +36,10 @@ class TextInput(BaseModel):
     text: str = Field(min_length=1, max_length=30000)
 
 
-class QuestionInput(BaseModel):
-    question: str = Field(min_length=3, max_length=500)
-
-
 class RecommendationInput(BaseModel):
     seeds: list[str] = Field(default_factory=list, max_length=10000)
     method: Literal[RECOMMEND_METHODS] | None = None
-    topic: str = Field(default="", max_length=2000)
-    diversity: float = Field(default=0.15, ge=0, le=1)
+    diversity: float = Field(default=0, ge=0, le=1)
     limit: int = Field(default=12, ge=1, le=50)
 
 
@@ -101,13 +95,9 @@ def create_app(data_dir=None, db_path=None):
         imported = [p for p in state.store.imported() if p["id"] not in base_ids]
         workspace = resolve_references(papers + imported, state.store.aliases())
         state.engine = MiningEngine(workspace, paper_vectors(workspace))
-        # The decision model ranks by default; a second model also reads a topic sentence.
-        state.decision = state.decision_topic = None
-        vectors = ROOT / "artifacts/specter.npz"
-        if vectors.exists():
-            for name, model in (("decision", "decision_model.pkl"), ("decision_topic", "decision_query_model.pkl")):
-                if (ROOT / "artifacts" / model).exists():
-                    setattr(state, name, DecisionModel.load(ROOT / "artifacts" / model, vectors))
+        # The learning to rank model ranks by default. It reads the embedding vectors, so without them the walk does.
+        model = ROOT / "artifacts/ltr_model.pkl"
+        state.ltr = LTRModel.load(model) if model.exists() and state.engine.vectors is not None else None
         state.import_lock = threading.Lock()
         state.online = OpenAlex()
         state.data_dir = data
@@ -173,8 +163,7 @@ def create_app(data_dir=None, db_path=None):
     @app.get("/api/health")
     def health():
         return {"status": "ok", "papers": len(engine().ids), "review_model": app.state.model is not None,
-                "decision_model": app.state.decision is not None, "embedding": engine().vectors is not None,
-                "answers": rag.configured()}
+                "ltr_model": app.state.ltr is not None, "embedding": engine().vectors is not None}
 
     @app.get("/api/search")
     def search(request: Request, q: str = Query("", max_length=500),
@@ -201,9 +190,8 @@ def create_app(data_dir=None, db_path=None):
         e = engine()
         p = e.by_id[known(pid)]
         arxiv = app.state.arxiv.get(pid)
-        abstract = p.get("abstract") or (arxiv or {}).get("abstract", "")
         return dict(p, metrics=e.summary(e.pos[pid]), keywords=e.keywords(pid), arxiv=arxiv,
-                    entities=extract(p["title"] + " " + abstract),
+                    community=e.community_summary(e.communities[pid]),
                     references=[e.summary(e.pos[r]) for r in e.graph.successors(pid)],
                     cited_by=[e.summary(e.pos[r]) for r in e.graph.predecessors(pid)],
                     review_count=len(app.state.reviews[pid]))
@@ -227,10 +215,6 @@ def create_app(data_dir=None, db_path=None):
     def analyze(body: TextInput):
         return dict(opinion(body.text), prediction=predict(app.state.model, body.text, app.state.rating_model))
 
-    @app.post("/api/extract")
-    def extraction(body: TextInput):
-        return extract(body.text)
-
     @app.get("/api/graph")
     def graph(paper_id: str | None = None, limit: int = Query(70, ge=1, le=200)):
         try:
@@ -251,30 +235,21 @@ def create_app(data_dir=None, db_path=None):
 
     @app.post("/api/recommendations")
     def recommendations(body: RecommendationInput):
-        topic = body.topic.strip()
-        if not body.seeds and topic:  # an empty library and a question: search, then cocitation from the best hits
-            return {"cold_start": True, "question": True,
-                    "items": with_arxiv(rag.starting_points(engine(), topic, body.limit))}
-        model = app.state.decision_topic if topic and app.state.decision_topic else app.state.decision
-        method = body.method or ("decision" if model else "fusion")
+        method = body.method or ("ltr" if app.state.ltr else "walk")
         try:
-            result = engine().recommend(body.seeds, body.limit, method, body.diversity, model,
-                                        topic if model is app.state.decision_topic else None)
+            result = engine().recommend(body.seeds, body.limit + 10, method, body.diversity, app.state.ltr)
         except ValueError as e:
             raise HTTPException(422, str(e))
-        with_arxiv(result["items"])
-        return result
-
-    @app.post("/api/answer")
-    def answer(body: QuestionInput):
-        if not rag.configured():
-            raise HTTPException(503, "Set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL to get written answers.")
-        try:
-            result = rag.answer(engine(), body.question)
-        except (RuntimeError, httpx.HTTPError) as e:
-            raise HTTPException(502, f"The language model did not answer: {type(e).__name__}")
-        with_arxiv(result["papers"])
-        return result
+        # OpenAlex sometimes holds one paper twice, as the journal version and a repository copy. Show it once.
+        by_id = engine().by_id
+        seen = {(title_key(by_id[s]["title"]), by_id[s].get("year")) for s in body.seeds}
+        items = []
+        for item in result["items"]:
+            key = (title_key(item["title"]), item.get("year"))
+            if key not in seen:
+                seen.add(key)
+                items.append(item)
+        return dict(result, method=method, items=with_arxiv(items[:body.limit]))
 
     @app.get("/api/library")
     def library(request: Request):
@@ -317,10 +292,6 @@ def create_app(data_dir=None, db_path=None):
 
     app.include_router(discovery_router())
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
-
-    @app.get("/docs", include_in_schema=False)
-    def docs():
-        return FileResponse(STATIC / "api-docs.html")
 
     @app.get("/")
     def index():

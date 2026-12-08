@@ -28,10 +28,9 @@ BLUES = LinearSegmentedColormap.from_list("blues", ["#FFFFFF", PALETTE["blue_sec
 plt.rcParams.update({"font.family": ["Liberation Sans", "DejaVu Sans"], "font.size": 15,
                      "axes.spines.right": False, "axes.spines.top": False, "axes.linewidth": 2,
                      "legend.frameon": False, "pdf.fonttype": 42, "svg.fonttype": "none"})
-SUITES = ("E2", "E2b", "E3")
+SUITES = ("test1", "test2", "test3")
 # Each method's class: 0 single signal, 1 fixed combination, 2 learned ranking.
-GROUP = {"popular": 0, "content": 0, "graph": 0, "cocitation": 0, "hybrid": 1, "fusion": 1, "decision": 2,
-         "decision_topic": 2}
+GROUP = {"popular": 0, "content": 0, "ppr": 0, "cocitation": 0, "walk": 0, "hybrid": 1, "fusion": 1, "ltr": 2}
 CLASSES = (("Single signal", "#8DB4DE"), ("Fixed combination", PALETTE["blue_secondary"]),
            ("Learned ranking", PALETTE["blue_main"]))
 
@@ -64,15 +63,14 @@ def bars(ax, labels, values, colors, fmt="{:.3f}", errors=None, fontsize=12):
 
 def panels(name, columns):
     """nDCG@10 of every method, one panel per column, with the same method order and colors in every panel.
-    Only the best single signal (cocitation) and the best learned model carry their value."""
+    Only cocitation, the random walk and learning to rank carry their value."""
     fig, axes = plt.subplots(1, len(columns), figsize=(3.9 * len(columns) + 2.6, 4.6), sharey=True)
     y = np.arange(len(METHODS))[::-1]
     for ax, (title, values) in zip(axes, columns):
         scores = [values[m] for m in METHODS]
         ax.barh(y, scores, height=0.72, color=[CLASSES[GROUP[m]][1] for m in METHODS])
-        best = max(values["decision"], values["decision_topic"])
         for yy, m, v in zip(y, METHODS, scores):
-            if m == "cocitation" or v == best:
+            if m in ("cocitation", "walk", "ltr"):
                 ax.text(v + 0.007, yy, f"{v:.3f}", va="center", fontsize=12, color=PALETTE["dark"])
         ax.set_title(title, fontsize=14)
         ax.set_xlim(0, 0.37)
@@ -106,20 +104,21 @@ def cost():
     mean = lambda per_suite, key=None: np.mean([(per_suite[s][key] if key else per_suite[s])["ndcg"] for s in SUITES])
     model = lambda result, size: next(m for n, m in result["models"].items() if f"-{size}-" in n)
     points = [("Fusion", latency["fusion"]["p50_ms"] / 1000, mean(text20["baselines"], "fusion"), PALETTE["gray"]),
-              ("Decision model (20)", latency["decision"]["p50_ms"] / 1000, mean(text20["baselines"], "decision_pool"),
+              ("Learning to rank (20)", latency["ltr"]["p50_ms"] / 1000, mean(text20["baselines"], "ltr_pool"),
                PALETTE["blue_main"]),
-              ("Decision model (100)", latency["decision"]["p50_ms"] / 1000,
-               mean(graph100["baselines"], "decision_pool"), PALETTE["blue_main"])]
+              ("Learning to rank (100)", latency["ltr"]["p50_ms"] / 1000,
+               mean(graph100["baselines"], "ltr_pool"), PALETTE["blue_main"])]
     for size, label in (("0.5b", "SLM 0.5B"), ("1.5b", "SLM 1.5B")):
         for result, pool in ((slm20, 20), (slm100, 100)):
             m = model(result, size)
             points.append((f"{label} ({pool})", m["seconds_per_request"]["p50"], mean(m["suites"]), PALETTE["red_strong"]))
-    for result, label in ((text20, "LLM, text (20)"), (graph20, "LLM + graph RAG (20)"),
-                          (graph100, "LLM + graph RAG (100)")):
+    for result, label in ((text20, "LLM, text only (20)"), (graph20, "LLM, with citations (20)"),
+                          (graph100, "LLM, with citations (100)")):
         points.append((label, result["seconds_per_request"]["p50"], mean(result["suites"]), PALETTE["teal"]))
     fig, ax = plt.subplots(figsize=(10, 5))
-    offsets = {"Decision model (100)": (8, 6), "Decision model (20)": (8, -16), "Fusion": (8, -4),
-               "LLM + graph RAG (100)": (-165, 6), "LLM + graph RAG (20)": (12, -5), "LLM, text (20)": (-30, -24)}
+    offsets = {"Learning to rank (100)": (8, 6), "Learning to rank (20)": (8, -16), "Fusion": (8, -4),
+               "LLM, with citations (100)": (-185, 6), "LLM, with citations (20)": (12, -5),
+               "LLM, text only (20)": (-30, -24)}
     for label, seconds, value, color in points:
         ax.scatter(seconds, value, s=140, color=color, edgecolor="black", linewidth=1.2, zorder=3)
         ax.annotate(label, (seconds, value), xytext=offsets.get(label, (8, 4)), textcoords="offset points", fontsize=11)
@@ -217,8 +216,8 @@ def architecture():
     def arrow(a, b):
         ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=14, color="black", lw=1.3))
 
-    box(0.15, 2.5, 2.3, 1.5, "Web sources", "OpenAlex API\nConference websites\nPeerRead reviews")
-    box(3.0, 2.5, 2.45, 1.5, "Crawler, harvester", "Cached requests\nResume, deduplicate")
+    box(0.15, 2.5, 2.3, 1.5, "Web sources", "OpenAlex and arXiv APIs\nConference websites\nPeerRead reviews")
+    box(3.0, 2.5, 2.45, 1.5, "Crawlers", "robots.txt, cache\nResume, deduplicate")
     box(6.05, 2.5, 2.5, 1.5, "Mining core", "Link analysis\nRecommenders\nOpinion mining", key=True)
     box(9.15, 2.5, 2.6, 1.5, "Web app", "FastAPI, browser UI\nSQLite library")
     box(3.0, 0.2, 2.45, 1.3, "Conference catalog", "SQLite FTS5 index\nImport into corpus")

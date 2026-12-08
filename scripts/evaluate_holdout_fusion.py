@@ -1,31 +1,26 @@
-"""Test 3 (E3), random links: the frozen split hides random citation links of 120 papers. The graph keeps every
-other link. Each paper's remaining references are the library, and the hidden ones are the targets. The paper
-itself never counts as a suggestion. The topic of the decision model that reads one is the paper's title and
-abstract."""
+"""Test 3, random split: the frozen split hides random citation links of 120 papers. The graph keeps every other
+link. Each paper's remaining references are the library, and the hidden ones are the targets. The paper itself never
+counts as a suggestion."""
 import json
 from pathlib import Path
 
-from researchlens.evaluation import run_task, summarize_tasks
-from researchlens.mining import MiningEngine
-from scripts.evaluate_temporal import load_models
+from researchlens.evaluation import engine_with_vectors, run_task, summarize_tasks
+from scripts.evaluate_temporal import load_ltr
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
     papers = [json.loads(line) for line in (ROOT / "data/papers.jsonl").open() if line.strip()]
-    by_id = {p["id"]: p for p in papers}
     tasks = [json.loads(line) for line in (ROOT / "artifacts/recommendation_split.jsonl").open() if line.strip()]
     hidden = {(t["paper_id"], r) for t in tasks for r in t["relevant"]}
-    train = MiningEngine([dict(p, references=[r for r in p.get("references", []) if (p["id"], r) not in hidden])
-                          for p in papers])
-    models = load_models()
+    train = engine_with_vectors([dict(p, references=[r for r in p.get("references", []) if (p["id"], r) not in hidden])
+                                 for p in papers])
+    ltr = load_ltr()
 
     observations = []
     for task in tasks:
-        paper = by_id[task["paper_id"]]
-        topic = paper["title"] + " " + (paper.get("abstract") or "")
-        methods = run_task(train, task["seeds"], task["relevant"], models, topic, exclude=task["paper_id"])
+        methods = run_task(train, task["seeds"], task["relevant"], ltr, exclude=task["paper_id"])
         observations.append(dict(source=task["paper_id"], seeds=task["seeds"], targets=task["relevant"],
                                  methods=methods))
 

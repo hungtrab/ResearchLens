@@ -1,0 +1,213 @@
+"""Train the learning to rank model: a gradient boosting classifier that scores how likely a candidate is read next.
+
+It learns from tasks we build ourselves on older snapshots of the citation graph, so it needs no manual labels.
+For each cut year 2010-2018 the graph keeps only the papers up to that year, and the papers of the next two years
+give the tasks: hide a third of a paper's references, or predict what an author cites for the first time. Cut year
+2018 is the validation set. The model is then refit on 2010-2018 and scored on the frozen tasks of Tests 1 to 3.
+Links hidden by Test 3 are removed from every training graph.
+
+    uv run python -m scripts.train_ltr                     # the model of the app
+    uv run --with xgboost-cpu python -m scripts.train_ltr --compare-learners
+
+Run scripts/embed_corpus.py first."""
+import argparse
+import json
+import pickle
+import random
+import time
+from pathlib import Path
+
+import numpy as np
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+from researchlens.evaluation import bootstrap_mean, engine_with_vectors, ranking_metrics
+from researchlens.ltr import SIGNALS, candidates, with_ranks
+from scripts.evaluate_author_next import authors, year
+
+ROOT = Path(__file__).resolve().parents[1]
+TRAIN_CUTOFFS = range(2010, 2019)
+VALIDATION_CUTOFF = 2018
+WINDOW = 2
+MASKS = ("a", "b", "c")
+PARAMS = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=100, l2_regularization=1.0)
+LEARNERS = ("logistic", "hgb_no_ranks", "hgb", "xgb", "xgb_rank")
+
+
+class CutGraph:
+    """The corpus cut at one year."""
+
+    def __init__(self, papers, cutoff):
+        self.cutoff = cutoff
+        self.engine = engine_with_vectors([p for p in papers if 0 < year(p) <= cutoff])
+
+
+def masked_tasks(papers, g, last, masks):
+    """Test 1 style: hide a third of a later paper's references, with one random mask per name in masks."""
+    for p in papers:
+        if not g.cutoff < year(p) <= last:
+            continue
+        refs = sorted(set(g.engine.ids) & set(p.get("references", [])))
+        if len(refs) >= 6:
+            for mask in masks:
+                hidden = set(random.Random(f"{mask}:{p['id']}").sample(refs, len(refs) // 3))
+                yield sorted(set(refs) - hidden), hidden
+
+
+def author_tasks(papers, g, last):
+    """Test 2 style: an author's papers and their references before the cut, and the papers the author cites for
+    the first time after it."""
+    by_author = {}
+    for p in papers:
+        for name in authors(p):
+            by_author.setdefault(name, []).append(p)
+    ids = set(g.engine.ids)
+    for _, written in sorted(by_author.items()):
+        before = [p for p in written if 0 < year(p) <= g.cutoff]
+        after = [p for p in written if g.cutoff < year(p) <= last]
+        if not before or not after:
+            continue
+        library = ({p["id"] for p in before} | {r for p in before for r in p.get("references", [])}) & ids
+        targets = ({r for p in after for r in p.get("references", [])} & ids) - library - {p["id"] for p in written}
+        if len(library) >= 3 and targets:
+            yield sorted(library), targets
+
+
+def learner(name):
+    """A model that maps one row of signals and their ranks to a score; higher means read next."""
+    if name == "logistic":
+        return make_pipeline(StandardScaler(), LogisticRegression(max_iter=3000, class_weight="balanced"))
+    if name in ("hgb", "hgb_no_ranks"):
+        return HistGradientBoostingClassifier(**PARAMS, random_state=42)
+    from xgboost import XGBClassifier, XGBRanker
+    xgb = dict(n_estimators=300, learning_rate=0.05, max_leaves=31, grow_policy="lossguide", tree_method="hist",
+               min_child_weight=10, reg_lambda=1.0, random_state=42, n_jobs=8)
+    return XGBRanker(objective="rank:ndcg", **xgb) if name == "xgb_rank" else XGBClassifier(**xgb)
+
+
+def inputs(name, x):
+    return x if name == "hgb_no_ranks" else with_ranks(x)
+
+
+def fit(name, xs, ys):
+    model = learner(name)
+    x, y = np.vstack([inputs(name, x) for x in xs]), np.concatenate(ys)
+    if name == "xgb_rank":  # one group per task
+        return model.fit(x, y, qid=np.repeat(np.arange(len(xs)), [len(x) for x in xs]))
+    return model.fit(x, y)
+
+
+def scores(name, model, x):
+    x = inputs(name, x)
+    return model.predict_proba(x)[:, 1] if hasattr(model, "predict_proba") else model.predict(x)
+
+
+def validation_ndcg(name, model, xs, ys):
+    out = []
+    for x, y in zip(xs, ys):
+        order = np.argsort(-scores(name, model, x), kind="stable")[:10]
+        hits = set(np.flatnonzero(y))  # a task whose answers all miss the candidates scores 0
+        out.append(ranking_metrics(list(order), hits)["ndcg_at_10"] if hits else 0.0)
+    return float(np.mean(out))
+
+
+def training_tables(papers):
+    """Signals and labels of every training task, per cut year."""
+    tables, counts = {}, {}
+    start = time.time()
+    for cutoff in TRAIN_CUTOFFS:
+        g = CutGraph(papers, cutoff)
+        last = min(cutoff + WINDOW, 2020)
+        masks = MASKS if cutoff != VALIDATION_CUTOFF else MASKS[:1]
+        tasks = list(masked_tasks(papers, g, last, masks)) + list(author_tasks(papers, g, last))
+        xs, ys = [], []
+        for seeds, targets in tasks:
+            ids, x = candidates(g.engine, seeds, g.engine.vectors)
+            xs.append(x)
+            ys.append(np.array([pid in targets for pid in ids]))
+        tables[cutoff], counts[cutoff] = (xs, ys), len(tasks)
+        print(f"cut {cutoff}: {len(tasks)} tasks, {time.time() - start:.0f}s", flush=True)
+    return tables, counts
+
+
+def test_tasks(papers, without_test3, split):
+    """Candidates and signals of every frozen test task, with the rank fusion nDCG@10 of the same task."""
+    test1 = json.loads((ROOT / "artifacts/temporal_recovery.json").read_text())["observations"]
+    test2 = json.loads((ROOT / "artifacts/author_next.json").read_text())["observations"]
+    test3 = json.loads((ROOT / "artifacts/holdout_fusion.json").read_text())["observations"]
+    fusion3 = {t["source"]: t["methods"]["fusion"]["ndcg"] for t in test3}
+    cut = CutGraph(papers, 2020).engine
+    full = CutGraph(without_test3, max(year(p) for p in papers)).engine
+    suites = {"test1": (cut, [(t["seeds"], t["targets"], t["methods"]["fusion"]["ndcg"], None) for t in test1]),
+              "test2": (cut, [(t["seeds"], t["targets"], t["methods"]["fusion"]["ndcg"], None) for t in test2]),
+              "test3": (full, [(t["seeds"], t["relevant"], fusion3[t["paper_id"]], t["paper_id"]) for t in split])}
+    return {name: [(candidates(engine, seeds, engine.vectors), set(targets), fusion, source)
+                   for seeds, targets, fusion, source in tasks]
+            for name, (engine, tasks) in suites.items()}
+
+
+def score(name, model, tasks):
+    """Mean nDCG@10 and Hit@10 on the frozen tasks of one test, and the paired difference from rank fusion."""
+    rows = []
+    for (ids, x), targets, fusion, source in tasks:
+        order = [ids[i] for i in np.argsort(-scores(name, model, x), kind="stable") if ids[i] != source][:10]
+        rows.append((ranking_metrics(order, targets)["ndcg_at_10"], float(bool(set(order) & targets)), fusion))
+    a = np.array(rows)
+    delta = list(a[:, 0] - a[:, 2])
+    return dict(tasks=len(rows), ndcg=float(a[:, 0].mean()), hit=float(a[:, 1].mean()), fusion_ndcg=float(a[:, 2].mean()),
+                minus_fusion=dict(mean=float(np.mean(delta)), ci95=bootstrap_mean(delta)), per_task=list(a[:, 0]))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--compare-learners", action="store_true",
+                        help="compare logistic regression, gradient boosting with and without ranks, and XGBoost")
+    args = parser.parse_args()
+    start = time.time()
+    papers = [json.loads(line) for line in (ROOT / "data/papers.jsonl").open() if line.strip()]
+    split = [json.loads(line) for line in (ROOT / "artifacts/recommendation_split.jsonl").open() if line.strip()]
+    hidden = {(t["paper_id"], r) for t in split for r in t["relevant"]}
+    without_test3 = [dict(p, references=[r for r in p.get("references", []) if (p["id"], r) not in hidden])
+                     for p in papers]
+
+    tables, counts = training_tables(without_test3)
+    train = [tables[c] for c in TRAIN_CUTOFFS if c != VALIDATION_CUTOFF]
+    train_x, train_y = sum((xs for xs, _ in train), []), sum((ys for _, ys in train), [])
+    val_x, val_y = tables[VALIDATION_CUTOFF]
+    frozen = test_tasks(papers, without_test3, split)
+
+    results = {}
+    for name in LEARNERS if args.compare_learners else ("hgb",):
+        validation = validation_ndcg(name, fit(name, train_x, train_y), val_x, val_y)
+        model = fit(name, train_x + val_x, train_y + val_y)
+        test = {suite: score(name, model, tasks) for suite, tasks in frozen.items()}
+        results[name] = dict(validation_ndcg=validation, test=test, model=model)
+        print(name, f"validation {validation:.4f}",
+              *(f"{s} {r['ndcg']:.3f} ({r['minus_fusion']['mean']:+.3f})" for s, r in test.items()), flush=True)
+
+    def public(r):
+        return dict(validation_ndcg=r["validation_ndcg"],
+                    test={s: {k: v for k, v in t.items() if k != "per_task"} for s, t in r["test"].items()})
+
+    if args.compare_learners:
+        base = results["hgb"]["test"]
+        out = dict(signals=SIGNALS, tasks_per_cutoff=counts, validation_cutoff=VALIDATION_CUTOFF,
+                   learners={n: public(r) for n, r in results.items()})
+        for n, r in results.items():  # paired difference from the gradient boosting model of the app
+            for s, t in r["test"].items():
+                d = list(np.array(t["per_task"]) - np.array(base[s]["per_task"]))
+                out["learners"][n]["test"][s]["minus_hgb"] = dict(mean=float(np.mean(d)), ci95=bootstrap_mean(d))
+        (ROOT / "artifacts/ltr_learners.json").write_text(json.dumps(out, indent=2))
+    else:
+        out = dict(signals=SIGNALS, params=PARAMS, tasks_per_cutoff=counts, validation_cutoff=VALIDATION_CUTOFF,
+                   **public(results["hgb"]))
+        (ROOT / "artifacts/ltr_model.json").write_text(json.dumps(out, indent=2))
+        with (ROOT / "artifacts/ltr_model.pkl").open("wb") as handle:
+            pickle.dump(dict(model=results["hgb"]["model"], signals=SIGNALS), handle)
+    print(f"done in {time.time() - start:.0f}s")
+
+
+if __name__ == "__main__":
+    main()

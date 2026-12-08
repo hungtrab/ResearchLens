@@ -11,8 +11,7 @@ COPY data/papers.jsonl data/reviews.jsonl data/provenance.json ./data/
 # The crawled catalog (make conferences) is optional; without it the conference library page is empty.
 COPY data/conferences/ ./data/conferences/
 COPY artifacts/results.json artifacts/temporal_recovery.json artifacts/author_next.json artifacts/holdout_fusion.json \
-     artifacts/decision_model.json artifacts/decision_query_model.json ./artifacts/
-COPY artifacts/specter.npz artifacts/bge.npz artifacts/decision_model.pkl artifacts/decision_query_model.pkl ./artifacts/
+     artifacts/bge.npz artifacts/ltr_model.pkl ./artifacts/
 RUN useradd --create-home researchlens && mkdir -p /app/state && chown -R researchlens:researchlens /app/state
 USER researchlens
 ENV RESEARCHLENS_DB=/app/state/researchlens.db
