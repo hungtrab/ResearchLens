@@ -13,7 +13,7 @@ import json
 import random
 from pathlib import Path
 
-from researchlens.evaluation import bootstrap_mean, engine_with_vectors, run_task, summarize_tasks
+from researchlens.evaluation import bootstrap_mean, cut_engine, run_task, summarize_tasks, year
 from researchlens.ltr import LTRModel
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,13 +37,12 @@ def main():
         found = {r["id"]: r["abstract"] for r in map(json.loads, (ROOT / "data/arxiv.jsonl").open())}
         filled = {p["id"]: found[p["id"]] for p in papers if not (p.get("abstract") or "").strip() and found.get(p["id"])}
         papers = [dict(p, abstract=filled[p["id"]]) if p["id"] in filled else p for p in papers]
-    historical = [p for p in papers if 0 < (p.get("year") or 0) <= cutoff]
-    engine = engine_with_vectors(historical)
+    engine = cut_engine(papers, cutoff)
     candidates = set(engine.ids)
     ltr = load_ltr()
     observations = []
     for paper in sorted(papers, key=lambda p: p["id"]):
-        if (paper.get("year") or 0) <= cutoff:
+        if year(paper) <= cutoff:
             continue
         references = sorted(candidates.intersection(paper.get("references", [])))
         if len(references) < 6:
@@ -58,7 +57,7 @@ def main():
 
     summary, paired = summarize_tasks(observations)
     result = dict(cutoff_year=cutoff, corpus_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                  historical_papers=len(historical), historical_edges=engine.graph.number_of_edges(),
+                  historical_papers=len(engine.ids), historical_edges=engine.graph.number_of_edges(),
                   tasks=len(observations), hidden_edges=sum(len(t["targets"]) for t in observations),
                   summary=summary, paired=paired, observations=observations)
     name = "temporal_recovery" if cutoff == 2020 else f"temporal_recovery_{cutoff}"

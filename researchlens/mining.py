@@ -13,10 +13,12 @@ from sklearn.feature_extraction.text import CountVectorizer, TfidfTransformer, E
 from sklearn.preprocessing import normalize
 
 from researchlens import embedding
+from researchlens.ltr import SIGNALS
 
 TOKEN = re.compile(r"(?u)\b[a-zA-Z][a-zA-Z0-9_-]+\b")
 RECOMMEND_METHODS = ("ltr", "walk", "cocitation", "fusion", "hybrid", "ppr", "content", "popular")
-SEARCH_METHODS = ("bm25_embedding", "embedding", "hybrid", "bm25", "tfidf", "pagerank")
+PPR_METHODS = ("ltr", "fusion", "hybrid", "ppr")  # personalized PageRank is the slow step; only these read it
+SEARCH_METHODS = ("bm25_embedding", "embedding", "bm25", "tfidf", "pagerank")
 RRF_K = 60
 HALF_LIFE = 4  # years after which a citing paper counts half in the walk, chosen by scripts/evaluate_walks.py
 DEPTH = 100  # search by embedding keeps this many papers closest to the query; the merged search, this many per list
@@ -117,15 +119,17 @@ def plural(n, word):
     return f"{n} {word}{'s' * (n != 1)}"
 
 
-def ltr_reason(score, signals):
+def ltr_reason(score, row):
     """The model's score and the signals a reader can check. The score is not a calibrated probability."""
-    cociting, cited_by_saved, cites_saved = round(math.expm1(signals[0])), int(signals[4]), int(signals[5])
+    signal = dict(zip(SIGNALS, row))
+    cociting = round(math.expm1(signal["cocitation"]))  # the signal is log(1 + count)
+    cited_by_saved, cites_saved = int(signal["cited_by_saved"]), int(signal["cites_saved"])
     parts = [f"cited together with a saved paper by {plural(cociting, 'paper')}"] if cociting else []
     if cited_by_saved:
         parts.append(f"cited by {plural(cited_by_saved, 'saved paper')}")
     if cites_saved:
         parts.append(f"cites {plural(cites_saved, 'saved paper')}")
-    parts += [f"embedding similarity {signals[9]:.2f}", f"{plural(int(signals[8]), 'year')} old"]
+    parts += [f"embedding similarity {signal['embedding_profile']:.2f}", f"{plural(int(signal['age']), 'year')} old"]
     return f"Learning to rank score {score:.2f}. Signals: " + ", ".join(parts) + "."
 
 
@@ -182,7 +186,7 @@ class MiningEngine:
         norm = 1.5 * (1 - 0.75 + 0.75 * self.length / self.avg_length)
         return (self.idf[columns] * tf * 2.5 / (tf + norm[:, None])).sum(axis=1)
 
-    def search(self, query="", method="hybrid", year_min=None, year_max=None, topic=None, venue=None,
+    def search(self, query="", method="bm25", year_min=None, year_max=None, topic=None, venue=None,
                open_access=False, offset=0, limit=20, author=None, syntax=True):
         """Papers for the query, best first. With syntax, quotes mark a phrase, a leading minus excludes a word and AND
         asks for every word; a question in plain words is searched with syntax=False. The words of the query must
@@ -196,8 +200,6 @@ class MiningEngine:
         lexical = self.lexical_scores(clean, "tfidf" if method == "tfidf" else "bm25")
         meaning = self.vectors @ embedding.embed([clean])[0] if "embedding" in method and clean else None
         score = lexical.copy()
-        if method == "hybrid":
-            score = 0.85 * unit(lexical) + 0.15 * unit(self.pr)
         if method == "pagerank" or not query.strip():
             score = self.pr.copy()
         wanted = set(tokens(clean))
@@ -285,29 +287,34 @@ class MiningEngine:
         references = np.maximum(np.asarray(self.links.sum(axis=1)).ravel(), 1)
         return self.links.T @ (citing / references)
 
-    def content_graph_scores(self, seeds, eligible):
-        """Content similarity and personalized PageRank, each scaled so the best candidate that is not saved scores 1."""
+    def content_scores(self, seeds, eligible):
+        """TF-IDF cosine to the mean of the saved papers, scaled so the best candidate that is not saved scores 1."""
         profile = normalize(np.asarray(self.tfidf[[self.pos[s] for s in seeds]].mean(axis=0)))
         content = np.asarray(self.tfidf @ profile.T).ravel()
+        return content / (content[eligible].max(initial=0) or 1)
+
+    def ppr_scores(self, seeds, eligible):
+        """Personalized PageRank that restarts at the saved papers, scaled so the best candidate that is not saved
+        scores 1."""
         personalization = {pid: 1 / len(seeds) if pid in seeds else 0 for pid in self.ids}
         ppr = nx.pagerank(self.graph, alpha=0.85, personalization=personalization, max_iter=300, tol=1e-9)
         graph = np.array([ppr[pid] for pid in self.ids])
-        content = content / (content[eligible].max(initial=0) or 1)
-        graph = graph / (graph[eligible].max(initial=0) or 1)
-        return content, graph
+        return graph / (graph[eligible].max(initial=0) or 1)
 
     def base_scores(self, seeds):
-        """What the recommenders read: content similarity, personalized PageRank, the walk score and the papers that
+        """What learning to rank reads: content similarity, personalized PageRank, the walk score and the papers that
         cite each candidate together with a saved paper."""
         eligible = np.array([pid not in set(seeds) for pid in self.ids])
-        content, ppr = self.content_graph_scores(seeds, eligible)
-        return content, ppr, self.walk_scores(seeds), self.cociting_papers(seeds)
+        return (self.content_scores(seeds, eligible), self.ppr_scores(seeds, eligible), self.walk_scores(seeds),
+                self.cociting_papers(seeds))
 
     def mmr_select(self, scores, eligible, limit, diversity):
-        """Greedy MMR over the top 150: (1 - diversity) * score - diversity * similarity to earlier picks."""
+        """Greedy MMR over the top 150: (1 - diversity) * score - diversity * TF-IDF similarity to the papers picked
+        before. Scores are divided by the best one first, so the weight means the same for every method."""
         pool = eligible_ranking(scores, eligible)[:max(150, limit)]
-        if diversity == 0:
+        if diversity == 0 or not pool:
             return pool[:limit]
+        relevance = scores / (scores[pool[0]] or 1)
         selected = []
         while pool and len(selected) < limit:
             if selected:
@@ -315,7 +322,7 @@ class MiningEngine:
                 redundancy = np.asarray(similarity.max(axis=1).toarray()).ravel()
             else:
                 redundancy = np.zeros(len(pool))
-            mmr = (1 - diversity) * scores[pool] - diversity * redundancy
+            mmr = (1 - diversity) * relevance[pool] - diversity * redundancy
             selected.append(pool.pop(int(np.argmax(mmr))))
         return selected
 
@@ -342,19 +349,23 @@ class MiningEngine:
             order = np.argsort(-self.pr, kind="stable")[:limit]
             return {"cold_start": True, "items": [dict(self.summary(i, float(self.pr[i])), reason=reason) for i in order]}
 
-        content, ppr, walk, cociting = self.base_scores(seeds)
         eligible = np.array([pid not in seeds for pid in self.ids])
+        content, walk = self.content_scores(seeds, eligible), self.walk_scores(seeds)
+        cociting = self.cociting_papers(seeds)
+        ppr = self.ppr_scores(seeds, eligible) if method in PPR_METHODS else np.zeros(len(self.ids))
         hybrid = 0.7 * content + 0.3 * ppr
         if method == "cocitation":  # only papers cited together with a saved paper, in the order of their counts
             order = [self.pos[pid] for pid in co_citation_ranking(cociting)][:limit]
             scores = np.zeros(len(self.ids))
             for pid, papers in cociting.items():
                 scores[self.pos[pid]] = len(papers)
-        else:
+        elif method == "fusion":
             hybrid_rank = rank_positions(eligible_ranking(hybrid, eligible))
             cocitation_rank = rank_positions(self.pos[pid] for pid in co_citation_ranking(cociting))
+            scores = reciprocal_rank_fusion([hybrid_rank, cocitation_rank], len(self.ids))
+            order = self.mmr_select(scores, eligible, limit, diversity)
+        else:
             scores = {"popular": unit(self.pr), "content": content, "ppr": ppr, "hybrid": hybrid, "walk": walk,
-                      "fusion": reciprocal_rank_fusion([hybrid_rank, cocitation_rank], len(self.ids)),
                       "ltr": np.zeros(len(self.ids))}[method]
             signals = {}
             if method == "ltr":

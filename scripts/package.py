@@ -1,5 +1,6 @@
 """Zip what the repository holds, the same files a clone gets, and write checksums of the deliverables.
-Files that git ignores (environments, databases, caches, the crawled catalog, llm_api/) stay out.
+Files that git ignores (environments, databases, caches, the crawled catalog, llm_api/) stay out, and so do our
+working notes and the original zip of the slide theme, which slides/hust/ already holds.
 Run: uv run python scripts/package.py"""
 import hashlib
 import json
@@ -11,13 +12,14 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "deliverables"
 DOCUMENTS = ["Group05_Finalreport.pdf", "Group05_Slide.pdf", "Group05_ProgressReport.pdf"]
+LEFT_OUT = {"deliverables/manifest.json", "progress.md", "HUST_THEME_BEAMER.zip"}
 KEY = re.compile(rb"nvapi-[A-Za-z0-9_\-]{20,}")
 
 
 def repository_files():
     listed = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
                             capture_output=True, text=True, check=True).stdout.splitlines()
-    return [ROOT / f for f in listed if (ROOT / f).is_file() and f != "deliverables/manifest.json"]
+    return [ROOT / f for f in listed if (ROOT / f).is_file() and f not in LEFT_OUT]
 
 
 def main():

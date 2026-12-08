@@ -58,17 +58,19 @@ def main():
         page.locator(".section-head h2", has_text="What to read next").evaluate("e => e.scrollIntoView()")
         page.mouse.wheel(0, -20)
         shot("recommendations", "#recommendations .evidence")
+        page.locator("#recommendations .paper").first.screenshot(path=OUT / "suggestion.png")  # one card, for a slide
 
         page.goto(f"{BASE}/#paper?id={REVIEWED_PAPER}")
         shot("paper", ".review .aspects")
         page.locator("h2", has_text="Peer reviews").evaluate("e => e.scrollIntoView()")
         shot("reviews", ".review .aspects")
+        page.locator(".review").first.screenshot(path=OUT / "review.png")
 
         page.goto(f"{BASE}/#graph")
         shot("graph", "#network .node")
 
         page.goto(f"{BASE}/#search?q=citation%20recommendation&conference=ACL&source=catalog")
-        shot("catalog", "#results .paper")
+        shot("catalog_search", "#results .paper")
 
         page.goto(f"{BASE}/#dashboard")
         shot("dashboard", "#tests table")

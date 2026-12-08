@@ -139,14 +139,17 @@ def retrieval_and_reviews(results):
          errors=[search[m]["ndcg_at_10_ci95"] for m in order], fontsize=11)
     axes[0].set_ylabel("nDCG@10")
     axes[0].set_xlabel("SciFact, 300 test queries", labelpad=8)
-    rows = results["opinion"]["summary"]
-    bars(axes[1], ["Majority class", "Aspect lexicon", "TF-IDF +\nlogistic regression"], [r["macro_f1"] for r in rows],
-         [PALETTE["neutral"], PALETTE["red_2"], PALETTE["blue_main"]], errors=[r["macro_f1_ci95"] for r in rows])
+    opinion = {r["method"]: r for r in results["opinion"]["summary"]}
+    order = ("majority", "aspect_lexicon", "aspect_lexicon_hu_liu", "tfidf_logreg")
+    bars(axes[1], ["Majority\nlabel", "Aspect rules,\nour words", "Aspect rules,\nHu and Liu", "TF-IDF +\nlogistic\nregression"],
+         [opinion[m]["macro_f1"] for m in order],
+         [PALETTE["neutral"], PALETTE["red_2"], PALETTE["red_strong"], PALETTE["blue_main"]],
+         errors=[opinion[m]["macro_f1_ci95"] for m in order])
     axes[1].set_ylabel("Macro F1")
     axes[1].set_xlabel("PeerRead ICLR 2017, 115 test reviews", labelpad=8)
     save(fig, "retrieval_reviews")
     fig, ax = plt.subplots(figsize=(6.4, 5))
-    matrix = np.array(rows[-1]["confusion_matrix"])
+    matrix = np.array(opinion["tfidf_logreg"]["confusion_matrix"])
     image = ax.imshow(matrix, cmap=BLUES, vmin=0)
     labels = results["opinion"]["labels"]
     ax.set_xticks(range(3), labels)
@@ -192,10 +195,9 @@ def network():
     nx.draw_networkx_nodes(graph, pos, ax=ax, node_size=[40 + 700 * engine.pagerank[p] / max(engine.pr) for p in graph],
                            node_color=[colors[engine.communities[p] % 6] for p in graph], edgecolors="black",
                            linewidths=0.5)
-    for p in ids[:3]:
-        title = engine.by_id[p]["title"]
-        ax.annotate(title[:42] + ("..." if len(title) > 42 else ""), pos[p], xytext=(9, 9), textcoords="offset points",
-                    fontsize=10, bbox=dict(fc="white", ec="none", alpha=0.85))
+    for number, p in enumerate(ids[:3], 1):  # the captions name these papers; titles would be unreadable on a slide
+        ax.annotate(str(number), pos[p], xytext=(14, 10), textcoords="offset points", fontsize=30, fontweight="bold",
+                    bbox=dict(boxstyle="circle,pad=0.2", fc="white", ec="black", lw=1.2))
     ax.axis("off")
     save(fig, "network")
 

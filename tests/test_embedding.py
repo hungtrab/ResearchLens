@@ -57,5 +57,5 @@ def test_the_app_searches_by_words_and_meaning_unless_the_model_is_missing(app_c
     monkeypatch.setattr(embedding, "embed", offline)
     with TestClient(create_app(**app_config)) as client:
         assert client.get("/api/health").json()["embedding"] is False
-        assert client.get("/api/search", params={"q": "sentiment"}).json()["method"] == "hybrid"
+        assert client.get("/api/search", params={"q": "sentiment"}).json()["method"] == "bm25"
         assert client.get("/api/search", params={"q": "sentiment", "method": "embedding"}).status_code == 422

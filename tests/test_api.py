@@ -79,13 +79,11 @@ def test_api_recommendation_and_coldstart(client):
     assert client.post("/api/recommendations", json={}).json()["cold_start"]
 
 
-def test_library_export_history_and_session_isolation(client, app_config):
+def test_library_export_and_session_isolation(client, app_config):
     assert client.get("/api/library").json()["ids"] == []
-    client.get("/api/search", params={"q": "graph"})
     assert client.post("/api/library/P6").json() == {"saved": True}
     assert client.post("/api/library/P6").status_code == 200
-    library = client.get("/api/library").json()
-    assert library["ids"] == ["P6"] and library["history"] == ["graph"]
+    assert client.get("/api/library").json()["ids"] == ["P6"]
     export = client.get("/api/library/export", params={"format": "json"})
     assert json.loads(export.text)[0]["id"] == "P6"
     assert "attachment" in export.headers["content-disposition"]
@@ -93,7 +91,7 @@ def test_library_export_history_and_session_isolation(client, app_config):
     assert "@article{P6," in bibtex and r"\&" in bibtex
     assert "An Nguyen and Binh Tran" in bibtex and "10.1234/P6" in bibtex
     with TestClient(create_app(**app_config)) as other:
-        assert other.get("/api/library").json() == {"ids": [], "items": [], "history": []}
+        assert other.get("/api/library").json() == {"ids": [], "items": []}
         other.cookies.set("rl_profile", client.cookies["rl_profile"])
         assert other.get("/api/library").json()["ids"] == ["P6"]
     assert client.delete("/api/library/P6").json() == {"saved": False}

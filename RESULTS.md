@@ -8,14 +8,14 @@ Test 1 keeps the papers up to 2020 and hides a third of the references of 219 la
 
 | Method | Test 1 nDCG@10 | Hit@10 | Test 2 nDCG@10 | Hit@10 | Test 3 nDCG@10 | Hit@10 | Median ms |
 |---|---|---|---|---|---|---|---|
-| Popularity (PageRank) | 0.032 | 0.178 | 0.047 | 0.308 | 0.038 | 0.192 | n/a |
-| Content (TF-IDF) | 0.110 | 0.365 | 0.068 | 0.224 | 0.070 | 0.217 | n/a |
-| Personalized PageRank | 0.121 | 0.365 | 0.047 | 0.228 | 0.174 | 0.533 | n/a |
-| Cocitation | 0.173 | 0.525 | 0.099 | 0.396 | 0.305 | 0.750 | 23.4 |
-| Random walk (P3) | 0.220 | 0.616 | 0.118 | 0.428 | 0.345 | 0.783 | 25.4 |
-| Hybrid (content + PPR) | 0.143 | 0.416 | 0.070 | 0.236 | 0.112 | 0.333 | 25.5 |
-| Rank fusion | 0.207 | 0.580 | 0.113 | 0.420 | 0.259 | 0.708 | 26.5 |
-| Learning to rank | 0.261 | 0.685 | 0.152 | 0.472 | 0.303 | 0.750 | 66.5 |
+| Popularity (PageRank) | 0.032 | 0.178 | 0.047 | 0.308 | 0.038 | 0.192 | 3.5 |
+| Content (TF-IDF) | 0.110 | 0.365 | 0.068 | 0.224 | 0.070 | 0.217 | 3.2 |
+| Personalized PageRank | 0.121 | 0.365 | 0.047 | 0.228 | 0.174 | 0.533 | 16.2 |
+| Cocitation | 0.173 | 0.525 | 0.099 | 0.396 | 0.305 | 0.750 | 3.2 |
+| Random walk (P3) | 0.220 | 0.616 | 0.118 | 0.428 | 0.345 | 0.783 | 3.6 |
+| Hybrid (content + PPR) | 0.143 | 0.416 | 0.070 | 0.236 | 0.112 | 0.333 | 15.7 |
+| Rank fusion | 0.207 | 0.580 | 0.113 | 0.420 | 0.259 | 0.708 | 17.6 |
+| Learning to rank | 0.261 | 0.685 | 0.152 | 0.472 | 0.303 | 0.750 | 46.9 |
 
 Precision@10 is the share of the ten suggestions that are hidden papers. MAP@10 averages, over tasks, the precision at each hit in the top ten divided by the number of hidden papers.
 
@@ -30,7 +30,7 @@ Precision@10 is the share of the ten suggestions that are hidden papers. MAP@10 
 | Rank fusion | 0.086 | 0.128 | 0.076 | 0.054 | 0.109 | 0.161 |
 | Learning to rank | 0.110 | 0.166 | 0.090 | 0.083 | 0.124 | 0.196 |
 
-Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [author_next.json](artifacts/author_next.json), [holdout_fusion.json](artifacts/holdout_fusion.json), [latency_recommend.json](artifacts/latency_recommend.json).
+Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [author_next.json](artifacts/author_next.json), [random_split.json](artifacts/random_split.json), [latency_recommend.json](artifacts/latency_recommend.json).
 
 ## Paired differences
 
@@ -46,11 +46,11 @@ Differences in nDCG@10 on the same tasks, with 95% paired bootstrap intervals (2
 | Learning to rank − random walk | **+0.041 [0.015, 0.067]** | **+0.035 [0.018, 0.052]** | **−0.042 [−0.080, −0.003]** |
 | Learning to rank − rank fusion | **+0.054 [0.027, 0.081]** | **+0.039 [0.021, 0.059]** | +0.044 [−0.001, 0.087] |
 
-Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [author_next.json](artifacts/author_next.json), [holdout_fusion.json](artifacts/holdout_fusion.json).
+Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [author_next.json](artifacts/author_next.json), [random_split.json](artifacts/random_split.json).
 
-## Choosing the random walk
+## Choosing the walk
 
-Each setting ranks every candidate it reaches by its score alone. The choice uses only the 219 validation tasks of cut year 2018; the tests were read afterwards.
+Random walks (P3, RP3beta, personalized SALSA), a linear item model (EASE) and matrix factorization (iALS) on the citation graph, where a citing paper is a user and the papers it cites are its items. Each setting ranks every candidate it scores above zero. The choice uses only the 219 validation tasks of cut year 2018.
 
 | Setting | Validation | Test 1 | Test 2 | Test 3 |
 |---|---|---|---|---|
@@ -63,6 +63,9 @@ Each setting ranks every candidate it reaches by its score alone. The choice use
 | EASE, lambda 5 | 0.184 | 0.218 | 0.091 | 0.376 |
 | EASE, lambda 20 | 0.190 | 0.227 | 0.105 | 0.376 |
 | EASE, lambda 100 | 0.185 | 0.214 | 0.104 | 0.348 |
+| iALS, factors 32, lambda 1 | 0.186 | 0.223 | 0.115 | 0.337 |
+| iALS, factors 64, lambda 10 | 0.185 | 0.224 | 0.096 | 0.348 |
+| iALS, factors 128, lambda 10 | 0.182 | 0.212 | 0.074 | 0.319 |
 | P3, half life 2 | 0.213 | 0.222 | 0.123 | 0.299 |
 | P3, half life 4 | 0.214 | 0.220 | 0.118 | 0.345 |
 | P3, half life 8 | 0.210 | 0.219 | 0.112 | 0.363 |
@@ -87,7 +90,7 @@ nDCG@10 and paired differences.
 | Rank fusion | 0.207 | 0.209 | 0.156 |
 | Learning to rank | 0.261 | 0.247 | 0.212 |
 | Random walk − cocitation | **+0.047 [0.022, 0.073]** | +0.018 [−0.004, 0.043] | +0.014 [−0.011, 0.041] |
-| Learning to rank − random walk | **+0.041 [0.015, 0.067]** | +0.027 [−0.000, 0.053] | **+0.045 [0.012, 0.080]** |
+| Learning to rank − random walk | **+0.041 [0.015, 0.067]** | +0.027 [0.000, 0.053] | **+0.045 [0.012, 0.080]** |
 | Learning to rank − rank fusion | **+0.054 [0.027, 0.081]** | **+0.038 [0.008, 0.066]** | **+0.056 [0.027, 0.089]** |
 
 Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [temporal_recovery_2021.json](artifacts/temporal_recovery_2021.json), [temporal_recovery_2022.json](artifacts/temporal_recovery_2022.json).
@@ -100,11 +103,13 @@ Same candidates, signals and 2,081 training tasks. Validation uses the 219 tasks
 |---|---|---|---|---|
 | Logistic regression | 0.226 | 0.239 | 0.154 | 0.260 |
 | Gradient boosting, raw signals | 0.248 | 0.232 | 0.124 | 0.262 |
+| Gradient boosting, no embedding signals | 0.262 | 0.238 | 0.139 | 0.291 |
 | Gradient boosting, raw signals and ranks (app) | 0.266 | 0.261 | 0.152 | 0.303 |
 | XGBoost classifier | 0.253 | 0.247 | 0.147 | 0.294 |
 | XGBoost, ranking objective | 0.253 | 0.261 | 0.155 | 0.318 |
+| Gradient boosting, no embedding signals − app model |  | **−0.024 [−0.041, −0.006]** | **−0.014 [−0.025, −0.003]** | −0.012 [−0.044, 0.019] |
 | XGBoost classifier − app model |  | −0.014 [−0.029, 0.001] | −0.005 [−0.017, 0.006] | −0.009 [−0.032, 0.015] |
-| XGBoost, ranking objective − app model |  | −0.000 [−0.017, 0.016] | +0.003 [−0.011, 0.018] | +0.015 [−0.010, 0.041] |
+| XGBoost, ranking objective − app model |  | 0.000 [−0.017, 0.016] | +0.003 [−0.011, 0.018] | +0.015 [−0.010, 0.041] |
 | Logistic regression − app model |  | −0.022 [−0.045, 0.000] | +0.001 [−0.014, 0.017] | **−0.043 [−0.072, −0.014]** |
 
 Source: [ltr_learners.json](artifacts/ltr_learners.json).
@@ -115,13 +120,13 @@ Every ranker reorders the same candidates, the first 20 or 100 papers of rank fu
 
 | Ranker | Candidates | Test 1 | Test 2 | Test 3 | Median time |
 |---|---|---|---|---|---|
-| Rank fusion order | 20 | 0.207 | 0.113 | 0.259 | 27 ms |
-| Learning to rank | 20 | 0.236 | 0.146 | 0.312 | 67 ms |
+| Rank fusion order | 20 | 0.207 | 0.113 | 0.259 | 18 ms |
+| Learning to rank | 20 | 0.236 | 0.146 | 0.312 | 47 ms |
 | SLM Qwen2.5 0.5B | 20 | 0.148 | 0.078 | 0.155 | 3.48 s |
 | SLM Qwen2.5 1.5B | 20 | 0.186 | 0.114 | 0.193 | 6.17 s |
 | LLM GLM 5.3 Flash, text only | 20 | 0.204 | 0.122 | 0.250 | 110.61 s |
 | LLM GLM 5.3 Flash, with citation evidence | 20 | 0.202 | 0.127 | 0.303 | 221.95 s |
-| Learning to rank | 100 | 0.260 | 0.149 | 0.302 | 67 ms |
+| Learning to rank | 100 | 0.260 | 0.149 | 0.302 | 47 ms |
 | SLM Qwen2.5 0.5B | 100 | 0.067 | 0.040 | 0.075 | 14.00 s |
 | SLM Qwen2.5 1.5B | 100 | 0.127 | 0.068 | 0.088 | 24.71 s |
 | LLM GLM 5.3 Flash, with citation evidence | 100 | 0.242 | 0.137 | 0.310 | 201.53 s |
@@ -136,12 +141,13 @@ Source: [slm_ranker.json](artifacts/slm_ranker.json), [slm_ranker_pool100.json](
 
 ## Opinion mining of peer reviews
 
-PeerRead ICLR 2017 reviews, 1,082 training, 123 development and 115 test, split by paper. Labels from the reviewer's score: up to 4 critical, 5 or 6 mixed, from 7 positive. Intervals come from a bootstrap over test papers. Development macro F1 of the classifier: 0.447.
+PeerRead ICLR 2017 reviews, 1,082 training, 123 development and 115 test, split by paper. Labels from the reviewer's score: up to 4 critical, 5 or 6 mixed, from 7 positive. Intervals come from a bootstrap over test papers. Development macro F1 of the classifier: 0.447; of the aspect rules, 0.436 with our lexicon and 0.322 with the lexicon of Hu and Liu (2004).
 
 | Method | Macro F1 | 95% interval | Accuracy |
 |---|---|---|---|
 | Majority label | 0.181 | [0.139, 0.222] | 0.374 |
-| Aspect lexicon | 0.436 | [0.333, 0.528] | 0.443 |
+| Aspect rules, our lexicon | 0.443 | [0.342, 0.538] | 0.452 |
+| Aspect rules, Hu and Liu lexicon | 0.382 | [0.285, 0.475] | 0.409 |
 | TF-IDF + logistic regression | 0.469 | [0.362, 0.552] | 0.461 |
 
 ## Reviewer score from the review text
@@ -155,10 +161,16 @@ The RMSE of the proposal, on the reviewer's score from 1 to 10. The penalty was 
 
 ## Diversity on Test 3
 
-| Ranker | nDCG@10 | Diversity | Corpus coverage |
-|---|---|---|---|
-| Hybrid | 0.112 | 0.406 | 8.46% |
-| Hybrid + MMR, weight 0.15 | 0.130 | 0.501 | 9.93% |
+MMR reranks the best 150 papers; diversity is one minus the mean TF-IDF cosine between the ten papers of a list, and coverage the share of the corpus in at least one top ten.
+
+| Ranker | MMR weight | nDCG@10 | Change from no MMR | Diversity | Corpus coverage |
+|---|---|---|---|---|---|
+| Random walk (P3) | 0 | 0.345 |  | 0.880 | 10.29% |
+| Random walk (P3) | 0.15 | 0.346 | +0.001 [−0.004, 0.005] | 0.894 | 10.88% |
+| Random walk (P3) | 0.3 | 0.348 | +0.003 [−0.006, 0.012] | 0.904 | 11.15% |
+| Learning to rank | 0 | 0.303 |  | 0.857 | 10.46% |
+| Learning to rank | 0.15 | 0.301 | −0.002 [−0.009, 0.005] | 0.877 | 10.54% |
+| Learning to rank | 0.3 | 0.292 | −0.011 [−0.025, 0.001] | 0.892 | 10.43% |
 
 ## Search check on SciFact
 
@@ -171,7 +183,7 @@ The RMSE of the proposal, on the reviewer's score from 1 to 10. The penalty was 
 | Embedding | 0.721 | [0.680, 0.763] | 0.686 | 64.8 |
 | BM25 + embedding, merged | 0.697 | [0.654, 0.739] | 0.657 | 60.9 |
 
-Source: [results.json](artifacts/results.json), [review_predictions.jsonl](artifacts/review_predictions.jsonl), [retrieval_per_query.jsonl](artifacts/retrieval_per_query.jsonl), [recommendation_per_paper.jsonl](artifacts/recommendation_per_paper.jsonl).
+Source: [results.json](artifacts/results.json), [review_predictions.jsonl](artifacts/review_predictions.jsonl), [retrieval_per_query.jsonl](artifacts/retrieval_per_query.jsonl), [random_split.json](artifacts/random_split.json).
 
 ## Collection and citation graph
 
@@ -187,7 +199,7 @@ Source: [results.json](artifacts/results.json), [review_predictions.jsonl](artif
 | Spearman, PageRank and citations inside the corpus | 0.963 |
 | Spearman, PageRank and OpenAlex citation counts | 0.625 |
 | Conference catalog papers, with an abstract | 132,114, 74,523 |
-| Catalog search, median and 95th percentile ms | 37.8, 126.5 |
+| Catalog search, median and 95th percentile ms | 42.0, 141.5 |
 | Catalog URLs checked against robots.txt, disallowed | 391, 0 |
 
 ## Largest communities
@@ -232,12 +244,12 @@ Test 1 again with the arXiv abstracts filled in (102 papers), nDCG@10. The embed
 
 | Method | Snapshot | With arXiv abstracts | Difference |
 |---|---|---|---|
-| Popularity (PageRank) | 0.032 | 0.032 | +0.000 [0.000, 0.000] |
+| Popularity (PageRank) | 0.032 | 0.032 | 0.000 [0.000, 0.000] |
 | Content (TF-IDF) | 0.110 | 0.110 | +0.001 [−0.005, 0.006] |
-| Personalized PageRank | 0.121 | 0.121 | +0.000 [0.000, 0.000] |
-| Cocitation | 0.173 | 0.173 | +0.000 [0.000, 0.000] |
-| Random walk (P3) | 0.220 | 0.220 | +0.000 [0.000, 0.000] |
-| Hybrid (content + PPR) | 0.143 | 0.143 | +0.000 [−0.004, 0.004] |
+| Personalized PageRank | 0.121 | 0.121 | 0.000 [0.000, 0.000] |
+| Cocitation | 0.173 | 0.173 | 0.000 [0.000, 0.000] |
+| Random walk (P3) | 0.220 | 0.220 | 0.000 [0.000, 0.000] |
+| Hybrid (content + PPR) | 0.143 | 0.143 | 0.000 [−0.004, 0.004] |
 | Rank fusion | 0.207 | 0.211 | **+0.003 [0.000, 0.007]** |
 | Learning to rank | 0.261 | 0.262 | +0.001 [−0.005, 0.007] |
 

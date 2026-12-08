@@ -22,7 +22,7 @@ METHODS = {
     "ltr": "Learning to rank",
 }
 TESTS = ("Test 1, temporal split", "Test 2, author history", "Test 3, random split")
-TEST_FILES = ("temporal_recovery.json", "author_next.json", "holdout_fusion.json")
+TEST_FILES = ("temporal_recovery.json", "author_next.json", "random_split.json")
 BASELINES = ("popular", "content", "ppr", "cocitation", "walk", "hybrid", "fusion")
 METRICS = ("ndcg", "precision", "map", "recall", "hit")
 COMPARISONS = (("walk", "cocitation"), ("cocitation", "ppr"), ("cocitation", "content"), ("fusion", "hybrid"),
@@ -33,6 +33,15 @@ def engine_with_vectors(papers):
     """A MiningEngine with the embedding vectors that the learning to rank model reads, saved in artifacts/bge.npz.
     A paper whose text changed is embedded again."""
     return MiningEngine(papers, document_vectors(papers, VECTORS)[0])
+
+
+def year(paper):
+    return int(paper.get("year") or 0)
+
+
+def cut_engine(papers, cutoff):
+    """The corpus as it was at the end of the cut year: only the papers published up to then, and their links."""
+    return engine_with_vectors([p for p in papers if 0 < year(p) <= cutoff])
 
 
 def ranking_metrics(ranked, relevant, k=10):

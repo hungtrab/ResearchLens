@@ -24,8 +24,8 @@ def load(name):
     return json.loads((ROOT / "artifacts" / name).read_text())
 
 
-TEMPORAL, AUTHOR, HOLDOUT = load("temporal_recovery.json"), load("author_next.json"), load("holdout_fusion.json")
-TESTS = (TEMPORAL, AUTHOR, HOLDOUT)
+TEMPORAL, AUTHOR, RANDOM = load("temporal_recovery.json"), load("author_next.json"), load("random_split.json")
+TESTS = (TEMPORAL, AUTHOR, RANDOM)
 CUTS = {2020: TEMPORAL, 2021: load("temporal_recovery_2021.json"), 2022: load("temporal_recovery_2022.json")}
 LTR, LEARNERS, WALKS = load("ltr_model.json"), load("ltr_learners.json")["learners"], load("walk_selection.json")
 LATENCY = load("latency_recommend.json")["summary"]
@@ -35,6 +35,8 @@ ARXIV, ARXIV_TEST1 = load("arxiv_crawl.json"), load("temporal_recovery_arxiv.jso
 LLM20, GRAPH20, GRAPH100 = load("llm_ranker.json"), load("llm_ranker_graph.json"), load("llm_ranker_graph_pool100.json")
 SLM20, SLM100 = load("slm_ranker.json"), load("slm_ranker_pool100.json")
 TABLE = {row["method"]: row for row in results_table(ROOT / "artifacts")}
+MANIFEST = json.loads((ROOT / "data/conferences/manifest.json").read_text())
+REVIEWED = {json.loads(line)["paper_id"] for line in (ROOT / "data/reviews.jsonl").open() if line.strip()}
 
 
 def f3(x):
@@ -42,10 +44,13 @@ def f3(x):
 
 
 def bound(x):
-    return f3(x) if x >= 0 else "$-$" + f3(-x)
+    """A value that rounds to zero prints as 0.000, without a sign."""
+    return f3(abs(x)) if f3(abs(x)) == "0.000" or x >= 0 else "$-$" + f3(-x)
 
 
 def signed(x):
+    if f3(abs(x)) == "0.000":
+        return "0.000"
     return "+" + f3(x) if x >= 0 else "$-$" + f3(-x)
 
 
@@ -74,8 +79,9 @@ def slm(result, size):
 def walk_label(setting):
     """The row label of a walk setting, as in the report table."""
     names = {"cocitation": "Cocitation", "p3": "P3", "rp3beta": "RP3beta", "salsa": "Personalized SALSA",
-             "ease": "EASE"}
-    options = {"beta": "beta", "restart": "restart", "lam": "lambda", "half_life": "half life"}
+             "ease": "EASE", "ials": "iALS"}
+    options = {"beta": "beta", "restart": "restart", "lam": "lambda", "half_life": "half life", "factors": "factors",
+               "reg": "lambda"}
     extra = ", ".join(f"{options[k]} {v}" for k, v in setting["options"].items())
     return names[setting["method"]] + (f", {extra}" if extra else "")
 
@@ -86,8 +92,7 @@ def walk_label(setting):
 def test_main_table_row(method):
     row = TABLE[method]
     cells = [f3(v) for pair in zip(row["ndcg"], row["hit"]) for v in pair]
-    ms = f"{LATENCY[method]['p50_ms']:.1f}" if method in LATENCY else "n/a"
-    assert has_row(REPORT, [row["label"], *cells, ms])
+    assert has_row(REPORT, [row["label"], *cells, f"{LATENCY[method]['p50_ms']:.1f}"])
 
 
 PAIRED = {
@@ -160,6 +165,13 @@ def test_walk_claims():
     assert (f"there P3 without the weight reaches {f3(p3['test3'])} and EASE {f3(by['EASE, lambda 20']['test3'])}, "
             f"against {f3(chosen['test3'])} for the chosen walk") in REPORT
     assert f3(max(s["test3"] for s in WALKS["settings"])) == f3(by["EASE, lambda 20"]["test3"])
+    ease = max(s["validation"] for s in WALKS["settings"] if s["method"] == "ease")
+    ials = max(s["validation"] for s in WALKS["settings"] if s["method"] == "ials")
+    assert max(ease, ials) < p3["validation"]
+    assert f"but EASE and iALS reach at most {f3(ease)} and {f3(ials)}, below P3" in REPORT
+    lives = [s["validation"] for s in WALKS["settings"] if s["method"] == "p3" and "half_life" in s["options"]]
+    assert len(lives) == 3 and f3(max(lives) - min(lives)) == "0.004"
+    assert "the half lives 2, 4 and 8 differ by at most 0.004 on validation" in REPORT
 
 
 @pytest.mark.parametrize("label", ["Cocitation", "P3"])
@@ -171,10 +183,10 @@ def test_slide_walk_table_row(label):
 def test_slide_walk_table_bolds_the_chosen_walk():
     chosen = next(s for s in WALKS["settings"] if walk_label(s) == f"P3, half life {HALF_LIFE}")
     cells = [rf"\textbf{{{f3(chosen['validation'])}}}", *(rf"\textbf{{{f3(chosen[s])}}}" for s in SUITES)]
-    assert has_row(SLIDES, [rf"\textbf{{P3, half life {HALF_LIFE} (chosen)}}", *cells])
+    assert has_row(SLIDES, [rf"\textbf{{P3, half life {HALF_LIFE}}}", *cells])
     for label, row in (("RP3beta, $\\beta = 0.25$", "RP3beta, beta 0.25"),
-                       ("Personalized SALSA, $r = 0.5$", "Personalized SALSA, restart 0.5"),
-                       ("EASE, $\\lambda = 20$", "EASE, lambda 20")):
+                       ("SALSA, restart 0.5", "Personalized SALSA, restart 0.5"),
+                       ("EASE, $\\lambda = 20$", "EASE, lambda 20"), ("iALS, 32 factors", "iALS, factors 32, lambda 1")):
         s = next(x for x in WALKS["settings"] if walk_label(x) == row)
         assert has_row(SLIDES, [label, f3(s["validation"]), *(f3(s[t]) for t in SUITES)])
 
@@ -211,6 +223,7 @@ def test_cut_year_claims():
 
 
 LEARNER_LABELS = {"logistic": "Logistic regression", "hgb_no_ranks": "Gradient boosting, raw signals",
+                  "hgb_no_embedding": "Gradient boosting, no embedding signals",
                   "hgb": "Gradient boosting, raw signals and ranks (app)", "xgb": "XGBoost classifier",
                   "xgb_rank": "XGBoost, ranking objective"}
 
@@ -242,6 +255,15 @@ def test_learner_claims():
     assert f"the differences are {rank} and {span(LEARNERS['xgb_rank']['test']['test3']['minus_hgb'])}" in REPORT
     logistic = LEARNERS["logistic"]["test"]["test3"]["minus_hgb"]
     assert logistic["ci95"][1] < 0 and f"where the difference is {span(logistic)}" in REPORT
+    plain = LEARNERS["hgb_no_embedding"]
+    assert f"Without the two embedding signals it reaches {f3(plain['validation_ndcg'])} on validation" in REPORT
+    loss = [span(plain["test"][s]["minus_hgb"]) for s in SUITES]
+    assert f"the differences from the app model are {loss[0]}, {loss[1]} and {loss[2]}" in REPORT
+    gain = [plain["test"][s]["minus_fusion"] for s in SUITES[:2]]
+    assert all(d["ci95"][0] > 0 for d in gain)
+    assert f"the model still beats rank fusion by {span(gain[0])} and {span(gain[1])} on Tests 1 and 2" in REPORT
+    best = max(LEARNERS, key=lambda k: LEARNERS[k]["test"]["test3"]["ndcg"])
+    assert best == "xgb_rank" and f"Its {f3(LEARNERS[best]['test']['test3']['ndcg'])} on Test 3 is the best" in REPORT
 
 
 def test_training_setup_is_described():
@@ -304,11 +326,15 @@ def test_language_model_claims():
     assert all(d["ci95"][0] < 0 < d["ci95"][1] for d in graph)
     assert f"the differences are {span(graph[0])}, {span(graph[1])} and {span(graph[2])}, all within noise" in REPORT
     assert f"it reaches {three([GRAPH100['suites'][s]['ndcg'] for s in SUITES])}" in REPORT
-    assert f"reaches {three([GRAPH100['suites'][s]['ndcg'] for s in SUITES])}, within noise" in SLIDES
     seconds, ms = f"{GRAPH100['seconds_per_request']['p50']:.0f}", f"{LATENCY['ltr']['p50_ms']:.0f}"
     assert f"takes about {seconds} seconds, against {ms} milliseconds" in REPORT
     assert f"needs {seconds} seconds per request instead of {ms} milliseconds" in REPORT
-    assert f"{seconds} s per request against {ms} ms" in SLIDES
+    assert all(GRAPH100["suites"][s]["ndcg"] > GRAPH20["suites"][s]["ndcg"] for s in SUITES)
+    pool = [GRAPH100["baselines"][s]["ltr_pool"]["ndcg"] > LLM20["baselines"][s]["ltr_pool"]["ndcg"] for s in SUITES]
+    assert pool == [True, True, False]
+    assert "The longer lists help the LLM in all three tests and learning to rank on Tests 1 and 2" in REPORT
+    differences = ", ".join(signed(d["mean"]) for d in graph[:2])
+    assert f"Its differences from learning to rank are {differences} and {signed(graph[2]['mean'])}" in SLIDES
     pool20 = [percent(LLM20["baselines"][s]["pool_recall"]) for s in SUITES]
     pool100 = [percent(GRAPH100["baselines"][s]["pool_recall"]) for s in SUITES]
     assert (f"the first 20 candidates of rank fusion hold {pool20[0]}, {pool20[1]} and {pool20[2]} of the hidden "
@@ -358,7 +384,14 @@ def opinion_claims():
     lr, lexicon, majority = by["tfidf_logreg"], by["aspect_lexicon"], by["majority"]
     low, high = lr["macro_f1_ci95"]
     yield f"macro F1 of {f3(lr['macro_f1'])} [{f3(low)}, {f3(high)}] and accuracy {f3(lr['accuracy'])}"
-    yield f"aspect lexicon reaches {f3(lexicon['macro_f1'])}"
+    yield (f"The aspect rules reach {f3(lexicon['macro_f1'])} with our words and "
+           f"{f3(by['aspect_lexicon_hu_liu']['macro_f1'])} with the lexicon of Hu and Liu")
+    dev = opinion["lexicon_dev_macro_f1"]
+    assert dev["hu_liu"] < dev["ours"]
+    yield f"does worse on the development reviews, with macro F1 {f3(dev['hu_liu'])} against {f3(dev['ours'])}"
+    words = [sum(1 for w in (ROOT / "data/opinion_lexicon" / name).read_text(encoding="utf8").splitlines()
+                 if w.strip() and not w.startswith(";")) for name in ("positive-words.txt", "negative-words.txt")]
+    yield f"with {words[0]:,} positive and {words[1]:,} negative words of general English"
     yield f"most common label {f3(majority['macro_f1'])}"
     yield f"development reviews was {f3(opinion['dev_macro_f1'])}"
     yield f"with macro F1 of {f3(lr['macro_f1'])}"
@@ -382,6 +415,12 @@ def opinion_claims():
     reviewed = sum(papers.values())
     isolated = RESULTS["graph"]["isolated_sources"]["PeerRead"]
     yield f"{isolated} of the {reviewed} reviewed papers have no citation links in the corpus"
+    assert len(REVIEWED) == reviewed
+    yield f"It reads the peer reviews of the {reviewed} papers that have them"
+    yield f"Only the {reviewed} papers of PeerRead's ICLR 2017 set have reviews"
+    yield f"but {isolated} of the {reviewed} papers with reviews have no citation links in our data"
+    shown = [pid for test in TESTS for o in test["observations"] for pid in o["methods"]["ltr"]["top10"]]
+    yield f"In the three tests, {sum(p in REVIEWED for p in shown)} of the {len(shown):,} suggestions of learning to rank has reviews"
 
 
 def search_and_speed_claims():
@@ -400,12 +439,17 @@ def search_and_speed_claims():
     yield f"within noise of the embedding alone at {span(paired['merged_minus_embedding'])}"
     yield (f"on the {prefix['claims']} training claims it scored {f3(prefix['model_card'])} against "
            f"{f3(prefix['none'])} without it")
-    rec = {s["method"]: s for s in RESULTS["recommendation"]["summary"]}
-    plain, mmr = rec["hybrid"], rec["hybrid_mmr"]
-    assert f3(plain["ndcg_at_10"]) == f3(TABLE["hybrid"]["ndcg"][2])
-    yield f"from {f3(plain['diversity'])} to {f3(mmr['diversity'])}"
-    yield f"from {100 * plain['catalog_coverage']:.2f}\\% to {100 * mmr['catalog_coverage']:.2f}\\%"
-    yield f"from {f3(plain['ndcg_at_10'])} to {f3(mmr['ndcg_at_10'])}"
+    mmr = {(r["method"], r["weight"]): r for r in RANDOM["diversity"]}
+    assert f3(mmr["walk", 0]["ndcg"]) == f3(TABLE["walk"]["ndcg"][2]) and f3(mmr["ltr", 0]["ndcg"]) == f3(TABLE["ltr"]["ndcg"][2])
+    yield (f"With $\\lambda = 0.15$ it rises from {f3(mmr['walk', 0]['diversity'])} to {f3(mmr['walk', 0.15]['diversity'])} "
+           f"for the walk and from {f3(mmr['ltr', 0]['diversity'])} to {f3(mmr['ltr', 0.15]['diversity'])} for learning to "
+           f"rank, and nDCG@10 changes by {span(mmr['walk', 0.15]['minus_no_mmr'])} and "
+           f"{span(mmr['ltr', 0.15]['minus_no_mmr'])}")
+    yield (f"With $\\lambda = 0.3$ diversity reaches {f3(mmr['walk', 0.3]['diversity'])} and "
+           f"{f3(mmr['ltr', 0.3]['diversity'])}, and nDCG@10 of learning to rank changes by "
+           f"{span(mmr['ltr', 0.3]['minus_no_mmr'])}")
+    coverage = [100 * r["coverage"] for r in RANDOM["diversity"]]
+    yield f"stays between {min(coverage):.2f}\\% and {max(coverage):.2f}\\%"
     lat = {x["method"]: x for x in RESULTS["latency"]["summary"]}
     yield (f"takes {lat['bm25']['p50_ms']:.1f} ms at the median with BM25 and {lat['bm25_embedding']['p50_ms']:.1f} ms "
            "with the merged search")
@@ -432,7 +476,17 @@ def data_and_graph_claims():
     yield f"A check of the {ROBOTS['urls']} URLs of the final crawl against the robots.txt of their hosts finds none"
     yield f"a catalog of {CATALOG['papers']:,} papers from eight AI conferences"
     yield f"{CATALOG['papers']:,} in the catalog; an app"
-    yield f"OpenAlex for AAAI and missing fields & {CATALOG['papers']:,} papers"
+    yield f"OpenAlex API for AAAI and missing fields & {CATALOG['papers']:,} papers"
+    hosts = {}
+    for url in {u for source in MANIFEST["sources"] for u in source.get("urls", [])}:
+        host = url.split("/")[2]
+        hosts[host] = hosts.get(host, 0) + 1
+    pages = sum(n for h, n in hosts.items() if h not in ("api.openalex.org", "raw.githubusercontent.com"))
+    yield (f"Crawl of {pages} HTML pages with the official paper lists of ICLR, NeurIPS, ICML and CVPR, "
+           f"{hosts['raw.githubusercontent.com']} XML files of the ACL Anthology for ACL, EMNLP and NAACL, and "
+           f"{hosts['api.openalex.org']} pages of the OpenAlex API")
+    yield (f"{g['sources']['OpenAlex']:,} harvested through the OpenAlex API, and {g['sources']['PeerRead']} from the "
+           "PeerRead data set")
     yield f"A search in the conference catalog of {CATALOG['papers']:,} papers"
     yield f"changed the catalog from 129,596 papers to {CATALOG['papers']:,}"
     yield (f"The graph keeps only the {TEMPORAL['historical_papers']:,} papers published up to 2020, with "
@@ -442,9 +496,8 @@ def data_and_graph_claims():
     yield f"For {AUTHOR['authors']} authors"
     yield f"median size of {AUTHOR['median_library']:.0f}"
     yield f"{AUTHOR['targets']:,} in total"
-    rec = RESULTS["recommendation"]
-    yield f"{rec['tasks']} papers lose {rec['masked_edges']} random citation links"
-    yield f"Test 3 hides {rec['masked_edges']} random links"
+    yield f"{RANDOM['tasks']} papers lose {RANDOM['hidden_links']} random citation links"
+    yield f"Test 3 hides {RANDOM['hidden_links']} random links"
 
 
 def arxiv_claims():
@@ -531,14 +584,18 @@ def test_hits_leaders_sit_in_one_community():
 # ---------- slides ----------
 
 def slide_claims():
-    yield f"Cocitation scores {three(TABLE['cocitation']['ndcg'])}"
-    yield f"The walk reaches {three(TABLE['walk']['ndcg'])}"
-    yield f"Learning to rank reaches {three(TABLE['ltr']['ndcg'])}, with Hit@10 of {three(TABLE['ltr']['hit'])}"
+    hits = TABLE["ltr"]["hit"]
+    yield f"Learning to rank is the best on Tests 1 and 2, with Hit@10 of {f3(hits[0])} and {f3(hits[1])}"
     gains = ", ".join(signed(d["mean"]) for d in PAIRED["Random walk $-$ cocitation"][:2])
     yield f"the walk beats cocitation by {gains} and {signed(PAIRED['Random walk $-$ cocitation'][2]['mean'])}"
     by = {s["method"]: s for s in RESULTS["opinion"]["summary"]}
     yield f"\\bigmetric{{{f3(by['tfidf_logreg']['macro_f1'])}}}"
-    yield f"Aspect lexicon {f3(by['aspect_lexicon']['macro_f1'])}, majority label {f3(by['majority']['macro_f1'])}"
+    yield f"Aspect rules {f3(by['aspect_lexicon']['macro_f1'])}, with the Hu and Liu lexicon {f3(by['aspect_lexicon_hu_liu']['macro_f1'])}"
+    papers = RESULTS["opinion"]["paper_counts"]
+    yield f"{RESULTS['graph']['isolated_sources']['PeerRead']} of the {sum(papers.values())} reviewed papers have no citation links"
+    yield f"\\bigmetric{{{RESULTS['opinion']['split_sizes']['train'] + RESULTS['opinion']['split_sizes']['dev'] + RESULTS['opinion']['split_sizes']['test']:,}}}"
+    yield f"Eight topic queries, {g_sources()['OpenAlex']:,} papers"
+    yield f"{g_sources()['PeerRead']} ICLR 2017 papers and their reviews"
     g = RESULTS["graph"]
     yield f"{g['communities']} communities, modularity {f3(g['modularity'])}"
     yield f"(Spearman {f3(g['pagerank_indegree_spearman'])})"
@@ -546,15 +603,41 @@ def slide_claims():
     yield f"\\bigmetric{{{g['edges']:,}}}"
     yield f"\\bigmetric{{{CATALOG['papers']:,}}}"
     yield f"None of the {ROBOTS['urls']} catalog URLs is disallowed by robots.txt"
-    yield (f"Found {ARXIV['without_abstract']['abstracts_filled']}. Precision {f3(ARXIV['check_set']['precision'])} "
-           f"on {ARXIV['check_set']['papers']} papers with a known arXiv ID")
+    missing = ARXIV["without_abstract"]
+    yield f"Title search for {missing['papers']} papers without an abstract. Found {missing['abstracts_filled']}."
     yield f"\\bigmetric{{{TEMPORAL['tasks']}}}"
     yield f"\\bigmetric{{{AUTHOR['authors']}}}"
-    yield f"\\bigmetric{{{RESULTS['recommendation']['masked_edges']}}}"
-    yield f"{LATENCY['ltr']['p50_ms']:.0f} ms per recommendation"
+    yield f"\\bigmetric{{{RANDOM['hidden_links']}}}"
+    yield f"with learning to rank, in {LATENCY['ltr']['p50_ms']:.0f} ms"
+    yield f"in {LATENCY['ltr']['p50_ms']:.0f} ms. A language model"
     rating = {r["method"]: r for r in RESULTS["opinion"]["rating"]["summary"]}
     yield f"\\bigmetric{{{f3(rating['tfidf_ridge']['rmse'])}}}"
-    yield f"Predicting the mean score gives RMSE {f3(rating['train_mean']['rmse'])}"
+    yield f"Mean score: RMSE {f3(rating['train_mean']['rmse'])}"
+
+
+def g_sources():
+    return RESULTS["graph"]["sources"]
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_slide_results_table_row(method):
+    """The slide table bolds the best nDCG@10 of each test."""
+    cells = []
+    for t, value in enumerate(TABLE[method]["ndcg"]):
+        best = max(TABLE[m]["ndcg"][t] for m in METHODS)
+        cells.append(rf"\textbf{{{f3(value)}}}" if value == best else f3(value))
+    assert has_row(SLIDES, [TABLE[method]["label"], *cells])
+
+
+def test_slide_language_model_table():
+    ms = f"{LATENCY['ltr']['p50_ms']:.0f} ms"
+    assert has_row(SLIDES, ["Learning to rank", *(f3(GRAPH100["baselines"][s]["ltr_pool"]["ndcg"]) for s in SUITES), ms])
+    big = slm(SLM100, "1.5b")
+    assert has_row(SLIDES, ["SLM, Qwen2.5 1.5B, one paper at a time", *(f3(big["suites"][s]["ndcg"]) for s in SUITES),
+                            f"{big['seconds_per_request']['p50']:.2f} s"])
+    assert has_row(SLIDES, ["LLM, GLM 5.3 Flash, with citation evidence",
+                            *(f3(GRAPH100["suites"][s]["ndcg"]) for s in SUITES),
+                            f"{GRAPH100['seconds_per_request']['p50']:.2f} s"])
 
 
 @pytest.mark.parametrize("claim", list(slide_claims()))
@@ -603,7 +686,8 @@ def prose(text):
 
 
 # Hyphenated names that the documents may use; every other hyphenated word is a compound to write without the hyphen.
-NAMES = {"TF-IDF", "bge-small", "bge-small-en-v1.5", "scikit-learn", "SHA-256", "Zero-Shot", "User-Agent"}
+NAMES = {"TF-IDF", "bge-small", "bge-small-en-v1.5", "scikit-learn", "SHA-256", "Zero-Shot", "User-Agent",
+         "Human-level"}  # the last is a paper title
 
 
 @pytest.mark.parametrize("text", [REPORT, SLIDES], ids=["report", "slides"])

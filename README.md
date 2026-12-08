@@ -11,15 +11,15 @@ Recommending what to read next from a library of saved papers. Group 5, IT4868E 
 
 ## What it does
 
-A student saves a few papers on a topic. ResearchLens ranks the other papers of a collection gathered from the web and shows why each one is suggested: the papers that cite it together with a saved paper, its citation links to the library, and what peer reviewers wrote about it.
+A student saves a few papers on a topic. ResearchLens ranks the other papers of the corpus and shows why each one is suggested: the papers that cite it together with a saved paper and its citation links to the library. For a paper with peer reviews, the paper view also shows what the reviewers wrote.
 
 The project uses the three parts of the course.
 
-- **Crawling.** A harvester for the OpenAlex API built the corpus of 3,595 papers with 13,481 citation links between them. A crawler for the arXiv API looks up the abstracts the corpus lacks. A crawler for the official paper lists of eight AI conferences built a catalog of 132,114 papers from 2020 to 2026. Both crawlers read robots.txt first and skip the paths it disallows.
+- **Crawling.** A harvester for the OpenAlex API collected 3,171 of the 3,595 papers of the corpus; the other 424 come from the PeerRead data set, which we downloaded. The corpus has 13,481 citation links. A crawler for the arXiv API looks up the abstracts the corpus lacks; it follows the API terms, at most one request every five seconds. A crawler for the official paper lists of eight AI conferences built a catalog of 132,114 papers from 2020 to 2026; it reads robots.txt first and skips the paths it disallows.
 - **Link analysis.** Citations are treated like hyperlinks: PageRank, personalized PageRank, HITS, Louvain communities, cocitation and a random walk on the citation graph.
-- **Content and opinion mining.** TF-IDF, BM25 and a small embedding model (bge-small-en-v1.5, run on the CPU) over titles and abstracts, and opinion mining of 1,320 peer reviews from OpenReview (PeerRead ICLR 2017): a label for each review, a predicted reviewer score, and the sentences about novelty, soundness, evaluation, clarity and reproducibility.
+- **Content and opinion mining.** TF-IDF, BM25 and a small embedding model (bge-small-en-v1.5, run on the CPU) over titles and abstracts, and opinion mining of 1,320 peer reviews first posted on OpenReview (PeerRead ICLR 2017): a label for each review, a predicted reviewer score, and the sentences about novelty, soundness, evaluation, clarity and reproducibility. Almost all reviewed papers have no citation links in the corpus, so the reviews appear in the paper view and rarely next to a suggestion.
 
-The recommender reads the citation graph the way a recommender system reads user and item data: a citing paper is a user, and the papers it cites are its items. The default ranking is a learning to rank model, gradient boosting over eleven signals, trained on 2,081 tasks built from older years. Its strongest signal is a three step random walk from the saved papers (P3, Cooper et al., 2014) in which the vote of a citing paper halves every four years. The walk was chosen among P3, RP3beta, personalized SALSA and EASE on validation tasks only.
+The recommender reads the citation graph the way a recommender system reads user and item data: a citing paper is a user, and the papers it cites are its items. The default ranking is a learning to rank model, gradient boosting over eleven signals, trained on 2,081 tasks built from older years. Its strongest signal is a three step random walk from the saved papers (P3, Cooper et al., 2014) in which the vote of a citing paper halves every four years. The walk was chosen on validation tasks only, among the random walks P3, RP3beta and personalized SALSA, the linear item model EASE and the matrix factorization iALS.
 
 | nDCG@10 | Test 1, temporal split | Test 2, author history | Test 3, random split |
 |---|---|---|---|

@@ -17,10 +17,16 @@ def f3(x):
     return f"{x:.3f}"
 
 
+def number(x, sign=False):
+    """Three decimals with a real minus sign; a value that rounds to zero is 0.000."""
+    text = f"{x:+.3f}" if sign else f"{x:.3f}"
+    return "0.000" if float(text) == 0 else text.replace("-", "\u2212")
+
+
 def span(d):
     """Mean difference and 95% interval; bold when the interval excludes zero."""
     low, high = d["ci95"]
-    text = f"{d['mean']:+.3f} [{low:.3f}, {high:.3f}]".replace("-", "\u2212")
+    text = f"{number(d['mean'], sign=True)} [{number(low)}, {number(high)}]"
     return f"**{text}**" if low > 0 or high < 0 else text
 
 
@@ -97,13 +103,14 @@ def cut_years():
 
 def learners():
     labels = {"logistic": "Logistic regression", "hgb_no_ranks": "Gradient boosting, raw signals",
+              "hgb_no_embedding": "Gradient boosting, no embedding signals",
               "hgb": "Gradient boosting, raw signals and ranks (app)", "xgb": "XGBoost classifier",
               "xgb_rank": "XGBoost, ranking objective"}
     result = load("ltr_learners.json")["learners"]
     rows = [[label, f3(result[k]["validation_ndcg"]), *(f3(result[k]["test"][s]["ndcg"]) for s in SUITES)]
             for k, label in labels.items()]
     rows += [[f"{labels[k]} \u2212 app model", "", *(span(result[k]["test"][s]["minus_hgb"]) for s in SUITES)]
-             for k in ("xgb", "xgb_rank", "logistic")]
+             for k in ("hgb_no_embedding", "xgb", "xgb_rank", "logistic")]
     return ["## Learners for the learning to rank model",
             "Same candidates, signals and 2,081 training tasks. Validation uses the 219 tasks of cut year 2018.",
             table(["Learner", "Validation", "Test 1", "Test 2", "Test 3"], rows), source("ltr_learners.json")]
@@ -112,8 +119,9 @@ def learners():
 def walks():
     result = load("walk_selection.json")
     names = {"cocitation": "Cocitation", "p3": "P3", "rp3beta": "RP3beta", "salsa": "Personalized SALSA",
-             "ease": "EASE"}
-    options = {"beta": "beta", "restart": "restart", "lam": "lambda", "half_life": "half life"}
+             "ease": "EASE", "ials": "iALS"}
+    options = {"beta": "beta", "restart": "restart", "lam": "lambda", "half_life": "half life", "factors": "factors",
+               "reg": "lambda"}
 
     def label(setting):
         extra = ", ".join(f"{options[k]} {v}" for k, v in setting["options"].items())
@@ -121,9 +129,11 @@ def walks():
 
     rows = [[label(s), f3(s["validation"]), *(f3(s[t]) for t in SUITES)] for s in result["settings"]]
     gains = [["Chosen walk \u2212 cocitation", *(span(result["chosen_minus_cocitation"][t]) for t in SUITES)]]
-    return ["## Choosing the random walk",
-            f"Each setting ranks every candidate it reaches by its score alone. The choice uses only the "
-            f"{result['validation_tasks']} validation tasks of cut year 2018; the tests were read afterwards.",
+    return ["## Choosing the walk",
+            "Random walks (P3, RP3beta, personalized SALSA), a linear item model (EASE) and matrix factorization (iALS) "
+            "on the citation graph, where a citing paper is a user and the papers it cites are its items. Each "
+            "setting ranks every candidate it scores above zero. The choice uses only the "
+            f"{result['validation_tasks']} validation tasks of cut year 2018.",
             table(["Setting", "Validation", "Test 1", "Test 2", "Test 3"], rows),
             table(["Difference in nDCG@10", "Test 1", "Test 2", "Test 3"], gains), source("walk_selection.json")]
 
@@ -173,7 +183,8 @@ def rankers():
 def opinion_and_search():
     results = load("results.json")
     opinion = {s["method"]: s for s in results["opinion"]["summary"]}
-    names = {"majority": "Majority label", "aspect_lexicon": "Aspect lexicon", "tfidf_logreg": "TF-IDF + logistic regression"}
+    names = {"majority": "Majority label", "aspect_lexicon": "Aspect rules, our lexicon",
+             "aspect_lexicon_hu_liu": "Aspect rules, Hu and Liu lexicon", "tfidf_logreg": "TF-IDF + logistic regression"}
     rows = [[label, f3(opinion[k]["macro_f1"]), "[{:.3f}, {:.3f}]".format(*opinion[k]["macro_f1_ci95"]),
              f3(opinion[k]["accuracy"])] for k, label in names.items()]
     search = {s["method"]: s for s in results["retrieval"]["summary"]}
@@ -183,9 +194,10 @@ def opinion_and_search():
                                     ("bm25_embedding", "BM25 + embedding, merged"))]
     paired_search = results["retrieval"]["paired_ndcg_at_10"]
     prefix = results["retrieval"]["query_prefix_train_ndcg_at_10"]
-    rec = {s["method"]: s for s in results["recommendation"]["summary"]}
-    diversity = [[label, f3(rec[k]["ndcg_at_10"]), f3(rec[k]["diversity"]), f"{100 * rec[k]['catalog_coverage']:.2f}%"]
-                 for k, label in (("hybrid", "Hybrid"), ("hybrid_mmr", "Hybrid + MMR, weight 0.15"))]
+    diversity = [[METHODS[r["method"]], f"{r['weight']:g}", f3(r["ndcg"]),
+                  span(r["minus_no_mmr"]) if r["weight"] else "", f3(r["diversity"]), f"{100 * r['coverage']:.2f}%"]
+                 for r in load("random_split.json")["diversity"]]
+    lexicons = results["opinion"]["lexicon_dev_macro_f1"]
     sizes = results["opinion"]["split_sizes"]
     rating = results["opinion"]["rating"]
     by = {s["method"]: s for s in rating["summary"]}
@@ -196,14 +208,18 @@ def opinion_and_search():
             f"PeerRead ICLR 2017 reviews, {sizes['train']:,} training, {sizes['dev']} development and {sizes['test']} "
             "test, split by paper. Labels from the reviewer's score: up to 4 critical, 5 or 6 mixed, from 7 positive. "
             f"Intervals come from a bootstrap over test papers. Development macro F1 of the classifier: "
-            f"{f3(results['opinion']['dev_macro_f1'])}.",
+            f"{f3(results['opinion']['dev_macro_f1'])}; of the aspect rules, {f3(lexicons['ours'])} with our lexicon "
+            f"and {f3(lexicons['hu_liu'])} with the lexicon of Hu and Liu (2004).",
             table(["Method", "Macro F1", "95% interval", "Accuracy"], rows),
             "## Reviewer score from the review text",
             "The RMSE of the proposal, on the reviewer's score from 1 to 10. The penalty was chosen on the development "
             f"reviews, where it reached RMSE {f3(rating['dev_rmse'][str(rating['alpha'])])}. Ridge minus mean, RMSE: "
             f"{span(rating['ridge_minus_mean_rmse'])}.",
             table(["Method", "RMSE", "95% interval", "MAE"], rating_rows),
-            "## Diversity on Test 3", table(["Ranker", "nDCG@10", "Diversity", "Corpus coverage"], diversity),
+            "## Diversity on Test 3",
+            "MMR reranks the best 150 papers; diversity is one minus the mean TF-IDF cosine between the ten papers of a "
+            "list, and coverage the share of the corpus in at least one top ten.",
+            table(["Ranker", "MMR weight", "nDCG@10", "Change from no MMR", "Diversity", "Corpus coverage"], diversity),
             "## Search check on SciFact",
             "300 test claims over 5,183 abstracts. The embedding is bge-small-en-v1.5 on the title and abstract; the "
             "merged search fuses its 100 closest documents with the 100 best by BM25 (reciprocal rank fusion, k = 60). "
@@ -213,8 +229,7 @@ def opinion_and_search():
             f"{prefix['claims']} train claims, nDCG@10 is {f3(prefix['none'])} without the prefix of the model card "
             f"and {f3(prefix['model_card'])} with it.",
             table(["Scoring", "nDCG@10", "95% interval", "MAP", "ms per query"], search_rows),
-            source("results.json", "review_predictions.jsonl", "retrieval_per_query.jsonl",
-                   "recommendation_per_paper.jsonl")]
+            source("results.json", "review_predictions.jsonl", "retrieval_per_query.jsonl", "random_split.json")]
 
 
 def collection():

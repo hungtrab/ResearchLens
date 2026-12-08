@@ -13,10 +13,10 @@ import numpy as np
 
 from researchlens.evaluation import engine_with_vectors
 from researchlens.ltr import LTRModel
+from researchlens.mining import RECOMMEND_METHODS
 
 ROOT = Path(__file__).resolve().parents[1]
 SETS, REPEATS = 50, 3
-METHODS = ("cocitation", "walk", "hybrid", "fusion", "ltr")
 
 
 def main():
@@ -25,7 +25,7 @@ def main():
     ltr = LTRModel.load(ROOT / "artifacts/ltr_model.pkl")
     tasks = json.loads((ROOT / "artifacts/temporal_recovery.json").read_text())["observations"][:SETS]
     summary = {}
-    for method in METHODS:
+    for method in RECOMMEND_METHODS:
         engine.recommend(tasks[0]["seeds"], 10, method, 0, ltr)
         times = []
         for _ in range(REPEATS):

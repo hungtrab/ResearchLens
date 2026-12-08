@@ -12,7 +12,7 @@ def ids(result):
     return [p["id"] for p in result["items"]]
 
 
-@pytest.mark.parametrize("method", ["bm25", "tfidf", "hybrid", "pagerank"])
+@pytest.mark.parametrize("method", ["bm25", "tfidf", "pagerank"])
 def test_search_enforces_relevance_for_every_ranking(engine, method):
     result = engine.search("sentiment", method=method)
     assert ids(result) == ["P5"]

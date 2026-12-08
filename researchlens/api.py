@@ -166,7 +166,7 @@ def create_app(data_dir=None, db_path=None):
                 "ltr_model": app.state.ltr is not None, "embedding": engine().vectors is not None}
 
     @app.get("/api/search")
-    def search(request: Request, q: str = Query("", max_length=500),
+    def search(q: str = Query("", max_length=500),
                method: Literal[SEARCH_METHODS] | None = None,
                year_min: int | None = Query(None, ge=1800, le=2100), year_max: int | None = Query(None, ge=1800, le=2100),
                topic: str | None = None, venue: str | None = None, author: str | None = None,
@@ -174,15 +174,13 @@ def create_app(data_dir=None, db_path=None):
         if year_min is not None and year_max is not None and year_min > year_max:
             raise HTTPException(422, "Start year must not exceed end year.")
         start = time.perf_counter()
-        method = method or ("bm25_embedding" if engine().vectors is not None else "hybrid")
+        method = method or ("bm25_embedding" if engine().vectors is not None else "bm25")
         try:
             result = engine().search(q, method, year_min, year_max, topic, venue, open_access, offset, limit, author)
         except ValueError as e:
             raise HTTPException(422, str(e))
         result.update(elapsed_ms=round((time.perf_counter() - start) * 1000, 2), method=method, offset=offset)
         with_arxiv(result["items"])
-        if q.strip():
-            app.state.store.remember(request.state.profile, q)
         return result
 
     @app.get("/api/papers/{pid}")
@@ -255,8 +253,7 @@ def create_app(data_dir=None, db_path=None):
     def library(request: Request):
         e = engine()
         ids = [p for p in app.state.store.saved(request.state.profile) if p in e.pos]
-        return {"ids": ids, "items": with_arxiv([e.summary(e.pos[p]) for p in ids]),
-                "history": app.state.store.history(request.state.profile)}
+        return {"ids": ids, "items": with_arxiv([e.summary(e.pos[p]) for p in ids])}
 
     @app.post("/api/library/{pid}")
     def save(pid: str, request: Request):

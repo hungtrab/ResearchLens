@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-07T15:50:10.422125+00:00",
-  "source_sha256": "c48690eb06574064f0e26cc51a7b481afe0dd429e8c56bde1cb21b2640623d6a",
+  "generated_at": "2026-12-08T07:24:02.341017+00:00",
+  "source_sha256": "ccd04b39ac36fe7f41439b79884a5292c4f1de51772a332ac8c8e9d9ebe94cc2",
   "papers": 132114,
   "coverage": [
     {
@@ -285,715 +285,715 @@
     }
   ],
   "abstracts": 74523,
-  "index_build_s": 6.344386093958747,
-  "index_bytes": 462413824,
-  "source_bytes": 217711150,
+  "index_build_s": 6.680951117014047,
+  "index_bytes": 460046336,
+  "source_bytes": 216527745,
   "latency": {
     "queries": 100,
-    "p50_ms": 37.76255151024088,
-    "p95_ms": 126.49127346521705,
-    "max_ms": 153.86312204645947
+    "p50_ms": 41.987542528659105,
+    "p95_ms": 141.51932896638752,
+    "max_ms": 172.0110629685223
   },
   "measurements": [
     {
       "query": "graph neural networks",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 68.61170200863853,
-      "total": 22677
+      "elapsed_ms": 73.6796580022201,
+      "total": 22675
     },
     {
       "query": "large language models",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 153.86312204645947,
-      "total": 58791
+      "elapsed_ms": 171.469745982904,
+      "total": 58788
     },
     {
       "query": "information retrieval",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 65.1010469882749,
-      "total": 20545
+      "elapsed_ms": 70.82487194566056,
+      "total": 20335
     },
     {
       "query": "diffusion models",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 124.97766298474744,
+      "elapsed_ms": 137.99136999296024,
       "total": 48657
     },
     {
       "query": "reinforcement learning",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 101.62564396159723,
-      "total": 39066
+      "elapsed_ms": 111.15569702815264,
+      "total": 39051
     },
     {
       "query": "machine translation",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 24.978010973427445,
-      "total": 7057
+      "elapsed_ms": 25.887873955070972,
+      "total": 7048
     },
     {
       "query": "object detection",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 38.20637799799442,
+      "elapsed_ms": 40.97108502173796,
       "total": 11515
     },
     {
       "query": "semantic segmentation",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 36.99655400123447,
-      "total": 11143
+      "elapsed_ms": 43.52918697986752,
+      "total": 11142
     },
     {
       "query": "speech recognition",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 20.014961017295718,
-      "total": 5363
+      "elapsed_ms": 23.279390996322036,
+      "total": 5353
     },
     {
       "query": "causal inference",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 34.2777639743872,
-      "total": 10365
+      "elapsed_ms": 37.9651160328649,
+      "total": 10364
     },
     {
       "query": "federated learning",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 100.31954501755536,
-      "total": 39207
+      "elapsed_ms": 108.74528897693381,
+      "total": 39192
     },
     {
       "query": "domain adaptation",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 37.625661003403366,
+      "elapsed_ms": 42.00229805428535,
       "total": 11275
     },
     {
       "query": "question answering",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 20.464856002945453,
+      "elapsed_ms": 23.26407202053815,
       "total": 5706
     },
     {
       "query": "contrastive learning",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 101.23205499257892,
-      "total": 39853
+      "elapsed_ms": 113.05237497435883,
+      "total": 39838
     },
     {
       "query": "adversarial robustness",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 29.783009958919138,
+      "elapsed_ms": 32.2176439804025,
       "total": 8536
     },
     {
       "query": "knowledge graphs",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 47.20628896029666,
-      "total": 14807
+      "elapsed_ms": 52.12141998345032,
+      "total": 14804
     },
     {
       "query": "image generation",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 74.70621296670288,
-      "total": 25527
+      "elapsed_ms": 81.50652196491137,
+      "total": 25526
     },
     {
       "query": "vision transformers",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 33.88255700701848,
+      "elapsed_ms": 37.36779699102044,
       "total": 10288
     },
     {
       "query": "sentiment analysis",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 35.492450988385826,
-      "total": 10669
+      "elapsed_ms": 38.650044007226825,
+      "total": 10666
     },
     {
       "query": "recommendation systems",
       "conference": null,
       "repeat": 0,
-      "elapsed_ms": 29.059641005005687,
-      "total": 8296
+      "elapsed_ms": 30.219064967241138,
+      "total": 8208
     },
     {
       "query": "graph neural networks",
       "conference": "ICML",
       "repeat": 1,
-      "elapsed_ms": 61.5555850090459,
+      "elapsed_ms": 69.85049898503348,
       "total": 1855
     },
     {
       "query": "large language models",
       "conference": "NeurIPS",
       "repeat": 1,
-      "elapsed_ms": 140.68225800292566,
+      "elapsed_ms": 154.3784329551272,
       "total": 9683
     },
     {
       "query": "information retrieval",
       "conference": "ICLR",
       "repeat": 1,
-      "elapsed_ms": 57.4174199718982,
+      "elapsed_ms": 66.30705902352929,
       "total": 424
     },
     {
       "query": "diffusion models",
       "conference": "AAAI",
       "repeat": 1,
-      "elapsed_ms": 117.5184749881737,
+      "elapsed_ms": 131.43009203486145,
       "total": 8220
     },
     {
       "query": "reinforcement learning",
       "conference": "EMNLP",
       "repeat": 1,
-      "elapsed_ms": 93.26542797498405,
-      "total": 3107
+      "elapsed_ms": 106.5248980303295,
+      "total": 3105
     },
     {
       "query": "machine translation",
       "conference": "NAACL",
       "repeat": 1,
-      "elapsed_ms": 22.577764990273863,
-      "total": 327
+      "elapsed_ms": 24.13511904887855,
+      "total": 324
     },
     {
       "query": "object detection",
       "conference": "ACL",
       "repeat": 1,
-      "elapsed_ms": 35.38283600937575,
+      "elapsed_ms": 40.79307604115456,
       "total": 1108
     },
     {
       "query": "semantic segmentation",
       "conference": "CVPR",
       "repeat": 1,
-      "elapsed_ms": 36.28224099520594,
+      "elapsed_ms": 41.48029600037262,
       "total": 3128
     },
     {
       "query": "speech recognition",
       "conference": "ICML",
       "repeat": 1,
-      "elapsed_ms": 17.96091196592897,
+      "elapsed_ms": 20.35265404265374,
       "total": 120
     },
     {
       "query": "causal inference",
       "conference": "NeurIPS",
       "repeat": 1,
-      "elapsed_ms": 31.9760880083777,
+      "elapsed_ms": 36.582914006430656,
       "total": 2333
     },
     {
       "query": "federated learning",
       "conference": "ICLR",
       "repeat": 1,
-      "elapsed_ms": 90.72453202679753,
+      "elapsed_ms": 101.57064197119325,
       "total": 3468
     },
     {
       "query": "domain adaptation",
       "conference": "AAAI",
       "repeat": 1,
-      "elapsed_ms": 36.06502595357597,
+      "elapsed_ms": 42.653437005355954,
       "total": 2561
     },
     {
       "query": "question answering",
       "conference": "EMNLP",
       "repeat": 1,
-      "elapsed_ms": 19.732075044885278,
+      "elapsed_ms": 23.069814953487366,
       "total": 1586
     },
     {
       "query": "contrastive learning",
       "conference": "NAACL",
       "repeat": 1,
-      "elapsed_ms": 92.3719399725087,
-      "total": 799
+      "elapsed_ms": 103.48790499847382,
+      "total": 798
     },
     {
       "query": "adversarial robustness",
       "conference": "ACL",
       "repeat": 1,
-      "elapsed_ms": 28.105345962103456,
+      "elapsed_ms": 30.145547993015498,
       "total": 1105
     },
     {
       "query": "knowledge graphs",
       "conference": "CVPR",
       "repeat": 1,
-      "elapsed_ms": 44.99635298270732,
+      "elapsed_ms": 50.2197919995524,
       "total": 1857
     },
     {
       "query": "image generation",
       "conference": "ICML",
       "repeat": 1,
-      "elapsed_ms": 68.29719699453562,
+      "elapsed_ms": 76.16476598195732,
       "total": 902
     },
     {
       "query": "vision transformers",
       "conference": "NeurIPS",
       "repeat": 1,
-      "elapsed_ms": 32.486557960510254,
+      "elapsed_ms": 37.27153403451666,
       "total": 2306
     },
     {
       "query": "sentiment analysis",
       "conference": "ICLR",
       "repeat": 1,
-      "elapsed_ms": 31.5927549963817,
+      "elapsed_ms": 34.65335100190714,
       "total": 231
     },
     {
       "query": "recommendation systems",
       "conference": "AAAI",
       "repeat": 1,
-      "elapsed_ms": 26.84659097576514,
+      "elapsed_ms": 30.10234795510769,
       "total": 2342
     },
     {
       "query": "graph neural networks",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 67.3345199902542,
-      "total": 22677
+      "elapsed_ms": 77.29780004592612,
+      "total": 22675
     },
     {
       "query": "large language models",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 153.47165195271373,
-      "total": 58791
+      "elapsed_ms": 172.0110629685223,
+      "total": 58788
     },
     {
       "query": "information retrieval",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 64.95464197359979,
-      "total": 20545
+      "elapsed_ms": 70.832921017427,
+      "total": 20335
     },
     {
       "query": "diffusion models",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 124.73806098569185,
+      "elapsed_ms": 136.45205495413393,
       "total": 48657
     },
     {
       "query": "reinforcement learning",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 100.81108601298183,
-      "total": 39066
+      "elapsed_ms": 110.20774202188477,
+      "total": 39051
     },
     {
       "query": "machine translation",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 24.099904985632747,
-      "total": 7057
+      "elapsed_ms": 26.23671299079433,
+      "total": 7048
     },
     {
       "query": "object detection",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 38.309532974381,
+      "elapsed_ms": 41.93685500649735,
       "total": 11515
     },
     {
       "query": "semantic segmentation",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 37.09989902563393,
-      "total": 11143
+      "elapsed_ms": 42.81603900017217,
+      "total": 11142
     },
     {
       "query": "speech recognition",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 19.736598012968898,
-      "total": 5363
+      "elapsed_ms": 21.507436002139002,
+      "total": 5353
     },
     {
       "query": "causal inference",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 34.08920799847692,
-      "total": 10365
+      "elapsed_ms": 38.175013032741845,
+      "total": 10364
     },
     {
       "query": "federated learning",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 100.95332498895004,
-      "total": 39207
+      "elapsed_ms": 109.20084698591381,
+      "total": 39192
     },
     {
       "query": "domain adaptation",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 37.8994420170784,
+      "elapsed_ms": 41.71026998665184,
       "total": 11275
     },
     {
       "query": "question answering",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 20.71679598884657,
+      "elapsed_ms": 22.31971500441432,
       "total": 5706
     },
     {
       "query": "contrastive learning",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 101.88278101850301,
-      "total": 39853
+      "elapsed_ms": 118.85149701265618,
+      "total": 39838
     },
     {
       "query": "adversarial robustness",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 29.99445900786668,
+      "elapsed_ms": 33.4955399739556,
       "total": 8536
     },
     {
       "query": "knowledge graphs",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 47.69357800250873,
-      "total": 14807
+      "elapsed_ms": 53.18298400379717,
+      "total": 14804
     },
     {
       "query": "image generation",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 74.29862103890628,
-      "total": 25527
+      "elapsed_ms": 81.60269097425044,
+      "total": 25526
     },
     {
       "query": "vision transformers",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 33.65707700140774,
+      "elapsed_ms": 37.829086009878665,
       "total": 10288
     },
     {
       "query": "sentiment analysis",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 34.95465003652498,
-      "total": 10669
+      "elapsed_ms": 40.20246799336746,
+      "total": 10666
     },
     {
       "query": "recommendation systems",
       "conference": null,
       "repeat": 2,
-      "elapsed_ms": 28.621140983887017,
-      "total": 8296
+      "elapsed_ms": 31.555788998957723,
+      "total": 8208
     },
     {
       "query": "graph neural networks",
       "conference": "ICML",
       "repeat": 3,
-      "elapsed_ms": 61.79045303724706,
+      "elapsed_ms": 67.3543710145168,
       "total": 1855
     },
     {
       "query": "large language models",
       "conference": "NeurIPS",
       "repeat": 3,
-      "elapsed_ms": 140.642880985979,
+      "elapsed_ms": 155.03619698574767,
       "total": 9683
     },
     {
       "query": "information retrieval",
       "conference": "ICLR",
       "repeat": 3,
-      "elapsed_ms": 58.24802099959925,
+      "elapsed_ms": 64.92681399686262,
       "total": 424
     },
     {
       "query": "diffusion models",
       "conference": "AAAI",
       "repeat": 3,
-      "elapsed_ms": 116.97110603563488,
+      "elapsed_ms": 129.5094639644958,
       "total": 8220
     },
     {
       "query": "reinforcement learning",
       "conference": "EMNLP",
       "repeat": 3,
-      "elapsed_ms": 92.59184199618176,
-      "total": 3107
+      "elapsed_ms": 101.66951699648052,
+      "total": 3105
     },
     {
       "query": "machine translation",
       "conference": "NAACL",
       "repeat": 3,
-      "elapsed_ms": 22.399091976694763,
-      "total": 327
+      "elapsed_ms": 24.71692400285974,
+      "total": 324
     },
     {
       "query": "object detection",
       "conference": "ACL",
       "repeat": 3,
-      "elapsed_ms": 35.72552202967927,
+      "elapsed_ms": 40.44721997343004,
       "total": 1108
     },
     {
       "query": "semantic segmentation",
       "conference": "CVPR",
       "repeat": 3,
-      "elapsed_ms": 36.69047699077055,
+      "elapsed_ms": 41.87908401945606,
       "total": 3128
     },
     {
       "query": "speech recognition",
       "conference": "ICML",
       "repeat": 3,
-      "elapsed_ms": 18.431913980748504,
+      "elapsed_ms": 20.518821955192834,
       "total": 120
     },
     {
       "query": "causal inference",
       "conference": "NeurIPS",
       "repeat": 3,
-      "elapsed_ms": 32.47804701095447,
+      "elapsed_ms": 36.09641100047156,
       "total": 2333
     },
     {
       "query": "federated learning",
       "conference": "ICLR",
       "repeat": 3,
-      "elapsed_ms": 91.43078100169078,
+      "elapsed_ms": 103.07076701428741,
       "total": 3468
     },
     {
       "query": "domain adaptation",
       "conference": "AAAI",
       "repeat": 3,
-      "elapsed_ms": 36.10614099306986,
+      "elapsed_ms": 40.88126099668443,
       "total": 2561
     },
     {
       "query": "question answering",
       "conference": "EMNLP",
       "repeat": 3,
-      "elapsed_ms": 19.626702996902168,
+      "elapsed_ms": 21.33734297240153,
       "total": 1586
     },
     {
       "query": "contrastive learning",
       "conference": "NAACL",
       "repeat": 3,
-      "elapsed_ms": 92.0698230038397,
-      "total": 799
+      "elapsed_ms": 105.68028403213248,
+      "total": 798
     },
     {
       "query": "adversarial robustness",
       "conference": "ACL",
       "repeat": 3,
-      "elapsed_ms": 27.763299993239343,
+      "elapsed_ms": 32.183506002184004,
       "total": 1105
     },
     {
       "query": "knowledge graphs",
       "conference": "CVPR",
       "repeat": 3,
-      "elapsed_ms": 44.6398530039005,
+      "elapsed_ms": 49.781157984398305,
       "total": 1857
     },
     {
       "query": "image generation",
       "conference": "ICML",
       "repeat": 3,
-      "elapsed_ms": 67.43817398091778,
+      "elapsed_ms": 76.188933046069,
       "total": 902
     },
     {
       "query": "vision transformers",
       "conference": "NeurIPS",
       "repeat": 3,
-      "elapsed_ms": 32.3882179800421,
+      "elapsed_ms": 35.461278981529176,
       "total": 2306
     },
     {
       "query": "sentiment analysis",
       "conference": "ICLR",
       "repeat": 3,
-      "elapsed_ms": 31.981875014025718,
+      "elapsed_ms": 35.59866501018405,
       "total": 231
     },
     {
       "query": "recommendation systems",
       "conference": "AAAI",
       "repeat": 3,
-      "elapsed_ms": 26.903502002824098,
+      "elapsed_ms": 30.923771031666547,
       "total": 2342
     },
     {
       "query": "graph neural networks",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 66.95521902292967,
-      "total": 22677
+      "elapsed_ms": 74.66160698095337,
+      "total": 22675
     },
     {
       "query": "large language models",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 152.9494320275262,
-      "total": 58791
+      "elapsed_ms": 168.44852804206312,
+      "total": 58788
     },
     {
       "query": "information retrieval",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 64.19993500458077,
-      "total": 20545
+      "elapsed_ms": 69.67289402382448,
+      "total": 20335
     },
     {
       "query": "diffusion models",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 125.74645201675594,
+      "elapsed_ms": 140.84253401961178,
       "total": 48657
     },
     {
       "query": "reinforcement learning",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 100.4215789726004,
-      "total": 39066
+      "elapsed_ms": 113.63600200274959,
+      "total": 39051
     },
     {
       "query": "machine translation",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 24.41847400041297,
-      "total": 7057
+      "elapsed_ms": 26.86811500461772,
+      "total": 7048
     },
     {
       "query": "object detection",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 38.268994947429746,
+      "elapsed_ms": 43.515694967936724,
       "total": 11515
     },
     {
       "query": "semantic segmentation",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 37.31946198968217,
-      "total": 11143
+      "elapsed_ms": 41.44310997799039,
+      "total": 11142
     },
     {
       "query": "speech recognition",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 19.980455050244927,
-      "total": 5363
+      "elapsed_ms": 21.870964963454753,
+      "total": 5353
     },
     {
       "query": "causal inference",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 34.03268300462514,
-      "total": 10365
+      "elapsed_ms": 39.20163901057094,
+      "total": 10364
     },
     {
       "query": "federated learning",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 99.82676705112681,
-      "total": 39207
+      "elapsed_ms": 110.93246605014428,
+      "total": 39192
     },
     {
       "query": "domain adaptation",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 38.37273200042546,
+      "elapsed_ms": 41.97278700303286,
       "total": 11275
     },
     {
       "query": "question answering",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 20.908627950120717,
+      "elapsed_ms": 22.28867303347215,
       "total": 5706
     },
     {
       "query": "contrastive learning",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 103.24206599034369,
-      "total": 39853
+      "elapsed_ms": 113.06229600450024,
+      "total": 39838
     },
     {
       "query": "adversarial robustness",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 29.917443986050785,
+      "elapsed_ms": 33.23101298883557,
       "total": 8536
     },
     {
       "query": "knowledge graphs",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 48.24881302192807,
-      "total": 14807
+      "elapsed_ms": 52.072666003368795,
+      "total": 14804
     },
     {
       "query": "image generation",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 74.43870004499331,
-      "total": 25527
+      "elapsed_ms": 82.2782699833624,
+      "total": 25526
     },
     {
       "query": "vision transformers",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 33.897772955242544,
+      "elapsed_ms": 39.011947985272855,
       "total": 10288
     },
     {
       "query": "sentiment analysis",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 35.20973102422431,
-      "total": 10669
+      "elapsed_ms": 39.501260966062546,
+      "total": 10666
     },
     {
       "query": "recommendation systems",
       "conference": null,
       "repeat": 4,
-      "elapsed_ms": 28.83091603871435,
-      "total": 8296
+      "elapsed_ms": 30.58587701525539,
+      "total": 8208
     }
   ],
   "environment": {

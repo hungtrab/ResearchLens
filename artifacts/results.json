@@ -1,17 +1,4 @@
 {
-  "generated_at": "2026-12-08T05:13:31.666636+00:00",
-  "seed": 42,
-  "environment": {
-    "python": "3.11.16",
-    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
-    "processor": "x86_64",
-    "cpu_count": 16,
-    "numpy": "2.4.6",
-    "sklearn": "1.9.1",
-    "networkx": "3.6.1"
-  },
-  "corpus_sha256": "d5441933d4b020494eb5c7a61574bf0d8fda285b12a2271a93726a3011d9d85b",
-  "reviews_sha256": "9b11667c887cdeeefef31bd6ebe76f30b84cbc03975687bc0bafd853c613ddb1",
   "graph": {
     "papers": 3595,
     "edges": 13481,
@@ -1551,174 +1538,6 @@
       }
     }
   },
-  "recommendation": {
-    "tasks": 120,
-    "eligible_sources": 835,
-    "masked_edges": 442,
-    "train_edges": 13039,
-    "protocol": "Random reference holdout: 120 source papers with at least six references in the corpus lose a third of them before any graph score is computed. The rest form the library. Rankings come from the app's recommend(); the source paper is dropped from each list.",
-    "split_sha256": "204afa0f2f0f12a9e03ab8e93ba6fc2560587432cd96142c99621fd471fd1b30",
-    "summary": [
-      {
-        "method": "popular",
-        "n": 120,
-        "recall_at_10": 0.062284035409035404,
-        "recall_at_10_ci95": [
-          0.038060681216931215,
-          0.0884723048941799
-        ],
-        "ndcg_at_10": 0.037941687220830585,
-        "ndcg_at_10_ci95": [
-          0.023555142451966694,
-          0.053287762536702775
-        ],
-        "precision_at_10": 0.021666666666666667,
-        "precision_at_10_ci95": [
-          0.013333333333333334,
-          0.030000000000000002
-        ],
-        "mrr": 0.050142195767195766,
-        "mrr_ci95": [
-          0.029774388227513226,
-          0.07208060515873016
-        ],
-        "diversity": 0.9612471290345674,
-        "diversity_ci95": [
-          0.9608733917584965,
-          0.961652372668776
-        ],
-        "catalog_coverage": 0.0036161335187760778
-      },
-      {
-        "method": "content",
-        "n": 120,
-        "recall_at_10": 0.0864842796092796,
-        "recall_at_10_ci95": [
-          0.056403025793650786,
-          0.12051701770451767
-        ],
-        "ndcg_at_10": 0.07031909723071225,
-        "ndcg_at_10_ci95": [
-          0.044218345329047754,
-          0.10034427872398709
-        ],
-        "precision_at_10": 0.02666666666666667,
-        "precision_at_10_ci95": [
-          0.0175,
-          0.0375
-        ],
-        "mrr": 0.10175595238095238,
-        "mrr_ci95": [
-          0.06050694444444444,
-          0.14739211309523811
-        ],
-        "diversity": 0.36241036817782013,
-        "diversity_ci95": [
-          0.31052046137890443,
-          0.4131368663080499
-        ],
-        "catalog_coverage": 0.07955493741307372
-      },
-      {
-        "method": "ppr",
-        "n": 120,
-        "recall_at_10": 0.23552757427757426,
-        "recall_at_10_ci95": [
-          0.18705041717541718,
-          0.28858028083028076
-        ],
-        "ndcg_at_10": 0.17439497273737295,
-        "ndcg_at_10_ci95": [
-          0.1380255211677704,
-          0.21480228880339997
-        ],
-        "precision_at_10": 0.07083333333333333,
-        "precision_at_10_ci95": [
-          0.056666666666666664,
-          0.08583333333333334
-        ],
-        "mrr": 0.24601851851851853,
-        "mrr_ci95": [
-          0.1890091765873016,
-          0.3091828703703703
-        ],
-        "diversity": 0.9127970505729538,
-        "diversity_ci95": [
-          0.9059876168023938,
-          0.9189773191450327
-        ],
-        "catalog_coverage": 0.07705146036161335
-      },
-      {
-        "method": "hybrid",
-        "n": 120,
-        "recall_at_10": 0.1392587505087505,
-        "recall_at_10_ci95": [
-          0.10071791056166056,
-          0.18113756613756613
-        ],
-        "ndcg_at_10": 0.11185762973852653,
-        "ndcg_at_10_ci95": [
-          0.08074907963555716,
-          0.14653546643811713
-        ],
-        "precision_at_10": 0.043333333333333335,
-        "precision_at_10_ci95": [
-          0.03166666666666666,
-          0.05668749999999989
-        ],
-        "mrr": 0.1691203703703704,
-        "mrr_ci95": [
-          0.11874421296296296,
-          0.22447916666666662
-        ],
-        "diversity": 0.40600955625918794,
-        "diversity_ci95": [
-          0.3501914208345991,
-          0.460425376766574
-        ],
-        "catalog_coverage": 0.08456189151599444
-      },
-      {
-        "method": "hybrid_mmr",
-        "n": 120,
-        "recall_at_10": 0.16302838365338362,
-        "recall_at_10_ci95": [
-          0.1219348117160617,
-          0.2080428061521811
-        ],
-        "ndcg_at_10": 0.13019307981394598,
-        "ndcg_at_10_ci95": [
-          0.09728613715473969,
-          0.16490146332648578
-        ],
-        "precision_at_10": 0.05166666666666666,
-        "precision_at_10_ci95": [
-          0.03916666666666666,
-          0.06666666666666667
-        ],
-        "mrr": 0.20114417989417988,
-        "mrr_ci95": [
-          0.14816369047619046,
-          0.25787417328042317
-        ],
-        "diversity": 0.5011577536538181,
-        "diversity_ci95": [
-          0.4483244994212668,
-          0.553658406348034
-        ],
-        "catalog_coverage": 0.09930458970792767
-      }
-    ],
-    "paired_hybrid_minus_content_ndcg": {
-      "mean": 0.04153853250781427,
-      "ci95": [
-        0.02009885517142824,
-        0.06605471455507678
-      ]
-    },
-    "limitations": "Citation recovery stands in for reading; there are no user interactions. Papers newer than the hidden links stay in the graph."
-  },
   "opinion": {
     "dataset": "PeerRead ICLR 2017 scored reviews",
     "split_sizes": {
@@ -1743,6 +1562,10 @@
     ],
     "protocol": "Official paper disjoint train/dev/test split. Repeated texts within a paper are removed. Trained on train reviews only, fixed C=1. Score up to 4 critical, 5 or 6 mixed, from 7 positive. 95% bootstrap intervals over test papers, 1000 samples.",
     "dev_macro_f1": 0.44656916729072144,
+    "lexicon_dev_macro_f1": {
+      "ours": 0.4359601850537686,
+      "hu_liu": 0.3222073677956031
+    },
     "summary": [
       {
         "method": "majority",
@@ -1805,11 +1628,11 @@
       },
       {
         "method": "aspect_lexicon",
-        "accuracy": 0.4434782608695652,
-        "macro_f1": 0.4362165047314046,
+        "accuracy": 0.45217391304347826,
+        "macro_f1": 0.4430609421423874,
         "macro_f1_ci95": [
-          0.33301644222909654,
-          0.528478000323044
+          0.3419600009062738,
+          0.5381659840553137
         ],
         "confusion_matrix": [
           [
@@ -1824,8 +1647,8 @@
           ],
           [
             3,
-            6,
-            24
+            5,
+            25
           ]
         ],
         "classification_report": {
@@ -1836,28 +1659,87 @@
             "support": 39.0
           },
           "mixed": {
-            "precision": 0.3793103448275862,
+            "precision": 0.39285714285714285,
             "recall": 0.2558139534883721,
-            "f1-score": 0.3055555555555556,
+            "f1-score": 0.30985915492957744,
             "support": 43.0
           },
           "positive": {
-            "precision": 0.42857142857142855,
-            "recall": 0.7272727272727273,
-            "f1-score": 0.5393258426966292,
+            "precision": 0.43859649122807015,
+            "recall": 0.7575757575757576,
+            "f1-score": 0.5555555555555556,
             "support": 33.0
           },
-          "accuracy": 0.4434782608695652,
+          "accuracy": 0.45217391304347826,
           "macro avg": {
-            "precision": 0.447071702244116,
-            "recall": 0.4644476970058366,
-            "f1-score": 0.4362165047314046,
+            "precision": 0.45492898913951546,
+            "recall": 0.47454870710684666,
+            "f1-score": 0.4430609421423874,
             "support": 115.0
           },
           "weighted avg": {
-            "precision": 0.44568001713428995,
-            "recall": 0.4434782608695652,
-            "f1-score": 0.4262921584314503,
+            "precision": 0.45362209872507353,
+            "recall": 0.45217391304347826,
+            "f1-score": 0.4325585523221243,
+            "support": 115.0
+          }
+        }
+      },
+      {
+        "method": "aspect_lexicon_hu_liu",
+        "accuracy": 0.40869565217391307,
+        "macro_f1": 0.3816091954022989,
+        "macro_f1_ci95": [
+          0.28457683121159294,
+          0.47480956670840146
+        ],
+        "confusion_matrix": [
+          [
+            10,
+            5,
+            24
+          ],
+          [
+            7,
+            9,
+            27
+          ],
+          [
+            2,
+            3,
+            28
+          ]
+        ],
+        "classification_report": {
+          "critical": {
+            "precision": 0.5263157894736842,
+            "recall": 0.2564102564102564,
+            "f1-score": 0.3448275862068966,
+            "support": 39.0
+          },
+          "mixed": {
+            "precision": 0.5294117647058824,
+            "recall": 0.20930232558139536,
+            "f1-score": 0.3,
+            "support": 43.0
+          },
+          "positive": {
+            "precision": 0.35443037974683544,
+            "recall": 0.8484848484848485,
+            "f1-score": 0.5,
+            "support": 33.0
+          },
+          "accuracy": 0.40869565217391307,
+          "macro avg": {
+            "precision": 0.470052644642134,
+            "recall": 0.43806581015883345,
+            "f1-score": 0.3816091954022989,
+            "support": 115.0
+          },
+          "weighted avg": {
+            "precision": 0.47814977568236694,
+            "recall": 0.40869565217391307,
+            "f1-score": 0.37259370314842577,
             "support": 115.0
           }
         }
@@ -1967,33 +1849,40 @@
       {
         "method": "bm25",
         "runs": 80,
-        "p50_ms": 5.443624482722953,
-        "p95_ms": 5.907155855675228
+        "p50_ms": 5.180803535040468,
+        "p95_ms": 6.448857591021806
       },
       {
         "method": "tfidf",
         "runs": 80,
-        "p50_ms": 5.793834512587637,
-        "p95_ms": 6.435241937288083
-      },
-      {
-        "method": "hybrid",
-        "runs": 80,
-        "p50_ms": 5.416422471171245,
-        "p95_ms": 5.853269645012915
+        "p50_ms": 5.549204041017219,
+        "p95_ms": 7.0046515873400494
       },
       {
         "method": "embedding",
         "runs": 80,
-        "p50_ms": 29.36302949092351,
-        "p95_ms": 42.94570674246642
+        "p50_ms": 35.825071012368426,
+        "p95_ms": 55.1530928874854
       },
       {
         "method": "bm25_embedding",
         "runs": 80,
-        "p50_ms": 28.126931021688506,
-        "p95_ms": 54.422680917195976
+        "p50_ms": 29.650765005499125,
+        "p95_ms": 54.4481321121566
       }
     ]
-  }
+  },
+  "generated_at": "2026-12-08T07:37:03.677763+00:00",
+  "seed": 42,
+  "environment": {
+    "python": "3.11.16",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "processor": "x86_64",
+    "cpu_count": 16,
+    "numpy": "2.4.6",
+    "sklearn": "1.9.1",
+    "networkx": "3.6.1"
+  },
+  "corpus_sha256": "d5441933d4b020494eb5c7a61574bf0d8fda285b12a2271a93726a3011d9d85b",
+  "reviews_sha256": "9b11667c887cdeeefef31bd6ebe76f30b84cbc03975687bc0bafd853c613ddb1"
 }

@@ -1,11 +1,11 @@
 {
-  "collected_at": "2026-12-07T15:48:47.284906+00:00",
+  "collected_at": "2026-12-08T07:19:07.186543+00:00",
   "years": [
     2020,
     2026
   ],
   "papers": 132114,
-  "sha256": "c48690eb06574064f0e26cc51a7b481afe0dd429e8c56bde1cb21b2640623d6a",
+  "sha256": "ccd04b39ac36fe7f41439b79884a5292c4f1de51772a332ac8c8e9d9ebe94cc2",
   "acl_commit": "a75fcdc07381dca29654bb8fc588e7bc1cd34c95",
   "coverage": [
     {

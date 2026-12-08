@@ -118,6 +118,7 @@ async function showSearch(params, isCurrent) {
   const corpusChoice = `
     <select name="method" aria-label="Ranking">
       <option value="bm25_embedding">Words and meaning</option>
+      <option value="embedding">Meaning</option>
       <option value="bm25">BM25</option>
       <option value="tfidf">TF-IDF</option>
       <option value="pagerank">PageRank</option>

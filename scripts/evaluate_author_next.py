@@ -8,16 +8,12 @@ from pathlib import Path
 
 import numpy as np
 
-from researchlens.evaluation import engine_with_vectors, run_task, summarize_tasks
+from researchlens.evaluation import cut_engine, run_task, summarize_tasks, year
 from scripts.evaluate_temporal import load_ltr
 
 ROOT = Path(__file__).resolve().parents[1]
 CUTOFF = 2020
 MIN_LIBRARY = 3
-
-
-def year(paper):
-    return int(paper.get("year") or 0)
 
 
 def authors(paper):
@@ -29,8 +25,7 @@ def main():
     path = ROOT / "data/papers.jsonl"
     with path.open() as source:
         papers = [json.loads(line) for line in source if line.strip()]
-    historical = [p for p in papers if 0 < year(p) <= CUTOFF]
-    engine = engine_with_vectors(historical)
+    engine = cut_engine(papers, CUTOFF)
     candidates = set(engine.ids)
     ltr = load_ltr()
 

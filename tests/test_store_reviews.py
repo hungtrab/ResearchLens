@@ -28,22 +28,11 @@ def test_store_foreign_keys_rollback_and_parameterization(tmp_path, papers):
     store.ingest(papers)
     with pytest.raises(sqlite3.IntegrityError):
         store.save("alice", "unknown")
-    query = "graph'); DROP TABLE papers; --"
-    store.remember("alice", query)
-    assert store.history("alice") == [query]
-    store.save("alice", "P1")
-    assert store.saved("alice") == ["P1"]
-
-
-def test_history_is_recent_bounded_and_profile_scoped(tmp_path):
-    store = Store(tmp_path / "state.sqlite")
-    for i in range(30):
-        store.remember("alice", f"query {i}")
-    store.remember("bob", "private query")
-    assert store.history("alice") == [f"query {i}" for i in range(29, 21, -1)]
-    assert store.history("bob") == ["private query"]
+    profile = "alice'); DROP TABLE papers; --"
+    store.save(profile, "P1")
+    assert store.saved(profile) == ["P1"] and store.saved("alice") == []
     with store.connect() as db:
-        assert db.execute("SELECT COUNT(*) FROM history WHERE profile=?", ("alice",)).fetchone()[0] == 20
+        assert db.execute("SELECT COUNT(*) FROM papers").fetchone()[0] == len(papers)
 
 
 def test_ingestion_updates_metadata_without_losing_library(tmp_path, papers):

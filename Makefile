@@ -20,10 +20,10 @@ arxiv:
 # Offline evaluation. Every number in the report and slides comes from a file these steps write to artifacts/.
 evaluate:
 	uv run python -m scripts.embed_corpus
-	uv run python scripts/evaluate.py --tasks 120
+	uv run python scripts/evaluate.py
 	uv run python -m scripts.evaluate_walks
 	uv run python -m scripts.train_ltr
-	uv run python -m scripts.evaluate_holdout_fusion
+	uv run python -m scripts.evaluate_random_split
 	uv run python -m scripts.evaluate_temporal
 	uv run python -m scripts.evaluate_author_next
 	uv run python -m scripts.evaluate_temporal --cutoff 2021

@@ -2,7 +2,7 @@
 
 Two models read the review text. A classifier predicts critical, mixed or positive, and a regression predicts the
 score itself, from 1 to 10. Both are fit on the train split of PeerRead only. A rule baseline finds the sentences
-about five aspects and their polarity, which the app shows as evidence."""
+about five aspects and the opinion words in them, which the app shows as evidence."""
 import re
 
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -73,13 +73,16 @@ def predict(model, text, rating_model=None):
     return result
 
 
+# Word beginnings, so that "code" does not match "decoder".
 ASPECTS = {
-    "novelty": r"novel|original|contribut|incremental",
-    "soundness": r"theor|proof|correct|assumption|rigor|sound",
-    "evaluation": r"experiment|baseline|dataset|benchmark|evaluation|ablation",
-    "clarity": r"clear|clarity|writing|written|readab|explain",
-    "reproducibility": r"reproduc|code|implement|hyperparam|detail",
+    "novelty": r"\b(?:novel|original|contribut|incremental)",
+    "soundness": r"\b(?:theor|proof|correct|incorrect|assumption|rigor|sound)",
+    "evaluation": r"\b(?:experiment|baseline|dataset|benchmark|evaluation|ablation)",
+    "clarity": r"\b(?:clear|unclear|clarity|writing|written|readab|explain)",
+    "reproducibility": r"\b(?:reproduc|code|implement|hyperparam|detail)",
 }
+# Twelve positive and twelve negative words that reviewers use. The general opinion lexicon of Hu and Liu (2004)
+# does worse on the development reviews; scripts/evaluate.py compares the two.
 POS = {"good", "excellent", "strong", "novel", "clear", "interesting", "convincing", "thorough", "significant",
        "impressive", "useful", "well"}
 NEG = {"weak", "unclear", "limited", "missing", "poor", "incorrect", "confusing", "insufficient", "flaw", "problem",
@@ -91,8 +94,10 @@ def polarity(score):
     return "positive" if score > 0 else "critical" if score < 0 else "mixed"
 
 
-def opinion(text):
-    """Rule baseline with local negation and exact sentence evidence; not a factual verdict."""
+def opinion(text, positive=POS, negative=NEG):
+    """Rule baseline. Each sentence that mentions an aspect scores +1 per positive and -1 per negative word, with the
+    sign flipped after a negation in the three words before it. The label is the sign of the sum over those
+    sentences, which the app shows as evidence; it is not a factual verdict."""
     sentences = re.split(r"(?<=[.!?])\s+|\n+", text.strip())
     findings = []
     for sentence in sentences:
@@ -101,7 +106,7 @@ def opinion(text):
         words = re.findall(r"[a-z]+", sentence.lower())
         score = 0
         for i, w in enumerate(words):
-            s = 1 if w in POS else -1 if w in NEG else 0
+            s = 1 if w in positive else -1 if w in negative else 0
             if any(x in NEGATIONS for x in words[max(0, i - 3):i]):
                 s = -s
             score += s

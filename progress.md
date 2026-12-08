@@ -1,5 +1,22 @@
 # Nhật ký tiến độ ResearchLens
 
+## 08/12/2026 (khuya): Sửa theo nhận xét của thầy chấm thử (7/10)
+
+Một agent đóng vai thầy khó tính chấm 7/10 và liệt kê lỗi. Vòng này sửa hết các lỗi phải sửa và phần lớn lỗi nên sửa.
+
+- **Review không giải thích gợi ý.** 424 trong 427 bài có review là bài PeerRead không có liên kết trích dẫn, nên trong 5.890 gợi ý của learning to rank ở ba test chỉ 1 gợi ý có review. Report, slide, README giờ nói đúng: review hiện ở trang bài báo, hiếm khi đi kèm gợi ý. Có test đếm con số này từ file kết quả.
+- **Nguồn dữ liệu nói rõ hơn.** Phân biệt phần tự crawl (OpenAlex API 3.171 bài, arXiv API, danh sách hội nghị: 31 trang HTML, 24 file XML của ACL Anthology, 336 trang OpenAlex API) với phần tải về (PeerRead). Slide 4 đổi tiêu đề thành "Where the data comes from".
+- **EASE không phải random walk.** Report, slide, README gọi đúng: random walk (P3, RP3beta, SALSA), mô hình item tuyến tính (EASE) và thêm matrix factorization iALS (Hu và cộng sự 2008, Rendle và cộng sự 2022). iALS tốt nhất 0,186 trên validation, thấp hơn P3; walk được chọn không đổi, các dòng cũ giữ nguyên từng số.
+- **Một script cho Test 3.** `scripts/evaluate_random_split.py` thay hai script cũ, chạy mọi phương pháp và đo MMR trên walk và learning to rank (thứ mà thanh trượt của app thật sự xếp lại). Split tái lập giống hệt, kết quả giống hệt từng số. MMR giờ chia điểm cho điểm cao nhất để trọng số có cùng nghĩa với mọi phương pháp; ở 0,15 nDCG@10 đổi +0,001 và -0,002, độ đa dạng tăng 0,880 lên 0,894 và 0,857 lên 0,877.
+- **Tốc độ.** App chỉ tính personalized PageRank cho phương pháp cần nó. Đo lại cả 8 phương pháp khi máy rảnh: walk 3,6 ms, learning to rank 46,9 ms (trước 25,4 và 66,5 ms khi máy tải 14,7).
+- **Ablation embedding.** Bỏ hai tín hiệu embedding: validation 0,262 (app 0,266), mất 0,024, 0,014, 0,012 trên ba test, nhưng vẫn hơn rank fusion +0,030 và +0,025 ở Test 1, 2. Phần lớn lợi ích đến từ đồ thị.
+- **Opinion mining.** So với lexicon của Hu và Liu (2004, 6.789 từ, CC BY 4.0): kém hơn danh sách 24 từ của nhóm trên dev (0,322 so với 0,436), nên giữ danh sách cũ và ghi rõ. Sửa lỗi khớp chuỗi con: "code" từng khớp "decoder" nên câu về kiến trúc bị gắn nhãn reproducibility; giờ chỉ khớp đầu từ, aspect rules trên test 0,443.
+- **Crawler hội nghị.** Tên tác giả ACL Anthology đọc từ thẻ first và last; trước đây 10.432 bài bị dính tên trường vào tên tác giả. Dựng lại từ cache: số bài, nguồn, độ phủ giữ nguyên.
+- **Code gọn hơn.** Bỏ lịch sử tìm kiếm (lưu mà không hiện ở đâu) và chế độ tìm "hybrid" chỉ có trong API; thêm lựa chọn "Meaning" cho ô tìm kiếm. Ảnh chụp catalog đổi tên để không trùng hình heatmap trong report (Figure 7(d) trước đây hiện nhầm hình).
+- **Slide.** Chữ nhỏ nhất 9 pt, không đè chân trang; bảng thay cho hai biểu đồ chữ quá nhỏ; một ảnh chụp lớn cho demo và một cho review; hình mạng đánh số ba bài có PageRank cao nhất.
+- **Tài liệu tham khảo mới đã kiểm qua Crossref:** C-Pack (SIGIR 2024), Hou và cộng sự (ECIR 2024), iALS (ICDM 2008, RecSys 2022), Hu và Liu (KDD 2004), Kessler (1963), Qwen2.5 (2024).
+- Report 25 trang, slide 15 trang. **405 test đạt**, `make verify` đạt.
+
 ## 08/12/2026 (tối): Bỏ RAG và RQ3, thêm random walk và learning to rank
 
 Thầy không thích RAG thuần, nên phần mới chuyển sang recommender system. Câu chuyện còn một bài toán: từ các bài đã lưu, gợi ý bài nên đọc tiếp. RQ1 so sánh các tín hiệu liên kết, RQ2 so sánh các cách kết hợp. Review là bằng chứng đi kèm mỗi gợi ý.

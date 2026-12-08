@@ -7,7 +7,7 @@ give the tasks: hide a third of a paper's references, or predict what an author 
 Links hidden by Test 3 are removed from every training graph.
 
     uv run python -m scripts.train_ltr                     # the model of the app
-    uv run --with xgboost-cpu python -m scripts.train_ltr --compare-learners
+    uv run --with xgboost-cpu python -m scripts.train_ltr --compare-learners   # other learners and an ablation
 
 Run scripts/embed_corpus.py first."""
 import argparse
@@ -23,9 +23,9 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from researchlens.evaluation import bootstrap_mean, engine_with_vectors, ranking_metrics
+from researchlens.evaluation import bootstrap_mean, cut_engine, engine_with_vectors, ranking_metrics, year
 from researchlens.ltr import SIGNALS, candidates, with_ranks
-from scripts.evaluate_author_next import authors, year
+from scripts.evaluate_author_next import authors
 
 ROOT = Path(__file__).resolve().parents[1]
 TRAIN_CUTOFFS = range(2010, 2019)
@@ -33,40 +33,33 @@ VALIDATION_CUTOFF = 2018
 WINDOW = 2
 MASKS = ("a", "b", "c")
 PARAMS = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=100, l2_regularization=1.0)
-LEARNERS = ("logistic", "hgb_no_ranks", "hgb", "xgb", "xgb_rank")
+LEARNERS = ("logistic", "hgb_no_ranks", "hgb_no_embedding", "hgb", "xgb", "xgb_rank")
+EMBEDDING = [SIGNALS.index("embedding_profile"), SIGNALS.index("embedding_closest")]
 
 
-class CutGraph:
-    """The corpus cut at one year."""
-
-    def __init__(self, papers, cutoff):
-        self.cutoff = cutoff
-        self.engine = engine_with_vectors([p for p in papers if 0 < year(p) <= cutoff])
-
-
-def masked_tasks(papers, g, last, masks):
+def masked_tasks(papers, engine, cutoff, last, masks):
     """Test 1 style: hide a third of a later paper's references, with one random mask per name in masks."""
     for p in papers:
-        if not g.cutoff < year(p) <= last:
+        if not cutoff < year(p) <= last:
             continue
-        refs = sorted(set(g.engine.ids) & set(p.get("references", [])))
+        refs = sorted(set(engine.ids) & set(p.get("references", [])))
         if len(refs) >= 6:
             for mask in masks:
                 hidden = set(random.Random(f"{mask}:{p['id']}").sample(refs, len(refs) // 3))
                 yield sorted(set(refs) - hidden), hidden
 
 
-def author_tasks(papers, g, last):
+def author_tasks(papers, engine, cutoff, last):
     """Test 2 style: an author's papers and their references before the cut, and the papers the author cites for
     the first time after it."""
     by_author = {}
     for p in papers:
         for name in authors(p):
             by_author.setdefault(name, []).append(p)
-    ids = set(g.engine.ids)
+    ids = set(engine.ids)
     for _, written in sorted(by_author.items()):
-        before = [p for p in written if 0 < year(p) <= g.cutoff]
-        after = [p for p in written if g.cutoff < year(p) <= last]
+        before = [p for p in written if 0 < year(p) <= cutoff]
+        after = [p for p in written if cutoff < year(p) <= last]
         if not before or not after:
             continue
         library = ({p["id"] for p in before} | {r for p in before for r in p.get("references", [])}) & ids
@@ -79,7 +72,7 @@ def learner(name):
     """A model that maps one row of signals and their ranks to a score; higher means read next."""
     if name == "logistic":
         return make_pipeline(StandardScaler(), LogisticRegression(max_iter=3000, class_weight="balanced"))
-    if name in ("hgb", "hgb_no_ranks"):
+    if name.startswith("hgb"):
         return HistGradientBoostingClassifier(**PARAMS, random_state=42)
     from xgboost import XGBClassifier, XGBRanker
     xgb = dict(n_estimators=300, learning_rate=0.05, max_leaves=31, grow_policy="lossguide", tree_method="hist",
@@ -88,6 +81,9 @@ def learner(name):
 
 
 def inputs(name, x):
+    """The signals and their ranks; the ablations drop the ranks or the two embedding signals."""
+    if name == "hgb_no_embedding":
+        x = np.delete(x, EMBEDDING, axis=1)
     return x if name == "hgb_no_ranks" else with_ranks(x)
 
 
@@ -118,13 +114,13 @@ def training_tables(papers):
     tables, counts = {}, {}
     start = time.time()
     for cutoff in TRAIN_CUTOFFS:
-        g = CutGraph(papers, cutoff)
+        engine = cut_engine(papers, cutoff)
         last = min(cutoff + WINDOW, 2020)
         masks = MASKS if cutoff != VALIDATION_CUTOFF else MASKS[:1]
-        tasks = list(masked_tasks(papers, g, last, masks)) + list(author_tasks(papers, g, last))
+        tasks = list(masked_tasks(papers, engine, cutoff, last, masks)) + list(author_tasks(papers, engine, cutoff, last))
         xs, ys = [], []
         for seeds, targets in tasks:
-            ids, x = candidates(g.engine, seeds, g.engine.vectors)
+            ids, x = candidates(engine, seeds, engine.vectors)
             xs.append(x)
             ys.append(np.array([pid in targets for pid in ids]))
         tables[cutoff], counts[cutoff] = (xs, ys), len(tasks)
@@ -136,10 +132,9 @@ def test_tasks(papers, without_test3, split):
     """Candidates and signals of every frozen test task, with the rank fusion nDCG@10 of the same task."""
     test1 = json.loads((ROOT / "artifacts/temporal_recovery.json").read_text())["observations"]
     test2 = json.loads((ROOT / "artifacts/author_next.json").read_text())["observations"]
-    test3 = json.loads((ROOT / "artifacts/holdout_fusion.json").read_text())["observations"]
+    test3 = json.loads((ROOT / "artifacts/random_split.json").read_text())["observations"]
     fusion3 = {t["source"]: t["methods"]["fusion"]["ndcg"] for t in test3}
-    cut = CutGraph(papers, 2020).engine
-    full = CutGraph(without_test3, max(year(p) for p in papers)).engine
+    cut, full = cut_engine(papers, 2020), engine_with_vectors(without_test3)
     suites = {"test1": (cut, [(t["seeds"], t["targets"], t["methods"]["fusion"]["ndcg"], None) for t in test1]),
               "test2": (cut, [(t["seeds"], t["targets"], t["methods"]["fusion"]["ndcg"], None) for t in test2]),
               "test3": (full, [(t["seeds"], t["relevant"], fusion3[t["paper_id"]], t["paper_id"]) for t in split])}
@@ -163,7 +158,7 @@ def score(name, model, tasks):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--compare-learners", action="store_true",
-                        help="compare logistic regression, gradient boosting with and without ranks, and XGBoost")
+                        help="compare other learners and gradient boosting without the ranks or the embedding signals")
     args = parser.parse_args()
     start = time.time()
     papers = [json.loads(line) for line in (ROOT / "data/papers.jsonl").open() if line.strip()]

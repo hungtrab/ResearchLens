@@ -47,7 +47,7 @@ def check_data(results, papers, reviews):
     assert vectors["digests"].tolist() == [digest(paper_text(p)) for p in papers], "A text changed since embedding"
 
 
-def check_random_split(results, papers):
+def check_random_split(papers):
     """Test 3: in each task the saved papers and the hidden links split the source paper's references."""
     by_id = {p["id"]: p for p in papers}
     tasks = rows("artifacts/recommendation_split.jsonl")
@@ -56,23 +56,21 @@ def check_random_split(results, papers):
         assert not set(t["seeds"]) & set(t["relevant"])
         assert set(t["seeds"]) | set(t["relevant"]) == set(by_id[t["paper_id"]]["references"]) & set(by_id) - {t["paper_id"]}
         hidden.update((t["paper_id"], r) for r in t["relevant"])
-    summary = results["recommendation"]
-    assert len(tasks) == summary["tasks"] and len(hidden) == summary["masked_edges"]
-    assert summary["split_sha256"] == sha("artifacts/recommendation_split.jsonl")
+    test3 = load("artifacts/random_split.json")
+    assert len(tasks) == test3["tasks"] and len(hidden) == test3["hidden_links"]
+    assert test3["split_sha256"] == sha("artifacts/recommendation_split.jsonl")
+    assert [o["source"] for o in test3["observations"]] == [t["paper_id"] for t in tasks]
     return len(tasks), len(hidden)
 
 
 def check_means(results):
     """Every mean in the result files equals the mean of the saved rows of single queries or tasks."""
-    per_row = (("retrieval", "retrieval_per_query.jsonl", ("ndcg_at_10", "map", "precision_at_10", "mrr")),
-               ("recommendation", "recommendation_per_paper.jsonl", ("ndcg_at_10", "recall_at_10", "mrr", "diversity")))
-    for step, path, metrics in per_row:
-        saved = rows("artifacts/" + path)
-        for summary in results[step]["summary"]:
-            group = [r for r in saved if r["method"] == summary["method"]]
-            assert len(group) == summary["n"]
-            for metric in metrics:
-                assert np.isclose(np.mean([r[metric] for r in group]), summary[metric], atol=1e-12)
+    saved = rows("artifacts/retrieval_per_query.jsonl")
+    for summary in results["retrieval"]["summary"]:
+        group = [r for r in saved if r["method"] == summary["method"]]
+        assert len(group) == summary["n"]
+        for metric in ("ndcg_at_10", "map", "precision_at_10", "mrr"):
+            assert np.isclose(np.mean([r[metric] for r in group]), summary[metric], atol=1e-12)
     for name in TEST_FILES:
         test = load(f"artifacts/{name}")
         for method, summary in test["summary"].items():
@@ -111,7 +109,7 @@ def main():
     results = load("artifacts/results.json")
     papers, reviews = rows("data/papers.jsonl"), rows("data/reviews.jsonl")
     check_data(results, papers, reviews)
-    tasks, hidden = check_random_split(results, papers)
+    tasks, hidden = check_random_split(papers)
     check_means(results)
     check_models()
     catalog = check_catalog()

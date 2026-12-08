@@ -1,6 +1,6 @@
-"""Graph statistics, the SciFact search check, Test 3 with diversity, review opinion mining and search latency.
-Writes artifacts/results.json and the per query, per paper and per review rows behind it.
-Run: uv run python scripts/evaluate.py --tasks 120"""
+"""Graph statistics, the SciFact search check, opinion mining of the reviews and search latency.
+Writes artifacts/results.json and the per query and per review rows behind it.
+Run: uv run python scripts/evaluate.py"""
 import argparse
 import csv
 import hashlib
@@ -31,10 +31,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT, DATA = ROOT / "artifacts", ROOT / "data"
 SCIFACT_URL = "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip"
 PREFIX = "Represent this sentence for searching relevant passages: "  # the bge model card suggests it for queries
-# Test 3 rankers: the app's recommend() method and its MMR diversity weight.
-STEPS = ["graph", "retrieval", "recommendation", "opinion", "latency"]
-RANKERS = {"popular": ("popular", 0), "content": ("content", 0), "ppr": ("ppr", 0), "hybrid": ("hybrid", 0),
-           "hybrid_mmr": ("hybrid", 0.15)}
+LEXICON = DATA / "opinion_lexicon"  # Hu and Liu (2004), CC BY 4.0
+STEPS = ["graph", "retrieval", "opinion", "latency"]
 
 
 def read_rows(path):
@@ -133,61 +131,6 @@ def retrieval():
     }
 
 
-def holdout_split(engine, n_tasks, rng):
-    """Test 3: a third of the references of random papers with at least six, hidden from the graph."""
-    eligible = sorted(p for p in engine.ids if engine.graph.out_degree(p) >= 6)
-    chosen = sorted(rng.choice(eligible, size=min(n_tasks, len(eligible)), replace=False).tolist())
-    tasks = []
-    for pid in chosen:
-        refs = sorted(engine.graph.successors(pid))
-        hidden = set(rng.choice(refs, size=max(1, len(refs) // 3), replace=False).tolist())
-        tasks.append({"paper_id": pid, "seeds": [r for r in refs if r not in hidden], "relevant": sorted(hidden)})
-    return eligible, tasks
-
-
-def recommendations(engine, n_tasks=120):
-    """Test 3 for the single signals, the hybrid, and the hybrid with MMR, through the app's recommend()."""
-    eligible, tasks = holdout_split(engine, n_tasks, np.random.default_rng(42))
-    held = {(t["paper_id"], r) for t in tasks for r in t["relevant"]}
-    train = MiningEngine([dict(p, references=[r for r in p.get("references", []) if (p["id"], r) not in held])
-                          for p in engine.papers])
-    assert not any(train.graph.has_edge(a, b) for a, b in held)
-    save_rows("recommendation_split.jsonl", tasks)
-    rows, coverage = [], defaultdict(set)
-    for task in tasks:
-        for name, (method, diversity) in RANKERS.items():
-            items = train.recommend(task["seeds"], limit=11, method=method, diversity=diversity)["items"]
-            ranked = [item["id"] for item in items if item["id"] != task["paper_id"]][:10]
-            top = [train.pos[pid] for pid in ranked]
-            similarity = (train.tfidf[top] @ train.tfidf[top].T).toarray()
-            spread = 1 - float(similarity[np.triu_indices(len(top), 1)].mean())
-            rows.append(dict(paper_id=task["paper_id"], method=name, diversity=spread,
-                             **ranking_metrics(ranked, task["relevant"])))
-            coverage[name].update(ranked)
-    save_rows("recommendation_per_paper.jsonl", rows)
-    summary = summarize(rows, ["recall_at_10", "ndcg_at_10", "precision_at_10", "mrr", "diversity"])
-    for s in summary:
-        s["catalog_coverage"] = len(coverage[s["method"]]) / len(train.ids)
-    by_task = defaultdict(dict)
-    for r in rows:
-        by_task[r["paper_id"]][r["method"]] = r["ndcg_at_10"]
-    gains = [scores["hybrid"] - scores["content"] for scores in by_task.values()]
-    return {
-        "tasks": len(tasks),
-        "eligible_sources": len(eligible),
-        "masked_edges": len(held),
-        "train_edges": train.graph.number_of_edges(),
-        "protocol": f"Random reference holdout: {len(tasks)} source papers with at least six references in the "
-                    "corpus lose a third of them before any graph score is computed. The rest form the library. "
-                    "Rankings come from the app's recommend(); the source paper is dropped from each list.",
-        "split_sha256": sha(OUT / "recommendation_split.jsonl"),
-        "summary": summary,
-        "paired_hybrid_minus_content_ndcg": {"mean": float(np.mean(gains)), "ci95": bootstrap_mean(gains)},
-        "limitations": "Citation recovery stands in for reading; there are no user interactions. Papers newer than "
-                       "the hidden links stay in the graph.",
-    }
-
-
 def cluster_interval(score, test):
     """95% bootstrap interval of score(indices) over test papers, since reviews of one paper are not independent."""
     rng = np.random.default_rng(42)
@@ -220,6 +163,14 @@ def rating_eval(rows, train, dev, test):
             "ridge_minus_mean_rmse": {"mean": rmse(gold, ridge) - rmse(gold, mean), "ci95": difference}}
 
 
+def hu_liu():
+    """The positive and negative words of the opinion lexicon of Hu and Liu; comment lines start with a semicolon."""
+    def words(name):
+        lines = (LEXICON / name).read_text(encoding="utf8").splitlines()
+        return {w.strip() for w in lines if w.strip() and not w.startswith(";")}
+    return words("positive-words.txt"), words("negative-words.txt")
+
+
 def review_eval(reviews):
     """Critical, mixed or positive from the review text, on PeerRead's paper disjoint split."""
     rows = deduplicate(reviews)
@@ -229,9 +180,11 @@ def review_eval(reviews):
     model = train_model(rows)
     y = [rating_label(r["rating"]) for r in test]
     majority = Counter(rating_label(r["rating"]) for r in train).most_common(1)[0][0]
+    positive, negative = hu_liu()
     predictions = {
         "majority": [majority] * len(test),
         "aspect_lexicon": [opinion(r["text"])["label"] for r in test],
+        "aspect_lexicon_hu_liu": [opinion(r["text"], positive, negative)["label"] for r in test],
         "tfidf_logreg": model.predict([r["text"] for r in test]).tolist(),
     }
     summary, per_review = [], []
@@ -249,7 +202,10 @@ def review_eval(reviews):
         per_review.extend({"review_id": r["id"], "paper_id": r["paper_id"], "method": name, "gold_proxy": label,
                            "prediction": p} for r, label, p in zip(test, y, predicted))
     save_rows("review_predictions.jsonl", per_review)
-    dev_predicted = model.predict([r["text"] for r in dev])
+    dev_gold = [rating_label(r["rating"]) for r in dev]
+
+    def dev_f1(predicted):
+        return float(f1_score(dev_gold, predicted, labels=LABELS, average="macro", zero_division=0))
     return {
         "dataset": "PeerRead ICLR 2017 scored reviews",
         "split_sizes": {s: sum(r["split"] == s for r in rows) for s in groups},
@@ -259,8 +215,9 @@ def review_eval(reviews):
         "protocol": "Official paper disjoint train/dev/test split. Repeated texts within a paper are removed. "
                     "Trained on train reviews only, fixed C=1. Score up to 4 critical, 5 or 6 mixed, from 7 "
                     "positive. 95% bootstrap intervals over test papers, 1000 samples.",
-        "dev_macro_f1": float(f1_score([rating_label(r["rating"]) for r in dev], dev_predicted, labels=LABELS,
-                                       average="macro", zero_division=0)),
+        "dev_macro_f1": dev_f1(model.predict([r["text"] for r in dev])),
+        "lexicon_dev_macro_f1": {"ours": dev_f1([opinion(r["text"])["label"] for r in dev]),
+                                 "hu_liu": dev_f1([opinion(r["text"], positive, negative)["label"] for r in dev])},
         "summary": summary,
         "rating": rating_eval(rows, train, dev, test),
         "limitations": "Labels come from reviewer scores, not from annotated sentences. The aspect rules have no "
@@ -287,7 +244,7 @@ def latency(engine):
     queries = ["graph neural networks", "recommender systems", "sentiment analysis", "knowledge graphs",
                "reinforcement learning", "information retrieval", "deep learning", "large language models"]
     result = []
-    for method in ("bm25", "tfidf", "hybrid", "embedding", "bm25_embedding"):
+    for method in ("bm25", "tfidf", "embedding", "bm25_embedding"):
         for q in queries:
             engine.search(q, method)
         elapsed = []
@@ -305,12 +262,9 @@ def latency(engine):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tasks", type=int, default=120)
     parser.add_argument("--steps", nargs="+", choices=STEPS, default=STEPS,
                         help="run only these steps and keep the other results in results.json")
     args = parser.parse_args()
-    if args.tasks < 1:
-        parser.error("--tasks must be positive")
     OUT.mkdir(exist_ok=True)
     papers = read_rows(DATA / "papers.jsonl")
     engine = MiningEngine(papers, document_vectors(papers, OUT / "bge.npz")[0])
@@ -324,10 +278,10 @@ def main():
         "reviews_sha256": sha(DATA / "reviews.jsonl"),
     }
     steps = {"graph": lambda: graph_eval(engine), "retrieval": retrieval,
-             "recommendation": lambda: recommendations(engine, args.tasks),
              "opinion": lambda: review_eval(read_rows(DATA / "reviews.jsonl")), "latency": lambda: latency(engine)}
     if set(args.steps) != set(STEPS):
-        result = dict(json.loads((OUT / "results.json").read_text()), **result)
+        kept = json.loads((OUT / "results.json").read_text())
+        result = dict({k: v for k, v in kept.items() if k in STEPS}, **result)
     for name in args.steps:
         result[name] = steps[name]()
         print(name, "done", flush=True)

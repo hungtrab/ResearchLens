@@ -1,5 +1,5 @@
-"""SQLite persistence: the paper payloads, each browser profile's saved papers and search history, and the
-papers imported from the conference catalog. Profiles are anonymous browser sessions."""
+"""SQLite persistence: the paper payloads, each browser profile's saved papers, and the papers imported from the
+conference catalog. Profiles are anonymous browser sessions."""
 import json
 import sqlite3
 from contextlib import contextmanager
@@ -10,7 +10,6 @@ PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS papers(id TEXT PRIMARY KEY, payload TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS saved(profile TEXT NOT NULL, paper_id TEXT NOT NULL REFERENCES papers(id),
     created TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(profile, paper_id));
-CREATE TABLE IF NOT EXISTS history(profile TEXT NOT NULL, query TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS imported(paper_id TEXT PRIMARY KEY REFERENCES papers(id), created TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS import_aliases(external_id TEXT PRIMARY KEY, paper_id TEXT NOT NULL REFERENCES papers(id));
 """
@@ -54,18 +53,6 @@ class Store:
     def remove(self, profile, pid):
         with self.connect() as db:
             db.execute("DELETE FROM saved WHERE profile=? AND paper_id=?", (profile, pid))
-
-    def remember(self, profile, query):
-        """Keep the last 20 queries of a profile."""
-        with self.connect() as db:
-            db.execute("INSERT INTO history(profile, query) VALUES (?, ?)", (profile, query))
-            db.execute("DELETE FROM history WHERE profile=? AND rowid NOT IN "
-                       "(SELECT rowid FROM history WHERE profile=? ORDER BY rowid DESC LIMIT 20)", (profile, profile))
-
-    def history(self, profile):
-        with self.connect() as db:
-            rows = db.execute("SELECT query FROM history WHERE profile=? ORDER BY rowid DESC LIMIT 8", (profile,))
-            return [r[0] for r in rows]
 
     def imported(self):
         with self.connect() as db:

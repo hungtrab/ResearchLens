@@ -200,6 +200,12 @@ def pmlr(year):
     return result, [url]
 
 
+def acl_name(author):
+    """First and last name of an ACL Anthology author. The element can also hold an affiliation, which is not part
+    of the name."""
+    return " ".join(" ".join(author.findtext(part) or "" for part in ("first", "last")).split())
+
+
 def anthology(conference, year, tree):
     """ACL, EMNLP and NAACL: the XML files of the ACL Anthology, pinned to one commit of its repository."""
     prefix, slug = f"data/xml/{year}.", conference.lower()
@@ -223,7 +229,7 @@ def anthology(conference, year, tree):
                 record = base(conference, year, "ACL-" + pid, "".join(title.itertext()),
                               f"https://aclanthology.org/{pid}/")
                 abstract, doi = paper.find("abstract"), paper.findtext("doi")
-                record.update(authors=[" ".join(" ".join(a.itertext()).split()) for a in paper.findall("author")],
+                record.update(authors=[acl_name(a) for a in paper.findall("author")],
                               abstract="".join(abstract.itertext()) if abstract is not None else "",
                               doi="https://doi.org/" + doi if doi else None,
                               pdf_url=f"https://aclanthology.org/{pid}.pdf", source="ACL Anthology",
