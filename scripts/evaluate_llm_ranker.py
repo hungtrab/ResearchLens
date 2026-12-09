@@ -1,15 +1,17 @@
 """A large language model behind an API reranks papers: the LLM reranker baseline against learning to rank.
 
-Same retrieval and tasks as evaluate_slm_ranker.py: fusion's top 20 candidates on the frozen tasks of Tests 1 to 3.
+Same retrieval and tasks as evaluate_slm_ranker.py: the first candidates of rank fusion, 100 in the report, on the
+frozen tasks of Tests 1 to 3.
 With --graph, each candidate also carries its citation evidence: papers citing it together with a saved paper,
 citation links with the saved papers, and its citation count in the collection.
-Listwise, as in RankGPT (Sun et al., 2023): one call per task shows the saved papers' titles and the 20 numbered
-candidates, and asks for all 20 numbers in order. Candidates the answer leaves out keep fusion's order after the
-ones it names. Answers are cached in artifacts/llm_ranker_cache.jsonl, so a rerun does not call the API again.
+Listwise, as in RankGPT (Sun et al., 2023): one call per task shows the saved papers' titles and the numbered
+candidates, and asks for all of them in order, or for the best 10 when there are more than 20. Candidates the answer
+leaves out keep fusion's order after the ones it names. Answers are cached in artifacts/llm_ranker_cache.jsonl, so
+a rerun does not call the API again.
 Pre-registered: the LLM beats the learning to rank model only if its nDCG@10 is higher with a paired 95% CI
 excluding 0 on at least two of the three tests.
 Needs an OpenAI-compatible endpoint: LLM_BASE_URL (ending in /v1), LLM_API_KEY, LLM_MODEL.
-Run: uv run python -m scripts.evaluate_llm_ranker [--graph] [--limit N] [--workers 4]"""
+Run: uv run python -m scripts.evaluate_llm_ranker [--graph] [--pool 100] [--limit N] [--workers 4]"""
 import argparse
 import hashlib
 import json

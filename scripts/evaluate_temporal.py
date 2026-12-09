@@ -33,7 +33,7 @@ def main():
     with path.open() as source:
         papers = [json.loads(line) for line in source if line.strip()]
     filled = {}
-    if args.with_arxiv:  # the changed abstracts are embedded again in engine_with_vectors
+    if args.with_arxiv:  # the abstracts that the arXiv crawler found for papers without one
         found = {r["id"]: r["abstract"] for r in map(json.loads, (ROOT / "data/arxiv.jsonl").open())}
         filled = {p["id"]: found[p["id"]] for p in papers if not (p.get("abstract") or "").strip() and found.get(p["id"])}
         papers = [dict(p, abstract=filled[p["id"]]) if p["id"] in filled else p for p in papers]

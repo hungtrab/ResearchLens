@@ -16,20 +16,14 @@ def ltr():
     return LTRModel.load(MODEL)
 
 
-def test_the_method_needs_a_model(vector_engine):
+def test_the_method_needs_a_model(engine):
     with pytest.raises(ValueError, match="learning to rank model is not available"):
-        vector_engine.recommend(["P1"], method="ltr")
+        engine.recommend(["P1"], method="ltr")
 
 
 @needs_model
-def test_the_model_needs_the_embedding_vectors(engine, ltr):
-    with pytest.raises(ValueError, match="embedding vectors"):
-        ltr.rank(engine, ["P1"])
-
-
-@needs_model
-def test_papers_come_in_order_of_probability_with_their_signals(vector_engine, ltr):
-    items = vector_engine.recommend(["P1"], limit=5, method="ltr", ltr=ltr)["items"]
+def test_papers_come_in_order_of_probability_with_their_signals(engine, ltr):
+    items = engine.recommend(["P1"], limit=5, method="ltr", ltr=ltr)["items"]
     assert items and "P1" not in [p["id"] for p in items]
     scores = [p["score"] for p in items]
     assert scores == sorted(scores, reverse=True) and all(0 <= s <= 1 for s in scores)
@@ -37,9 +31,9 @@ def test_papers_come_in_order_of_probability_with_their_signals(vector_engine, l
 
 
 @needs_model
-def test_the_first_paper_is_the_most_likely_one(vector_engine, ltr):
-    ids, probability, _ = ltr.rank(vector_engine, ["P1"])
-    top = vector_engine.recommend(["P1"], limit=1, method="ltr", ltr=ltr)["items"][0]
+def test_the_first_paper_is_the_most_likely_one(engine, ltr):
+    ids, probability, _ = ltr.rank(engine, ["P1"])
+    top = engine.recommend(["P1"], limit=1, method="ltr", ltr=ltr)["items"][0]
     assert top["id"] == ids[int(np.argmax(probability))]
     assert top["score"] == pytest.approx(float(probability.max()))
 

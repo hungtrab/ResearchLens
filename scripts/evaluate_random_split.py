@@ -15,7 +15,8 @@ from pathlib import Path
 
 import numpy as np
 
-from researchlens.evaluation import bootstrap_mean, engine_with_vectors, ranking_metrics, run_task, summarize_tasks
+from researchlens.evaluation import bootstrap_mean, ranking_metrics, run_task, summarize_tasks
+from researchlens.mining import MiningEngine
 from scripts.evaluate_temporal import load_ltr
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,11 +65,11 @@ def diversity(engine, tasks, ltr):
 def main():
     papers = [json.loads(line) for line in (ROOT / "data/papers.jsonl").open() if line.strip()]
     if not SPLIT.exists():
-        SPLIT.write_text("".join(json.dumps(t) + "\n" for t in draw_split(engine_with_vectors(papers))))
+        SPLIT.write_text("".join(json.dumps(t) + "\n" for t in draw_split(MiningEngine(papers))))
     tasks = [json.loads(line) for line in SPLIT.open() if line.strip()]
     hidden = {(t["paper_id"], r) for t in tasks for r in t["relevant"]}
-    engine = engine_with_vectors([dict(p, references=[r for r in p.get("references", []) if (p["id"], r) not in hidden])
-                                  for p in papers])
+    engine = MiningEngine([dict(p, references=[r for r in p.get("references", []) if (p["id"], r) not in hidden])
+                           for p in papers])
     ltr = load_ltr()
 
     observations = [dict(source=t["paper_id"], seeds=t["seeds"], targets=t["relevant"],

@@ -65,9 +65,9 @@ function paperItem(p, extra = '') {
   return `<article class="paper">
     <div class="paper-head"><h3>${paperLink(p.id, p.title, 200)}</h3>${saveButton(p.id)}</div>
     <p class="meta">${meta(esc(authors(p)), esc(short(p.venue, 70)), p.year)}</p>
+    ${extra}
     ${p.abstract ? `<p class="abstract">${esc(short(p.abstract, 300))}</p>` : ''}
     <p class="meta">${plural(p.local_citations, 'citation')} in the corpus · PageRank ${(100 * p.pagerank).toFixed(3)}%</p>
-    ${extra}
   </article>`;
 }
 
@@ -205,7 +205,7 @@ document.addEventListener('click', async event => {
 
 const METHODS = {
   ltr: 'Learning to rank (default)',
-  walk: 'Random walk (P3)',
+  walk: 'Random walk (SALSA)',
   cocitation: 'Cocitation',
   fusion: 'Rank fusion',
   hybrid: 'Hybrid (content + PPR)',
@@ -213,6 +213,13 @@ const METHODS = {
   content: 'Content (TF-IDF)',
   popular: 'Popularity (PageRank)',
 };
+
+function reviewLine(item) {
+  const labels = Object.entries(item.review_labels || {});
+  if (!labels.length) return '';
+  const counts = labels.map(([label, n]) => `${n} <span class="label ${label}">${label}</span>`).join(', ');
+  return `<p class="meta">Peer reviews: ${counts}. <a href="${href('paper', { id: item.id })}">Read them</a></p>`;
+}
 
 function evidence(item) {
   if (!item.cociting?.length) return '';
@@ -256,7 +263,7 @@ async function showLibrary(params, isCurrent) {
     const result = await api('/recommendations', { method: 'POST', body: JSON.stringify(body) });
     if (!isCurrent()) return;
     box.innerHTML = result.items.length
-      ? result.items.map(p => paperItem(p, `<p class="reason">${esc(p.reason)}</p>${evidence(p)}`)).join('')
+      ? result.items.map(p => paperItem(p, `<p class="reason">${esc(p.reason)}</p>${evidence(p)}${reviewLine(p)}`)).join('')
       : '<p class="muted">This method found no paper linked to your library. Try another method.</p>';
   }
   if (form) form.onchange = recommend;
@@ -274,8 +281,8 @@ function reviewBlock(r) {
     `<li><span class="label ${e.polarity}">${e.aspects.join(', ')}</span> ${esc(short(e.text, 240))}</li>`).join('');
   return `<article class="review">
     <p class="meta">${meta(score, prediction, r.split === 'train' && 'a training review')}</p>
-    <p>${esc(short(r.text, 600))}</p>
     ${aspects ? `<ul class="aspects">${aspects}</ul>` : ''}
+    <p>${esc(short(r.text, 600))}</p>
   </article>`;
 }
 

@@ -89,47 +89,6 @@ def results():
     panels("results", [(test, {r["method"]: r["ndcg"][i] for r in rows}) for i, test in enumerate(TESTS)])
 
 
-def cut_years():
-    """Test 1 repeated with the graph cut at 2020, 2021 and 2022."""
-    names = {2020: "temporal_recovery.json", 2021: "temporal_recovery_2021.json", 2022: "temporal_recovery_2022.json"}
-    panels("cut_years", [(f"Cut at {year}", {m: v["ndcg"] for m, v in load(name)["summary"].items()})
-                         for year, name in names.items()])
-
-
-def cost():
-    """Mean nDCG@10 over the three suites against the median time per request (log scale)."""
-    latency = load("latency_recommend.json")["summary"]
-    slm20, text20, graph20 = load("slm_ranker.json"), load("llm_ranker.json"), load("llm_ranker_graph.json")
-    slm100, graph100 = load("slm_ranker_pool100.json"), load("llm_ranker_graph_pool100.json")
-    mean = lambda per_suite, key=None: np.mean([(per_suite[s][key] if key else per_suite[s])["ndcg"] for s in SUITES])
-    model = lambda result, size: next(m for n, m in result["models"].items() if f"-{size}-" in n)
-    points = [("Fusion", latency["fusion"]["p50_ms"] / 1000, mean(text20["baselines"], "fusion"), PALETTE["gray"]),
-              ("Learning to rank (20)", latency["ltr"]["p50_ms"] / 1000, mean(text20["baselines"], "ltr_pool"),
-               PALETTE["blue_main"]),
-              ("Learning to rank (100)", latency["ltr"]["p50_ms"] / 1000,
-               mean(graph100["baselines"], "ltr_pool"), PALETTE["blue_main"])]
-    for size, label in (("0.5b", "SLM 0.5B"), ("1.5b", "SLM 1.5B")):
-        for result, pool in ((slm20, 20), (slm100, 100)):
-            m = model(result, size)
-            points.append((f"{label} ({pool})", m["seconds_per_request"]["p50"], mean(m["suites"]), PALETTE["red_strong"]))
-    for result, label in ((text20, "LLM, text only (20)"), (graph20, "LLM, with citations (20)"),
-                          (graph100, "LLM, with citations (100)")):
-        points.append((label, result["seconds_per_request"]["p50"], mean(result["suites"]), PALETTE["teal"]))
-    fig, ax = plt.subplots(figsize=(10, 5))
-    offsets = {"Learning to rank (100)": (8, 6), "Learning to rank (20)": (8, -16), "Fusion": (8, -4),
-               "LLM, with citations (100)": (-185, 6), "LLM, with citations (20)": (12, -5),
-               "LLM, text only (20)": (-30, -24)}
-    for label, seconds, value, color in points:
-        ax.scatter(seconds, value, s=140, color=color, edgecolor="black", linewidth=1.2, zorder=3)
-        ax.annotate(label, (seconds, value), xytext=offsets.get(label, (8, 4)), textcoords="offset points", fontsize=11)
-    ax.set_xscale("log")
-    ax.set_xlabel("Median seconds per request (log scale)")
-    ax.set_ylabel("Mean nDCG@10, three tests")
-    ax.set_xlim(0.01, 5000)
-    ax.set_ylim(0, 0.28)
-    save(fig, "cost")
-
-
 def retrieval_and_reviews(results):
     search = {r["method"]: r for r in results["retrieval"]["summary"]}
     order = ("tfidf", "bm25", "embedding", "bm25_embedding")
@@ -255,8 +214,6 @@ def catalog():
 if __name__ == "__main__":
     metrics = load("results.json")
     results()
-    cut_years()
-    cost()
     retrieval_and_reviews(metrics)
     corpus(metrics)
     architecture()

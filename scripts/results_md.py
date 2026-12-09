@@ -103,25 +103,27 @@ def cut_years():
 
 def learners():
     labels = {"logistic": "Logistic regression", "hgb_no_ranks": "Gradient boosting, raw signals",
-              "hgb_no_embedding": "Gradient boosting, no embedding signals",
+              "hgb_embedding": "Gradient boosting, with two embedding signals",
               "hgb": "Gradient boosting, raw signals and ranks (app)", "xgb": "XGBoost classifier",
               "xgb_rank": "XGBoost, ranking objective"}
-    result = load("ltr_learners.json")["learners"]
+    data = load("ltr_learners.json")
+    result, tasks = data["learners"], data["tasks_per_cutoff"]
     rows = [[label, f3(result[k]["validation_ndcg"]), *(f3(result[k]["test"][s]["ndcg"]) for s in SUITES)]
             for k, label in labels.items()]
     rows += [[f"{labels[k]} \u2212 app model", "", *(span(result[k]["test"][s]["minus_hgb"]) for s in SUITES)]
-             for k in ("hgb_no_embedding", "xgb", "xgb_rank", "logistic")]
+             for k in ("hgb_embedding", "xgb", "xgb_rank", "logistic")]
     return ["## Learners for the learning to rank model",
-            "Same candidates, signals and 2,081 training tasks. Validation uses the 219 tasks of cut year 2018.",
+            f"Same candidates, signals and {sum(tasks.values()):,} training tasks. Validation uses the "
+            f"{tasks[str(data['validation_cutoff'])]} tasks of cut year {data['validation_cutoff']}.",
             table(["Learner", "Validation", "Test 1", "Test 2", "Test 3"], rows), source("ltr_learners.json")]
 
 
 def walks():
     result = load("walk_selection.json")
     names = {"cocitation": "Cocitation", "p3": "P3", "rp3beta": "RP3beta", "salsa": "Personalized SALSA",
-             "ease": "EASE", "ials": "iALS"}
+             "ease": "EASE", "ials": "iALS", "gfcf": "GF-CF"}
     options = {"beta": "beta", "restart": "restart", "lam": "lambda", "half_life": "half life", "factors": "factors",
-               "reg": "lambda"}
+               "reg": "lambda", "alpha": "alpha", "vectors": "vectors", "weight": "weight"}
 
     def label(setting):
         extra = ", ".join(f"{options[k]} {v}" for k, v in setting["options"].items())
@@ -130,54 +132,41 @@ def walks():
     rows = [[label(s), f3(s["validation"]), *(f3(s[t]) for t in SUITES)] for s in result["settings"]]
     gains = [["Chosen walk \u2212 cocitation", *(span(result["chosen_minus_cocitation"][t]) for t in SUITES)]]
     return ["## Choosing the walk",
-            "Random walks (P3, RP3beta, personalized SALSA), a linear item model (EASE) and matrix factorization (iALS) "
-            "on the citation graph, where a citing paper is a user and the papers it cites are its items. Each "
-            "setting ranks every candidate it scores above zero. The choice uses only the "
-            f"{result['validation_tasks']} validation tasks of cut year 2018.",
+            "Random walks (P3, RP3beta, personalized SALSA), a linear item model (EASE), matrix factorization (iALS) "
+            "and a graph filter (GF-CF) on the citation graph, where a citing paper is a user and the papers it cites "
+            "are its items. Each setting ranks every candidate it scores above zero. The choice uses only the "
+            f"{result['validation_tasks']} validation tasks of cut year 2018. iALS and GF-CF show the best of their "
+            f"{len(result['grids']['ials'])} and {len(result['grids']['gfcf'])} settings on validation.",
             table(["Setting", "Validation", "Test 1", "Test 2", "Test 3"], rows),
             table(["Difference in nDCG@10", "Test 1", "Test 2", "Test 3"], gains), source("walk_selection.json")]
 
 
 def rankers():
     latency = load("latency_recommend.json")["summary"]
-    text20, graph20, graph100 = load("llm_ranker.json"), load("llm_ranker_graph.json"), load("llm_ranker_graph_pool100.json")
-    slm20, slm100 = load("slm_ranker.json"), load("slm_ranker_pool100.json")
+    llm, slms = load("llm_ranker_graph_pool100.json"), load("slm_ranker_pool100.json")
+    slm = next(m for name, m in slms["models"].items() if "-1.5b-" in name)
 
-    def slm(result, size):
-        return next(m for name, m in result["models"].items() if f"-{size}-" in name)
-
-    def row(label, size, per_suite, time):
-        return [label, size, *(f3(per_suite[s]["ndcg"]) for s in SUITES), time]
+    def row(label, per_suite, time):
+        return [label, *(f3(per_suite[s]["ndcg"]) for s in SUITES), time]
 
     def seconds(result):
         return f"{result['seconds_per_request']['p50']:.2f} s"
 
-    rows = [row("Rank fusion order", 20, {s: text20["baselines"][s]["fusion"] for s in SUITES},
+    rows = [row("Rank fusion order", {s: llm["baselines"][s]["fusion"] for s in SUITES},
                 f"{latency['fusion']['p50_ms']:.0f} ms"),
-            row("Learning to rank", 20, {s: text20["baselines"][s]["ltr_pool"] for s in SUITES},
+            row("Learning to rank", {s: llm["baselines"][s]["ltr_pool"] for s in SUITES},
                 f"{latency['ltr']['p50_ms']:.0f} ms"),
-            row("SLM Qwen2.5 0.5B", 20, slm(slm20, "0.5b")["suites"], seconds(slm(slm20, "0.5b"))),
-            row("SLM Qwen2.5 1.5B", 20, slm(slm20, "1.5b")["suites"], seconds(slm(slm20, "1.5b"))),
-            row("LLM GLM 5.3 Flash, text only", 20, text20["suites"], seconds(text20)),
-            row("LLM GLM 5.3 Flash, with citation evidence", 20, graph20["suites"], seconds(graph20)),
-            row("Learning to rank", 100, {s: graph100["baselines"][s]["ltr_pool"] for s in SUITES},
-                f"{latency['ltr']['p50_ms']:.0f} ms"),
-            row("SLM Qwen2.5 0.5B", 100, slm(slm100, "0.5b")["suites"], seconds(slm(slm100, "0.5b"))),
-            row("SLM Qwen2.5 1.5B", 100, slm(slm100, "1.5b")["suites"], seconds(slm(slm100, "1.5b"))),
-            row("LLM GLM 5.3 Flash, with citation evidence", 100, graph100["suites"], seconds(graph100))]
-    gaps = [["LLM text only (20) \u2212 learning to rank", *(span(text20["suites"][s]["minus_ltr_pool"]) for s in SUITES)],
-            ["LLM with citation evidence (20) \u2212 learning to rank",
-             *(span(graph20["suites"][s]["minus_ltr_pool"]) for s in SUITES)],
-            ["LLM with citation evidence (100) \u2212 learning to rank",
-             *(span(graph100["suites"][s]["minus_ltr_pool"]) for s in SUITES)]]
+            row("SLM Qwen2.5 1.5B, one paper at a time", slm["suites"], seconds(slm)),
+            row("LLM GLM 5.3 Flash, with citation evidence", llm["suites"], seconds(llm))]
+    gaps = [["SLM \u2212 learning to rank", *(span(slm["suites"][s]["minus_ltr_pool"]) for s in SUITES)],
+            ["LLM \u2212 learning to rank", *(span(llm["suites"][s]["minus_ltr_pool"]) for s in SUITES)]]
     return ["## Language models as rankers",
-            "Every ranker reorders the same candidates, the first 20 or 100 papers of rank fusion. The rule, fixed "
-            "before the runs: a language model wins if its gain over learning to rank has an interval above zero "
-            "in at least two of the three tests. None did.",
-            table(["Ranker", "Candidates", "Test 1", "Test 2", "Test 3", "Median time"], rows),
+            "Every ranker reorders the same candidates, the first 100 papers of rank fusion. The rule, fixed before "
+            "the runs: a language model wins if its gain over learning to rank has an interval above zero in at least "
+            "two of the three tests. None did.",
+            table(["Ranker", "Test 1", "Test 2", "Test 3", "Median time"], rows),
             table(["Difference in nDCG@10", "Test 1", "Test 2", "Test 3"], gaps),
-            source("slm_ranker.json", "slm_ranker_pool100.json", "llm_ranker.json", "llm_ranker_graph.json",
-                   "llm_ranker_graph_pool100.json")]
+            source("slm_ranker_pool100.json", "llm_ranker_graph_pool100.json")]
 
 
 def opinion_and_search():

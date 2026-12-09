@@ -11,6 +11,7 @@ from researchlens.catalog import title_key
 from researchlens.embedding import digest, paper_text
 from researchlens.evaluation import TEST_FILES
 from researchlens.ltr import SIGNALS
+from researchlens.mining import RESTART
 from researchlens.reviews import deduplicate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,6 +85,7 @@ def check_models():
     walks = load("artifacts/walk_selection.json")
     best = max(walks["settings"][1:], key=lambda s: s["validation"])  # the first row is cocitation, for reference
     assert walks["chosen"] == {"method": best["method"], "options": best["options"]}, "The walk is not the best one"
+    assert walks["chosen"] == {"method": "salsa", "options": {"restart": RESTART}}, "The app runs another walk"
     assert tuple(load("artifacts/ltr_model.json")["signals"]) == SIGNALS
 
 

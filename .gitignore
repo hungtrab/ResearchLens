@@ -33,3 +33,8 @@ data/scifact/
 data/conferences/raw/
 data/conferences/papers.jsonl
 data/conferences/progress.json
+
+# working notes and the original theme (slides/hust holds the theme)
+progress.md
+HUST_THEME_BEAMER.zip
+template/

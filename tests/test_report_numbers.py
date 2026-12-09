@@ -5,13 +5,14 @@ quoted elsewhere. When a script is rerun and a number moves, these tests name th
 tests check the writing rules of the documents."""
 import json
 import re
+from collections import Counter
 from pathlib import Path
 
 import pytest
 
 from researchlens.evaluation import METHODS, results_table
 from researchlens.ltr import POOL, SIGNALS
-from researchlens.mining import HALF_LIFE
+from researchlens.mining import RESTART
 from scripts.results_md import render
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,11 +33,11 @@ LATENCY = load("latency_recommend.json")["summary"]
 RESULTS, CATALOG, FUTURE = load("results.json"), load("catalog_results.json"), load("future_cociting.json")
 ROBOTS = load("robots_audit.json")
 ARXIV, ARXIV_TEST1 = load("arxiv_crawl.json"), load("temporal_recovery_arxiv.json")
-LLM20, GRAPH20, GRAPH100 = load("llm_ranker.json"), load("llm_ranker_graph.json"), load("llm_ranker_graph_pool100.json")
-SLM20, SLM100 = load("slm_ranker.json"), load("slm_ranker_pool100.json")
+LLM, SLM = load("llm_ranker_graph_pool100.json"), load("slm_ranker_pool100.json")
 TABLE = {row["method"]: row for row in results_table(ROOT / "artifacts")}
 MANIFEST = json.loads((ROOT / "data/conferences/manifest.json").read_text())
 REVIEWED = {json.loads(line)["paper_id"] for line in (ROOT / "data/reviews.jsonl").open() if line.strip()}
+PAPERS = [json.loads(line) for line in (ROOT / "data/papers.jsonl").open() if line.strip()]
 
 
 def f3(x):
@@ -72,6 +73,18 @@ def has_row(text, cells):
     return re.search(re.escape(" & ".join(cells)) + r"\s*\\\\", text) is not None
 
 
+def review_links():
+    """How many reviewed papers have an OpenAlex record, and how many have a citation link inside the corpus."""
+    by = {p["id"]: p for p in PAPERS}
+    found = sum(any(i.startswith("W") for i in [pid, *by[pid].get("alternate_ids", [])]) for pid in REVIEWED)
+    edges = [(p["id"], r) for p in PAPERS for r in p.get("references", []) if r in by]
+    return found, len(REVIEWED & {x for edge in edges for x in edge})
+
+
+FOUND, LINKED = review_links()
+MERGED = sum(a.startswith("W") for p in PAPERS for a in p.get("alternate_ids", []))
+
+
 def slm(result, size):
     return next(m for name, m in result["models"].items() if f"-{size}-" in name)
 
@@ -79,9 +92,9 @@ def slm(result, size):
 def walk_label(setting):
     """The row label of a walk setting, as in the report table."""
     names = {"cocitation": "Cocitation", "p3": "P3", "rp3beta": "RP3beta", "salsa": "Personalized SALSA",
-             "ease": "EASE", "ials": "iALS"}
+             "ease": "EASE", "ials": "iALS", "gfcf": "GF-CF"}
     options = {"beta": "beta", "restart": "restart", "lam": "lambda", "half_life": "half life", "factors": "factors",
-               "reg": "lambda"}
+               "reg": "lambda", "alpha": "alpha", "vectors": "vectors", "weight": "weight"}
     extra = ", ".join(f"{options[k]} {v}" for k, v in setting["options"].items())
     return names[setting["method"]] + (f", {extra}" if extra else "")
 
@@ -142,53 +155,68 @@ def test_walk_table_row(setting):
 
 def test_the_app_walk_is_the_setting_chosen_on_validation():
     best = max(WALKS["settings"][1:], key=lambda s: s["validation"])
-    assert (best["method"], best["options"]) == ("p3", {"half_life": HALF_LIFE}) == \
+    assert (best["method"], best["options"]) == ("salsa", {"restart": RESTART}) == \
         (WALKS["chosen"]["method"], WALKS["chosen"]["options"])
     assert [best[s] for s in SUITES] == TABLE["walk"]["ndcg"]
     assert [WALKS["settings"][0][s] for s in SUITES] == TABLE["cocitation"]["ndcg"]
     assert [WALKS["chosen_minus_cocitation"][s] for s in SUITES] == [t["paired"]["walk_minus_cocitation"] for t in TESTS]
-    assert f"$h = {HALF_LIFE}$ years the half life" in REPORT
-    assert f"P3 with a half life of {HALF_LIFE} years" in REPORT
+    assert f"and we use $r = {RESTART}$" in REPORT
+    assert f"We kept the choice made on validation, personalized SALSA with restart {RESTART}" in REPORT
     assert f"the {WALKS['validation_tasks']} tasks of the cut year 2018" in REPORT
+    assert f"We tried {len(WALKS['grids']['ials'])} settings of iALS" in REPORT
+    assert f"and {len(WALKS['grids']['gfcf'])} of GF-CF" in REPORT
 
 
 def test_walk_claims():
     by = {walk_label(s): s for s in WALKS["settings"]}
-    p3, r1, r2 = by["P3"], by["RP3beta, beta 0.25"], by["RP3beta, beta 0.5"]
-    assert r2["validation"] < by["Cocitation"]["validation"]
-    assert all(s["validation"] > by["Cocitation"]["validation"] for k, s in by.items()
-               if k not in ("Cocitation", "RP3beta, beta 0.5"))
+    p3, r1, r2, timed = by["P3"], by["RP3beta, beta 0.25"], by["RP3beta, beta 0.5"], by["P3, half life 2"]
+    cocitation = by["Cocitation"]["validation"]
+    below = {k for k, s in by.items() if s["validation"] < cocitation}
+    assert below == {"RP3beta, beta 0.25", "RP3beta, beta 0.5", "EASE, lambda 5"}
     assert (f"Dividing by popularity lowers P3 on validation, from {f3(p3['validation'])} to {f3(r1['validation'])} "
-            f"with $\\beta = 0.25$ and to {f3(r2['validation'])} with $\\beta = 0.5$") in REPORT
-    chosen = by[f"P3, half life {HALF_LIFE}"]
-    assert chosen["validation"] > p3["validation"] and chosen["test2"] > p3["test2"] and chosen["test3"] < p3["test3"]
-    assert (f"there P3 without the weight reaches {f3(p3['test3'])} and EASE {f3(by['EASE, lambda 20']['test3'])}, "
-            f"against {f3(chosen['test3'])} for the chosen walk") in REPORT
-    assert f3(max(s["test3"] for s in WALKS["settings"])) == f3(by["EASE, lambda 20"]["test3"])
+            f"with $\\beta = 0.25$ and to {f3(r2['validation'])} with $\\beta = 0.5$, both below cocitation at "
+            f"{f3(cocitation)}. EASE falls below cocitation as well with its smallest penalty, $\\lambda = 5$") in REPORT
+    chosen = by[f"Personalized SALSA, restart {RESTART}"]
+    ranked = sorted(WALKS["settings"][1:], key=lambda s: -s["validation"])
+    assert ranked[1] is timed
+    assert (f"is the best on validation with {f3(chosen['validation'])}, ahead of P3 with a half life of 2 years at "
+            f"{f3(timed['validation'])}") in REPORT
     ease = max(s["validation"] for s in WALKS["settings"] if s["method"] == "ease")
     ials = max(s["validation"] for s in WALKS["settings"] if s["method"] == "ials")
-    assert max(ease, ials) < p3["validation"]
-    assert f"but EASE and iALS reach at most {f3(ease)} and {f3(ials)}, below P3" in REPORT
-    lives = [s["validation"] for s in WALKS["settings"] if s["method"] == "p3" and "half_life" in s["options"]]
-    assert len(lives) == 3 and f3(max(lives) - min(lives)) == "0.004"
-    assert "the half lives 2, 4 and 8 differ by at most 0.004 on validation" in REPORT
+    assert f3(ease) == f3(ials) and f"The best EASE and iALS settings reach {f3(ease)}" in REPORT
+    gfcf = next(s for s in WALKS["settings"] if s["method"] == "gfcf")
+    assert gfcf["validation"] < p3["validation"]
+    assert f"and the best GF-CF setting {f3(gfcf['validation'])}, below plain P3" in REPORT
+    best_ease = max((s for s in WALKS["settings"] if s["method"] == "ease"), key=lambda s: s["validation"])
+    assert all(s[t] > chosen[t] for s in (p3, best_ease, gfcf) for t in ("test1", "test3"))
+    assert "on Tests 1 and 3 plain P3, EASE and GF-CF do better" in REPORT
+    assert all(max(s[t] for s in WALKS["settings"]) > chosen[t] for t in SUITES), "the walk is the best on a test"
+    assert p3["test1"] > chosen["test1"] and p3["test3"] > chosen["test3"] and timed["test2"] > chosen["test2"]
+    assert (f"P3 alone reaches {f3(p3['test1'])} on Test 1 and {f3(p3['test3'])} on Test 3, against "
+            f"{f3(chosen['test1'])} and {f3(chosen['test3'])} for the chosen walk, and P3 with a half life of 2 years "
+            f"reaches {f3(timed['test2'])} on Test 2, against {f3(chosen['test2'])}") in REPORT
 
 
-@pytest.mark.parametrize("label", ["Cocitation", "P3"])
+SLIDE_WALKS = {"Cocitation": "Cocitation", "P3": "P3", "P3, half life 2": "P3, half life 2",
+               "EASE, $\\lambda = 100$": "EASE, lambda 100",
+               "iALS, 64 factors": "iALS, factors 64, lambda 100, alpha 40",
+               "GF-CF, 16 vectors": "GF-CF, vectors 16, weight 1"}
+
+
+@pytest.mark.parametrize("label", SLIDE_WALKS)
 def test_slide_walk_table_row(label):
-    setting = next(s for s in WALKS["settings"] if walk_label(s) == label)
+    setting = next(s for s in WALKS["settings"] if walk_label(s) == SLIDE_WALKS[label])
     assert has_row(SLIDES, [label, f3(setting["validation"]), *(f3(setting[s]) for s in SUITES)])
 
 
-def test_slide_walk_table_bolds_the_chosen_walk():
-    chosen = next(s for s in WALKS["settings"] if walk_label(s) == f"P3, half life {HALF_LIFE}")
-    cells = [rf"\textbf{{{f3(chosen['validation'])}}}", *(rf"\textbf{{{f3(chosen[s])}}}" for s in SUITES)]
-    assert has_row(SLIDES, [rf"\textbf{{P3, half life {HALF_LIFE}}}", *cells])
-    for label, row in (("RP3beta, $\\beta = 0.25$", "RP3beta, beta 0.25"),
-                       ("SALSA, restart 0.5", "Personalized SALSA, restart 0.5"),
-                       ("EASE, $\\lambda = 20$", "EASE, lambda 20"), ("iALS, 32 factors", "iALS, factors 32, lambda 1")):
-        s = next(x for x in WALKS["settings"] if walk_label(x) == row)
-        assert has_row(SLIDES, [label, f3(s["validation"]), *(f3(s[t]) for t in SUITES)])
+def test_slide_walk_table_marks_the_chosen_walk():
+    chosen = next(s for s in WALKS["settings"] if walk_label(s) == f"Personalized SALSA, restart {RESTART}")
+    cells = [f3(chosen[k]) for k in ("validation", *SUITES)]
+    assert has_row(SLIDES, [rf"\textbf{{SALSA, restart {RESTART}}}", *cells])
+    assert all(d["ci95"][0] > 0 for d in PAIRED["Random walk $-$ cocitation"])
+    assert ("Bold: the walk chosen on validation. All three gains have intervals above zero, but no single test "
+            "ranks it first") in SLIDES
+    assert all(max(s[t] for s in WALKS["settings"]) > chosen[t] for t in SUITES)
 
 
 # ---------- cut years and learners ----------
@@ -212,18 +240,23 @@ def test_cut_year_table_row(cells):
 
 
 def test_cut_year_claims():
-    later = (CUTS[2021], CUTS[2022])
-    assert all(c["paired"]["ltr_minus_fusion"]["ci95"][0] > 0 for c in CUTS.values())
-    assert all(c["paired"]["walk_minus_cocitation"]["ci95"][0] < 0 for c in later)
+    later = {cut: CUTS[cut]["paired"] for cut in (2021, 2022)}
+    assert all(c["summary"]["ltr"]["ndcg"] > max(c["summary"]["walk"]["ndcg"], c["summary"]["fusion"]["ndcg"])
+               for c in CUTS.values())
+    assert all(later[2021][k]["ci95"][0] < 0 for k in ("ltr_minus_walk", "ltr_minus_fusion"))
+    assert later[2022]["ltr_minus_fusion"]["ci95"][0] > 0 > later[2022]["ltr_minus_walk"]["ci95"][0]
+    assert "at 2021 none of these differences excludes zero, and at 2022 only the gain over rank fusion does" in REPORT
     assert all(c["summary"]["walk"]["ndcg"] > c["summary"]["cocitation"]["ndcg"] for c in CUTS.values())
-    assert CUTS[2021]["paired"]["ltr_minus_walk"]["ci95"][0] < 0.0005
-    assert CUTS[2022]["paired"]["ltr_minus_walk"]["ci95"][0] > 0
+    assert later[2021]["walk_minus_cocitation"]["ci95"][0] < 0 < later[2022]["walk_minus_cocitation"]["ci95"][0]
     assert f"Later cuts leave fewer test papers, {CUTS[2021]['tasks']} and {CUTS[2022]['tasks']}" in REPORT
-    assert f"with {CUTS[2021]['tasks']} and {CUTS[2022]['tasks']} test papers, learning to rank still beats rank fusion" in SLIDES
+    excluding = sum(d[k]["ci95"][0] > 0 for d in later.values() for k in ("ltr_minus_walk", "ltr_minus_fusion"))
+    assert excluding == 1
+    assert (f"with {CUTS[2021]['tasks']} and {CUTS[2022]['tasks']} test papers, learning to rank stays ahead, but "
+            "only one of its four intervals excludes zero") in SLIDES
 
 
 LEARNER_LABELS = {"logistic": "Logistic regression", "hgb_no_ranks": "Gradient boosting, raw signals",
-                  "hgb_no_embedding": "Gradient boosting, no embedding signals",
+                  "hgb_embedding": "Gradient boosting, with two embedding signals",
                   "hgb": "Gradient boosting, raw signals and ranks (app)", "xgb": "XGBoost classifier",
                   "xgb_rank": "XGBoost, ranking objective"}
 
@@ -243,33 +276,25 @@ def test_app_learner_is_the_shipped_model():
 
 
 def test_learner_claims():
-    hgb, raw = LEARNERS["hgb"], LEARNERS["hgb_no_ranks"]
-    assert all(raw["test"][s]["ndcg"] < hgb["test"][s]["ndcg"] for s in SUITES)
-    assert f"drops from {f3(hgb['validation_ndcg'])} to {f3(raw['validation_ndcg'])} on validation" in REPORT
-    xgb = {LEARNERS[k]["validation_ndcg"] for k in ("xgb", "xgb_rank")}
-    assert len({f3(v) for v in xgb}) == 1 and f"scores {f3(xgb.pop())} on validation with either objective" in REPORT
-    for key in ("xgb", "xgb_rank"):
-        assert all(LEARNERS[key]["test"][s]["minus_hgb"]["ci95"][0] < 0 < LEARNERS[key]["test"][s]["minus_hgb"]["ci95"][1]
-                   for s in SUITES)
-    rank = ", ".join(span(LEARNERS["xgb_rank"]["test"][s]["minus_hgb"]) for s in SUITES[:2])
-    assert f"the differences are {rank} and {span(LEARNERS['xgb_rank']['test']['test3']['minus_hgb'])}" in REPORT
-    logistic = LEARNERS["logistic"]["test"]["test3"]["minus_hgb"]
-    assert logistic["ci95"][1] < 0 and f"where the difference is {span(logistic)}" in REPORT
-    plain = LEARNERS["hgb_no_embedding"]
-    assert f"Without the two embedding signals it reaches {f3(plain['validation_ndcg'])} on validation" in REPORT
-    loss = [span(plain["test"][s]["minus_hgb"]) for s in SUITES]
-    assert f"the differences from the app model are {loss[0]}, {loss[1]} and {loss[2]}" in REPORT
-    gain = [plain["test"][s]["minus_fusion"] for s in SUITES[:2]]
-    assert all(d["ci95"][0] > 0 for d in gain)
-    assert f"the model still beats rank fusion by {span(gain[0])} and {span(gain[1])} on Tests 1 and 2" in REPORT
-    best = max(LEARNERS, key=lambda k: LEARNERS[k]["test"]["test3"]["ndcg"])
-    assert best == "xgb_rank" and f"Its {f3(LEARNERS[best]['test']['test3']['ndcg'])} on Test 3 is the best" in REPORT
+    hgb, raw, embedding = LEARNERS["hgb"], LEARNERS["hgb_no_ranks"], LEARNERS["hgb_embedding"]
+    assert f"Gradient boosting with the percentile ranks scores best on validation, {f3(hgb['validation_ndcg'])}" in REPORT
+    assert f"Without the ranks it drops to {f3(raw['validation_ndcg'])} on validation" in REPORT
+    tests = [span(embedding["test"][s]["minus_hgb"]) for s in SUITES]
+    assert (f"With them the model scores {f3(embedding['validation_ndcg'])} on validation, and the differences on the "
+            f"tests are {tests[0]}, {tests[1]} and {tests[2]}") in REPORT
+    assert (f"scores {f3(LEARNERS['xgb']['validation_ndcg'])} on validation as a classifier and "
+            f"{f3(LEARNERS['xgb_rank']['validation_ndcg'])} with its ranking objective") in REPORT
+    assert f"logistic regression scores {f3(LEARNERS['logistic']['validation_ndcg'])}" in REPORT
+    others = [k for k in LEARNERS if k != "hgb"]
+    assert all(LEARNERS[k]["test"][s]["minus_hgb"]["ci95"][0] < 0 < LEARNERS[k]["test"][s]["minus_hgb"]["ci95"][1]
+               for k in others for s in SUITES)
+    assert "Every other learner and both changes of the signals stay within noise of the app model" in REPORT
 
 
 def test_training_setup_is_described():
     per_cut = LTR["tasks_per_cutoff"]
     p = LTR["params"]
-    assert len(SIGNALS) == 11 and "eleven signals" in REPORT and "Eleven signals" in SLIDES
+    assert len(SIGNALS) == 9 and "nine signals" in REPORT and "Nine signals" in SLIDES
     assert f"The candidates are the {POOL} best papers of the hybrid" in REPORT
     assert f"This gives {sum(per_cut.values()):,} tasks" in REPORT
     assert f"compared learners on the {per_cut[str(LTR['validation_cutoff'])]} tasks of the cut year 2018" in REPORT
@@ -282,63 +307,66 @@ def test_training_setup_is_described():
 # ---------- language models ----------
 
 def ranker_rows():
-    fusion_ms, ltr_ms = f"{LATENCY['fusion']['p50_ms']:.0f} ms", f"{LATENCY['ltr']['p50_ms']:.0f} ms"
-
+    """Every row ranks the same first 100 candidates of rank fusion."""
     def row(label, per_suite, time):
         return [label, *(f3(per_suite[s]["ndcg"]) for s in SUITES), time]
 
     def seconds(result):
         return f"{result['seconds_per_request']['p50']:.2f} s"
 
-    yield row("Rank fusion order", {s: LLM20["baselines"][s]["fusion"] for s in SUITES}, fusion_ms)
-    yield row("Learning to rank", {s: LLM20["baselines"][s]["ltr_pool"] for s in SUITES}, ltr_ms)
-    for size, label in (("0.5b", "SLM 0.5B"), ("1.5b", "SLM 1.5B")):
-        yield row(label, slm(SLM20, size)["suites"], seconds(slm(SLM20, size)))
-    yield row("LLM, text only", LLM20["suites"], seconds(LLM20))
-    yield row("LLM, with citation evidence", GRAPH20["suites"], seconds(GRAPH20))
-    yield row("Learning to rank", {s: GRAPH100["baselines"][s]["ltr_pool"] for s in SUITES}, ltr_ms)
-    for size, label in (("0.5b", "SLM 0.5B"), ("1.5b", "SLM 1.5B")):
-        yield row(label, slm(SLM100, size)["suites"], seconds(slm(SLM100, size)))
-    yield row("LLM, with citation evidence", GRAPH100["suites"], seconds(GRAPH100))
+    yield row("Rank fusion order", {s: LLM["baselines"][s]["fusion"] for s in SUITES},
+              f"{LATENCY['fusion']['p50_ms']:.0f} ms")
+    yield row("Learning to rank", {s: LLM["baselines"][s]["ltr_pool"] for s in SUITES},
+              f"{LATENCY['ltr']['p50_ms']:.0f} ms")
+    yield row("SLM, Qwen2.5 1.5B, one paper at a time", slm(SLM, "1.5b")["suites"], seconds(slm(SLM, "1.5b")))
+    yield row("LLM, GLM 5.3 Flash, with citation evidence", LLM["suites"], seconds(LLM))
 
 
-@pytest.mark.parametrize("cells", list(ranker_rows()), ids=lambda cells: " ".join(cells[:2]))
+@pytest.mark.parametrize("cells", list(ranker_rows()), ids=lambda cells: cells[0])
 def test_ranker_table_row(cells):
-    assert has_row(REPORT, cells)
+    assert has_row(REPORT, cells) and has_row(SLIDES, cells)
 
 
 def test_rankers_saw_the_same_candidates_and_none_won():
     def baselines(result):
         return {s: {k: v for k, v in result["baselines"][s].items() if k != "tasks"} for s in SUITES}
 
-    assert baselines(LLM20) == baselines(GRAPH20) == baselines(SLM20)
-    assert baselines(GRAPH100) == baselines(SLM100)
-    verdicts = [r["beats_ltr"] for r in (LLM20, GRAPH20, GRAPH100)]
-    verdicts += [m["beats_ltr"] for r in (SLM20, SLM100) for m in r["models"].values()]
+    assert baselines(LLM) == baselines(SLM)
+    verdicts = [LLM["beats_ltr"], *(m["beats_ltr"] for m in SLM["models"].values())]
     assert not any(v for verdict in verdicts for v in verdict.values())
-    assert LLM20["seeds_shown"] == 30 and "titles of up to 30 saved papers" in REPORT
+    assert LLM["seeds_shown"] == 30 and "titles of up to 30 saved papers" in REPORT
 
 
 def test_language_model_claims():
-    text_only = ", ".join(span(LLM20["suites"][s]["minus_ltr_pool"]) for s in SUITES[:2])
-    assert f"by {text_only} and {span(LLM20['suites']['test3']['minus_ltr_pool'])}" in REPORT
-    graph = [GRAPH100["suites"][s]["minus_ltr_pool"] for s in SUITES]
-    assert all(d["ci95"][0] < 0 < d["ci95"][1] for d in graph)
-    assert f"the differences are {span(graph[0])}, {span(graph[1])} and {span(graph[2])}, all within noise" in REPORT
-    assert f"it reaches {three([GRAPH100['suites'][s]['ndcg'] for s in SUITES])}" in REPORT
-    seconds, ms = f"{GRAPH100['seconds_per_request']['p50']:.0f}", f"{LATENCY['ltr']['p50_ms']:.0f}"
+    graph = [LLM["suites"][s]["minus_ltr_pool"] for s in SUITES]
+    assert f"the differences are {span(graph[0])}, {span(graph[1])} and {span(graph[2])}" in REPORT
+    assert f"it reaches {three([LLM['suites'][s]['ndcg'] for s in SUITES])}" in REPORT
+    seconds, ms = f"{LLM['seconds_per_request']['p50']:.0f}", f"{LATENCY['ltr']['p50_ms']:.0f}"
     assert f"takes about {seconds} seconds, against {ms} milliseconds" in REPORT
-    assert f"needs {seconds} seconds per request instead of {ms} milliseconds" in REPORT
-    assert all(GRAPH100["suites"][s]["ndcg"] > GRAPH20["suites"][s]["ndcg"] for s in SUITES)
-    pool = [GRAPH100["baselines"][s]["ltr_pool"]["ndcg"] > LLM20["baselines"][s]["ltr_pool"]["ndcg"] for s in SUITES]
-    assert pool == [True, True, False]
-    assert "The longer lists help the LLM in all three tests and learning to rank on Tests 1 and 2" in REPORT
     differences = ", ".join(signed(d["mean"]) for d in graph[:2])
     assert f"Its differences from learning to rank are {differences} and {signed(graph[2]['mean'])}" in SLIDES
-    pool20 = [percent(LLM20["baselines"][s]["pool_recall"]) for s in SUITES]
-    pool100 = [percent(GRAPH100["baselines"][s]["pool_recall"]) for s in SUITES]
-    assert (f"the first 20 candidates of rank fusion hold {pool20[0]}, {pool20[1]} and {pool20[2]} of the hidden "
-            f"papers, and the first 100 hold {pool100[0]}, {pool100[1]} and {pool100[2]}") in REPORT
+    pool = [percent(LLM["baselines"][s]["pool_recall"]) for s in SUITES]
+    assert f"The first 100 candidates of rank fusion hold {pool[0]}, {pool[1]} and {pool[2]} of the hidden papers" in REPORT
+    assert f"needs {seconds} seconds per request instead of {ms} milliseconds" in REPORT
+    libraries = Counter(tuple(sorted(o["seeds"])) for o in AUTHOR["observations"])
+    assert f"In Test 2, {sum(n for n in libraries.values() if n > 1)} tasks share their prompt with another task" in REPORT
+    assert all(LLM["suites"][s]["minus_fusion"]["ci95"][0] > 0 for s in SUITES)
+    assert "above the order of rank fusion it was given in all three tests" in REPORT
+    wins = [s for s, d in zip(SUITES, graph) if d["ci95"][0] > 0]
+    losses = [s for s, d in zip(SUITES, graph) if d["ci95"][1] < 0]
+    assert (wins, losses) == (["test3"], ["test2"])
+    assert "It wins on Test 3 and loses on Test 2, so by our rule it does not beat learning to rank" in REPORT
+    assert "A large one given the citation evidence wins only on Test 3" in REPORT
+    assert "It wins on Test 3 and loses on Test 2." in SLIDES
+    pool_ltr, full_ltr = ([LLM["baselines"][s][k]["ndcg"] for s in SUITES] for k in ("ltr_pool", "ltr"))
+    assert all(abs(a - b) < 0.002 for a, b in zip(pool_ltr[:2], full_ltr[:2])) and pool_ltr[2] > full_ltr[2]
+    assert f"and higher in Test 3, {f3(pool_ltr[2])} against {f3(full_ltr[2])}" in REPORT
+    small = slm(SLM, "1.5b")
+    assert all(small["suites"][s]["minus_fusion"]["ci95"][1] < 0 for s in SUITES)
+    assert (f"The SLM reaches only {three([small['suites'][s]['ndcg'] for s in SUITES])}, below even the order of rank "
+            f"fusion it was given, at about {small['seconds_per_request']['p50']:.0f} seconds per request") in REPORT
+    empty = sum(r["named"] == 0 for r in LLM["rows"])
+    assert f"In {empty} of the {len(LLM['rows'])} tasks the reasoning used up the limit of 16,384 tokens" in REPORT
 
 
 # ---------- claims in the text ----------
@@ -348,33 +376,39 @@ def result_claims():
     yield f"reaches {three(TABLE['ltr']['ndcg'])}, ahead of the walk on Tests 1 and 2 and behind it on Test 3"
     yield "It beats personalized PageRank by " + three([d["mean"] for d in PAIRED["Cocitation $-$ PPR"]])
     yield "content similarity by " + three([d["mean"] for d in PAIRED["Cocitation $-$ content"]])
+    walk = PAIRED["Random walk $-$ cocitation"]
+    assert all(d["ci95"][0] > 0 for d in walk)
+    yield "The random walk improves on cocitation in all three tests, by " + three([d["mean"] for d in walk])
     yield "by " + three([d["mean"] for d in PAIRED["Rank fusion $-$ hybrid"]])
     ltr_fusion, ltr_walk = PAIRED["Learning to rank $-$ rank fusion"], PAIRED["Learning to rank $-$ random walk"]
     yield (f"Learning to rank beats rank fusion by {f3(ltr_fusion[0]['mean'])} and {f3(ltr_fusion[1]['mean'])} on "
-           f"Tests 1 and 2, and by {f3(ltr_fusion[2]['mean'])} on Test 3, where the interval just includes zero")
+           f"Tests 1 and 2, and by {f3(ltr_fusion[2]['mean'])} on Test 3, where the interval includes zero")
     yield (f"It beats the walk on Tests 1 and 2, by {f3(ltr_walk[0]['mean'])} and {f3(ltr_walk[1]['mean'])}, and loses "
            f"to it on Test 3, by {f3(-ltr_walk[2]['mean'])}")
     hits = [f"{round(100 * h)}\\%" for h in TABLE["ltr"]["hit"]]
     walk = [f"{round(100 * h)}\\%" for h in TABLE["walk"]["hit"]]
     yield f"{hits[0]}, {hits[1]} and {hits[2]} of the tasks, against {walk[0]}, {walk[1]} and {walk[2]} for the walk"
-    yield f"Personalized PageRank is strong on Test 3 ({f3(TABLE['ppr']['ndcg'][2])})"
-    yield f"weak on Test 2 ({f3(TABLE['ppr']['ndcg'][1])})"
-    yield f"Content similarity is weak on Test 3 ({f3(TABLE['content']['ndcg'][2])})"
-    yield f"beats personalized PageRank on Test 2 ({f3(TABLE['content']['ndcg'][1])})"
-    yield f"Its Hit@10 on Test 2 is {f3(TABLE['popular']['hit'][1])}, above content similarity at {f3(TABLE['content']['hit'][1])}"
+    yield f"most clearly on Test 3 ({f3(TABLE['ppr']['ndcg'][2])} against {f3(TABLE['content']['ndcg'][2])})"
+    yield (f"Its Hit@10 on Test 2 is {f3(TABLE['popular']['hit'][1])}, above personalized PageRank at "
+           f"{f3(TABLE['ppr']['hit'][1])} and content similarity at {f3(TABLE['content']['hit'][1])}")
     yield f"For {FUTURE['found_only_by_newer_papers']} of the {FUTURE['hidden_links_found']} hidden links"
     yield (f"moves cocitation from {f3(TABLE['cocitation']['ndcg'][2])} to "
            f"{f3(FUTURE['cocitation_ndcg_with_older_papers_only'])}")
 
 
 def test_signal_order_claims():
-    ndcg = {m: TABLE[m]["ndcg"] for m in METHODS}
+    ndcg, hit = {m: TABLE[m]["ndcg"] for m in METHODS}, {m: TABLE[m]["hit"] for m in METHODS}
     classic = ("popular", "content", "ppr", "cocitation")
     assert all(max(classic, key=lambda m: ndcg[m][t]) == "cocitation" for t in range(3))
+    assert all(ndcg["ppr"][t] > ndcg["content"][t] > ndcg["popular"][t] for t in range(3))
     assert all(min(METHODS, key=lambda m: ndcg[m][t]) == "popular" for t in range(3))
-    assert f3(ndcg["popular"][1]) == f3(ndcg["ppr"][1])
+    assert hit["popular"][1] > hit["ppr"][1] > hit["content"][1]
     assert all(ndcg["walk"][t] > ndcg["fusion"][t] for t in range(3))
-    assert ndcg["hybrid"][0] > max(ndcg["content"][0], ndcg["ppr"][0]) and ndcg["hybrid"][2] < ndcg["ppr"][2]
+    assert ndcg["hybrid"][0] < ndcg["ppr"][0] and ndcg["hybrid"][2] < ndcg["ppr"][2]
+    assert f3(ndcg["hybrid"][1]) == f3(ndcg["ppr"][1])
+    assert "falls below personalized PageRank alone on Tests 1 and 3 and only matches it on Test 2" in REPORT
+    assert all(d["ci95"][0] < 0 < d["ci95"][1] for d in PAIRED["Rank fusion $-$ cocitation"])
+    assert "Against cocitation it is within noise in all three tests" in REPORT
     assert ndcg["walk"][2] > ndcg["ltr"][2] and all(ndcg["ltr"][t] > ndcg["walk"][t] for t in range(2))
 
 
@@ -413,14 +447,15 @@ def opinion_claims():
     yield (f"{sizes['train']:,} training, {sizes['dev']} development and {sizes['test']} test reviews, "
            f"from {papers['train']}, {papers['dev']} and {papers['test']} papers")
     reviewed = sum(papers.values())
-    isolated = RESULTS["graph"]["isolated_sources"]["PeerRead"]
-    yield f"{isolated} of the {reviewed} reviewed papers have no citation links in the corpus"
     assert len(REVIEWED) == reviewed
-    yield f"It reads the peer reviews of the {reviewed} papers that have them"
+    yield f"{reviewed - LINKED} of the {reviewed} reviewed papers have no citation links in the corpus"
+    yield f"since only the {reviewed} ICLR 2017 papers have reviews, too few to train or test a ranking signal"
     yield f"Only the {reviewed} papers of PeerRead's ICLR 2017 set have reviews"
-    yield f"but {isolated} of the {reviewed} papers with reviews have no citation links in our data"
+    yield f"gave citation links to {LINKED} of the {reviewed}"
     shown = [pid for test in TESTS for o in test["observations"] for pid in o["methods"]["ltr"]["top10"]]
-    yield f"In the three tests, {sum(p in REVIEWED for p in shown)} of the {len(shown):,} suggestions of learning to rank has reviews"
+    with_reviews = sum(p in REVIEWED for p in shown)
+    yield (f"In the three tests, {with_reviews} of the {len(shown):,} suggestions of learning to rank "
+           f"{'has' if with_reviews == 1 else 'have'} reviews")
 
 
 def search_and_speed_claims():
@@ -458,6 +493,7 @@ def search_and_speed_claims():
                                                                LATENCY["ltr"]["p50_ms"], LATENCY["ltr"]["p95_ms"])
     yield (f"takes {CATALOG['latency']['p50_ms']:.1f} ms at the median and {CATALOG['latency']['p95_ms']:.1f} ms "
            f"at the 95th percentile over {CATALOG['latency']['queries']} queries")
+    yield f"beats both on Tests 1 and 2, in about {LATENCY['ltr']['p50_ms']:.0f} milliseconds per request"
 
 
 def data_and_graph_claims():
@@ -467,8 +503,15 @@ def data_and_graph_claims():
     yield f"{g['isolates']} papers have no edge inside the corpus"
     yield f"component holds {g['largest_component']:,} papers"
     yield f"finds {g['communities']} communities with modularity {f3(g['modularity'])}"
-    assert g["isolated_sources"]["PeerRead"] == g["sources"]["PeerRead"]
-    yield f"among them all {g['isolated_sources']['PeerRead']} PeerRead papers"
+    yield f"among them {len(REVIEWED) - LINKED} of the {len(REVIEWED)} papers with peer reviews"
+    yield f"It finds {FOUND} of the {len(REVIEWED)} papers, and their OpenAlex records bring the references"
+    yield f"and {MERGED} OpenAlex records were merged this way"
+    sources = RESULTS["graph"]["sources"]
+    already = len(REVIEWED) - sources["PeerRead"]
+    yield (f"{['No', 'One', 'Two', 'Three', 'Four'][already]} of the {len(REVIEWED)} were already in the corpus through a "
+           f"topic query, so PeerRead adds {sources['PeerRead']} papers")
+    sizes = sorted(g["community_sizes"].values(), reverse=True)
+    yield f"The ninth largest has only {sizes[8]} papers."
     yield f"(Spearman correlation {f3(g['pagerank_indegree_spearman'])})"
     yield f"({f3(g['pagerank_external_citations_spearman'])})"
     yield f"{g['papers']:,} papers on AI and machine learning with {g['edges']:,} citation links"
@@ -485,8 +528,7 @@ def data_and_graph_claims():
     yield (f"Crawl of {pages} HTML pages with the official paper lists of ICLR, NeurIPS, ICML and CVPR, "
            f"{hosts['raw.githubusercontent.com']} XML files of the ACL Anthology for ACL, EMNLP and NAACL, and "
            f"{hosts['api.openalex.org']} pages of the OpenAlex API")
-    yield (f"{g['sources']['OpenAlex']:,} harvested through the OpenAlex API, and {g['sources']['PeerRead']} from the "
-           "PeerRead data set")
+    yield f"for the {len(REVIEWED)} ICLR 2017 papers of the PeerRead data set"
     yield f"A search in the conference catalog of {CATALOG['papers']:,} papers"
     yield f"changed the catalog from 129,596 papers to {CATALOG['papers']:,}"
     yield (f"The graph keeps only the {TEMPORAL['historical_papers']:,} papers published up to 2020, with "
@@ -500,9 +542,13 @@ def data_and_graph_claims():
     yield f"Test 3 hides {RANDOM['hidden_links']} random links"
 
 
-def arxiv_claims():
+def test_arxiv_results_agree():
     check, missing = ARXIV["check_set"], ARXIV["without_abstract"]
     assert check["correct"] == check["matched"] and missing["abstracts_filled"] == ARXIV_TEST1["abstracts_filled"]
+
+
+def arxiv_claims():
+    check, missing = ARXIV["check_set"], ARXIV["without_abstract"]
     yield f"abstracts from the arXiv API for {missing['abstracts_filled']} papers that had none"
     yield f"Atom XML & {ARXIV['matched']} papers"
     yield (f"On a check set of {check['papers']} papers whose arXiv identifier OpenAlex gives, the crawler matched "
@@ -514,11 +560,11 @@ def arxiv_claims():
            f"other titles, and for {missing['same_title_other_authors']} a result with the same title by other authors")
     yield f"The arXiv crawler finds {missing['abstracts_filled']} of these abstracts"
     yield f"OpenAlex gave no abstract for {missing['papers']} papers of the corpus"
-    deltas = ARXIV_TEST1["arxiv_minus_snapshot"]
-    assert max(abs(d["mean"]) for d in deltas.values()) <= 0.004
-    assert [m for m, d in deltas.items() if d["ci95"][0] > 0] == ["fusion"]
     yield f"When we fill in the {ARXIV_TEST1['abstracts_filled']} abstracts and rerun Test 1"
-    yield f"at {span(deltas['fusion'])}"
+    deltas = ARXIV_TEST1["arxiv_minus_snapshot"]
+    assert [m for m, d in deltas.items() if d["ci95"][0] > 0 or d["ci95"][1] < 0] == ["ltr"]
+    yield f"no method changes by more than {f3(max(abs(d['mean']) for d in deltas.values()))} in nDCG@10"
+    yield f"Only learning to rank changes beyond noise, by {span(deltas['ltr'])}"
 
 
 @pytest.mark.parametrize("claim", [*result_claims(), *opinion_claims(), *search_and_speed_claims(),
@@ -538,16 +584,13 @@ def test_precision_and_map_claims():
     def order(metric, t):
         return sorted(METHODS, key=lambda m: -TABLE[m][metric][t])
 
-    assert all(order("map", t) == order("ndcg", t) for t in range(3))
-    assert "MAP@10 orders the eight methods exactly as nDCG@10 does in all three tests" in REPORT
-    p = {m: TABLE[m]["precision"] for m in METHODS}
-    swaps = [(t, a, b) for t in range(3) for i, a in enumerate(order("ndcg", t)) for b in order("ndcg", t)[i + 1:]
-             if p[b][t] > p[a][t]]
-    assert sorted(swaps) == [(1, "ppr", "popular"), (1, "walk", "fusion"), (2, "cocitation", "ltr")]
-    assert "P@10 differs in three places" in REPORT
-    assert f"than cocitation, {f3(p['ltr'][2])} against {f3(p['cocitation'][2])}" in REPORT
-    assert f"rank fusion passes the walk, {f3(p['fusion'][1])} against {f3(p['walk'][1])}" in REPORT
-    assert f"popularity passes personalized PageRank, {f3(p['popular'][1])} against {f3(p['ppr'][1])}" in REPORT
+    assert [order("ndcg", t)[0] for t in range(3)] == ["ltr", "ltr", "walk"]
+    assert all(order(metric, t)[0] == order("ndcg", t)[0] for metric in ("precision", "map") for t in range(3))
+    assert "Both put the same method first in each test as nDCG@10 does" in REPORT
+    gaps = [TABLE[b][metric][t] - TABLE[a][metric][t] for metric in ("precision", "map") for t in range(3)
+            for i, a in enumerate(order("ndcg", t)) for b in order("ndcg", t)[i + 1:]
+            if TABLE[b][metric][t] > TABLE[a][metric][t]]
+    assert max(gaps) < 0.007 and "differ by less than 0.007" in REPORT
     hidden = [len(t["targets"]) for t in TEMPORAL["observations"]]
     assert f"{sum(hidden) / len(hidden):.1f} on average in Test 1" in REPORT
     best = [sum(min(len(t.get("targets", t.get("relevant", []))), 10) / 10 for t in x["observations"])
@@ -591,25 +634,24 @@ def slide_claims():
     by = {s["method"]: s for s in RESULTS["opinion"]["summary"]}
     yield f"\\bigmetric{{{f3(by['tfidf_logreg']['macro_f1'])}}}"
     yield f"Aspect rules {f3(by['aspect_lexicon']['macro_f1'])}, with the Hu and Liu lexicon {f3(by['aspect_lexicon_hu_liu']['macro_f1'])}"
-    papers = RESULTS["opinion"]["paper_counts"]
-    yield f"{RESULTS['graph']['isolated_sources']['PeerRead']} of the {sum(papers.values())} reviewed papers have no citation links"
+    yield f"{LINKED} of the {len(REVIEWED)} reviewed papers have citation links"
+    yield f"{FOUND} found on OpenAlex by title, {LINKED} linked to the graph"
     yield f"\\bigmetric{{{RESULTS['opinion']['split_sizes']['train'] + RESULTS['opinion']['split_sizes']['dev'] + RESULTS['opinion']['split_sizes']['test']:,}}}"
-    yield f"Eight topic queries, {g_sources()['OpenAlex']:,} papers"
-    yield f"{g_sources()['PeerRead']} ICLR 2017 papers and their reviews"
+    yield f"\\bigmetric{{{g_sources()['OpenAlex']:,}}}{{papers}}"
+    yield f"{len(REVIEWED)} ICLR 2017 papers."
     g = RESULTS["graph"]
     yield f"{g['communities']} communities, modularity {f3(g['modularity'])}"
     yield f"(Spearman {f3(g['pagerank_indegree_spearman'])})"
-    yield f"\\bigmetric{{{g['papers']:,}}}"
-    yield f"\\bigmetric{{{g['edges']:,}}}"
+    yield f"The corpus: {g['papers']:,} papers and {g['edges']:,} citation links."
     yield f"\\bigmetric{{{CATALOG['papers']:,}}}"
-    yield f"None of the {ROBOTS['urls']} catalog URLs is disallowed by robots.txt"
+    yield f"The robots.txt files allow each of the {ROBOTS['urls']} pages fetched for the catalog"
     missing = ARXIV["without_abstract"]
-    yield f"Title search for {missing['papers']} papers without an abstract. Found {missing['abstracts_filled']}."
+    yield f"\\bigmetric{{{missing['abstracts_filled']}}}{{abstracts}}"
+    yield f"Title search for the {missing['papers']} papers without an abstract."
     yield f"\\bigmetric{{{TEMPORAL['tasks']}}}"
     yield f"\\bigmetric{{{AUTHOR['authors']}}}"
     yield f"\\bigmetric{{{RANDOM['hidden_links']}}}"
-    yield f"with learning to rank, in {LATENCY['ltr']['p50_ms']:.0f} ms"
-    yield f"in {LATENCY['ltr']['p50_ms']:.0f} ms. A language model"
+    yield f"which predict later citations, in {LATENCY['ltr']['p50_ms']:.0f} ms"
     rating = {r["method"]: r for r in RESULTS["opinion"]["rating"]["summary"]}
     yield f"\\bigmetric{{{f3(rating['tfidf_ridge']['rmse'])}}}"
     yield f"Mean score: RMSE {f3(rating['train_mean']['rmse'])}"
@@ -627,17 +669,6 @@ def test_slide_results_table_row(method):
         best = max(TABLE[m]["ndcg"][t] for m in METHODS)
         cells.append(rf"\textbf{{{f3(value)}}}" if value == best else f3(value))
     assert has_row(SLIDES, [TABLE[method]["label"], *cells])
-
-
-def test_slide_language_model_table():
-    ms = f"{LATENCY['ltr']['p50_ms']:.0f} ms"
-    assert has_row(SLIDES, ["Learning to rank", *(f3(GRAPH100["baselines"][s]["ltr_pool"]["ndcg"]) for s in SUITES), ms])
-    big = slm(SLM100, "1.5b")
-    assert has_row(SLIDES, ["SLM, Qwen2.5 1.5B, one paper at a time", *(f3(big["suites"][s]["ndcg"]) for s in SUITES),
-                            f"{big['seconds_per_request']['p50']:.2f} s"])
-    assert has_row(SLIDES, ["LLM, GLM 5.3 Flash, with citation evidence",
-                            *(f3(GRAPH100["suites"][s]["ndcg"]) for s in SUITES),
-                            f"{GRAPH100['seconds_per_request']['p50']:.2f} s"])
 
 
 @pytest.mark.parametrize("claim", list(slide_claims()))
@@ -664,6 +695,12 @@ def test_documents_link_the_code_and_the_results():
         assert r"\url{\RepoURL}" in text and r"\url{\ResultsURL}" in text
 
 
+@pytest.mark.parametrize("method", ["cocitation", "walk", "ltr"])
+def test_readme_table_row(method):
+    row = f"| {TABLE[method]['label']} | " + " | ".join(f3(v) for v in TABLE[method]["ndcg"]) + " |"
+    assert row in (ROOT / "README.md").read_text()
+
+
 def test_results_page_is_up_to_date():
     assert (ROOT / "RESULTS.md").read_text() == render(), "run: uv run python -m scripts.results_md"
 
@@ -686,7 +723,7 @@ def prose(text):
 
 
 # Hyphenated names that the documents may use; every other hyphenated word is a compound to write without the hyphen.
-NAMES = {"TF-IDF", "bge-small", "bge-small-en-v1.5", "scikit-learn", "SHA-256", "Zero-Shot", "User-Agent",
+NAMES = {"TF-IDF", "bge-small", "bge-small-en-v1.5", "scikit-learn", "SHA-256", "Zero-Shot", "User-Agent", "GF-CF",
          "Human-level"}  # the last is a paper title
 
 

@@ -1,6 +1,6 @@
 """Test 2, author history: what does an author read next? The library is the author's papers up to the cut year and
 their references. The targets are the papers the author cites for the first time after the cut. The graph stops at
-the cut year."""
+the cut year. Coauthors who wrote the same papers give the same task, which is kept once."""
 import ast
 import hashlib
 import json
@@ -34,7 +34,7 @@ def main():
         for name in authors(paper):
             by_author.setdefault(name, []).append(paper)
 
-    observations = []
+    observations, seen = [], set()
     for name, written in sorted(by_author.items()):
         before = [p for p in written if 0 < year(p) <= CUTOFF]
         after = [p for p in written if year(p) > CUTOFF]
@@ -48,6 +48,9 @@ def main():
         if len(library) < MIN_LIBRARY or not targets:
             continue
         seeds = sorted(library)
+        if (tuple(seeds), tuple(sorted(targets))) in seen:
+            continue
+        seen.add((tuple(seeds), tuple(sorted(targets))))
         observations.append(dict(author=name, seeds=seeds, targets=sorted(targets),
                                  methods=run_task(engine, seeds, targets, ltr)))
 

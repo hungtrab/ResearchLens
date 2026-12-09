@@ -97,6 +97,5 @@ def test_the_api_ranks_with_the_walk_when_the_model_is_missing(app_config, fusio
         assert result["method"] == "walk" and ids(result) == ["K", "B"]
         assert [c["paper_id"] for c in by_id(result)["B"]["cociting"]] == ["W3"]
         fusion = client.post("/api/recommendations", json={"seeds": ["S"], "method": "fusion"}).json()
-        # C1 has the title and year of the saved paper S, so the app takes it for S and leaves it out.
-        assert ids(fusion) == ["B", "K", "N", "W1", "W2", "W3"]
+        assert ids(fusion) == ["B", "K", "C1", "N", "W1", "W2", "W3"]
         assert client.post("/api/recommendations", json={"seeds": ["S"], "method": "rrf"}).status_code == 422

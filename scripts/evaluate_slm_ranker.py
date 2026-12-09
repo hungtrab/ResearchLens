@@ -1,15 +1,15 @@
 """Can a small language model rank papers instead of the learning to rank model? The SLM reranker baseline.
 
-Retrieval: fusion's top 20 candidates. Ranking: the model reads the saved papers' titles (up to 30) and one
+Retrieval: the first candidates of rank fusion, 20 by default and 100 in the report. Ranking: the model reads the saved papers' titles (up to 30) and one
 candidate's title and abstract, and is asked whether the reader should read it next; the score is the logit of
-"Yes" minus "No". The saved papers come first in the prompt, so llama.cpp reuses them across the 20 candidates.
+"Yes" minus "No". The saved papers come first in the prompt, so llama.cpp reuses them across the candidates.
 Same frozen tasks as train_ltr.py: Tests 1, 2 and 3. The learning to rank model and fusion are rerun here on the
-same graphs, so the deltas are paired per task. The learning to rank model is scored twice: on the same 20
+same graphs, so the deltas are paired per task. The learning to rank model is scored twice: on the same
 candidates ("ltr_pool", the fair comparison) and on its own candidates as the app runs it ("ltr").
 Pre-registered: the SLM ranker beats the learning to rank model only if its nDCG@10 is higher with a paired 95% CI
 excluding 0 on at least two of the three tests.
-Run: uv run --with llama-cpp-python python -m scripts.evaluate_slm_ranker [--models 0.5b 1.5b] [--limit N]
---rescore recomputes the baselines and deltas of slm_ranker.json from its stored per-task scores."""
+Run: uv run --with llama-cpp-python python -m scripts.evaluate_slm_ranker [--models 1.5b] [--pool 100] [--limit N]
+--rescore recomputes the baselines and deltas of the result file from its stored per-task scores."""
 import argparse
 import glob
 import json
@@ -19,13 +19,14 @@ from pathlib import Path
 
 import numpy as np
 
-from researchlens.evaluation import bootstrap_mean, engine_with_vectors, ranking_metrics
+from researchlens.evaluation import bootstrap_mean, ranking_metrics
 from researchlens.ltr import LTRModel, citation_links
+from researchlens.mining import MiningEngine
 from scripts.evaluate_author_next import year
 
 ROOT = Path(__file__).resolve().parents[1]
 POOL, SEEDS_SHOWN, THREADS = 20, 30, 8
-BASELINES = ("ltr_pool", "ltr", "fusion")  # ltr_pool: the learning to rank model on the same 20 candidates
+BASELINES = ("ltr_pool", "ltr", "fusion")  # ltr_pool: the learning to rank model on the same candidates
 TESTS = ("test1", "test2", "test3")
 SYSTEM = "You help a researcher decide which paper to read next."
 RULE = "beats the learning to rank model if nDCG@10 delta CI95 > 0 on at least 2 of 3 tests"
@@ -69,8 +70,8 @@ def suites(papers, without_test3, split):
     """(name, engine, tasks) with tasks as (seeds, targets, paper to leave out)."""
     test1 = json.loads((ROOT / "artifacts/temporal_recovery.json").read_text())["observations"]
     test2 = json.loads((ROOT / "artifacts/author_next.json").read_text())["observations"]
-    cut = engine_with_vectors([p for p in papers if 0 < year(p) <= 2020])
-    full = engine_with_vectors([p for p in without_test3 if year(p) > 0])
+    cut = MiningEngine([p for p in papers if 0 < year(p) <= 2020])
+    full = MiningEngine([p for p in without_test3 if year(p) > 0])
     return [("test1", cut, [(t["seeds"], t["targets"], None) for t in test1]),
             ("test2", cut, [(t["seeds"], t["targets"], None) for t in test2]),
             ("test3", full, [(t["seeds"], t["relevant"], t["paper_id"]) for t in split])]
@@ -181,7 +182,7 @@ def rescore(jobs, pool):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--models", nargs="+", default=["0.5b", "1.5b", "3b"])
+    parser.add_argument("--models", nargs="+", default=["1.5b"])
     parser.add_argument("--limit", type=int, help="first N tasks per suite, for a smoke run")
     parser.add_argument("--rescore", action="store_true", help="recompute baselines from stored per-task scores")
     parser.add_argument("--pool", type=int, default=POOL, help="how many fusion candidates the model ranks")

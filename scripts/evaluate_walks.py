@@ -12,17 +12,24 @@ saved papers form a new user, and every method scores the other papers for it.
     EASE         a linear item to item model, a ridge regression of each item on the others (Steck, 2019)
     iALS         matrix factorization for implicit feedback (Hu, Koren and Volinsky, 2008); the saved papers are
                  folded in as a new user
+    GF-CF        a graph filter without training that matches graph neural network recommenders such as LightGCN
+                 (Shen et al., 2021): the normalized item to item matrix plus a low pass filter from the top
+                 singular vectors
 
-Every setting is chosen on the validation cut 2018 (the 219 tasks that also chose the learning to rank model), and
-the best one on validation becomes the walk of the app. Writes artifacts/walk_selection.json.
+The settings of iALS and GF-CF in GRIDS are tried on validation, and only the best of each is run on the tests.
+
+Every setting is chosen on the validation cut 2018 (the tasks that also chose the learning to rank model), and the
+best one on validation becomes the walk of the app. Writes artifacts/walk_selection.json.
 Run: uv run python -m scripts.evaluate_walks"""
 import json
 from pathlib import Path
 
 import numpy as np
+from scipy.sparse import diags
+from scipy.sparse.linalg import svds
 
-from researchlens.evaluation import bootstrap_mean, cut_engine, engine_with_vectors, ranking_metrics
-from researchlens.mining import co_citation_ranking
+from researchlens.evaluation import bootstrap_mean, cut_engine, ranking_metrics
+from researchlens.mining import MiningEngine, co_citation_ranking
 from scripts.train_ltr import author_tasks, masked_tasks
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,19 +37,24 @@ SETTINGS = [("cocitation", {}), ("p3", {})]
 SETTINGS += [("rp3beta", {"beta": b}) for b in (0.25, 0.5)]
 SETTINGS += [("salsa", {"restart": r}) for r in (0.5, 0.25)]
 SETTINGS += [("ease", {"lam": lam}) for lam in (5, 20, 100)]
-SETTINGS += [("ials", {"factors": k, "reg": r}) for k, r in ((32, 1), (64, 10), (128, 10))]
+SETTINGS += [("ials", None), ("gfcf", None)]  # the best setting of each grid on validation
 SETTINGS += [("p3", {"half_life": h}) for h in (2, 4, 8)]
-ALPHA = 10  # iALS confidence of an observed citation: 1 + ALPHA, against 1 for every other pair
+GRIDS = {
+    # alpha is the confidence of an observed citation, 1 + alpha against 1 for every other pair.
+    "ials": [{"factors": k, "reg": r, "alpha": a} for k in (32, 64, 128) for r in (1, 10, 100, 1000)
+             for a in (1, 10, 40, 100)],
+    "gfcf": [{"vectors": k, "weight": w} for k in (8, 16, 32, 64, 128, 256) for w in (0.3, 1, 3, 10)],
+}
 
 
-def als_step(rows, other, reg):
+def als_step(rows, other, reg, alpha):
     """The factors of every row, given the factors of the other side (Hu et al., 2008, equation 4)."""
     gram = other.T @ other + reg * np.eye(other.shape[1])
     factors = np.zeros((rows.shape[0], other.shape[1]))
     for r in range(rows.shape[0]):
         seen = other[rows.indices[rows.indptr[r]:rows.indptr[r + 1]]]
         if len(seen):
-            factors[r] = np.linalg.solve(gram + ALPHA * seen.T @ seen, (1 + ALPHA) * seen.sum(axis=0))
+            factors[r] = np.linalg.solve(gram + alpha * seen.T @ seen, (1 + alpha) * seen.sum(axis=0))
     return factors
 
 
@@ -56,22 +68,28 @@ class Recommenders:
         self.references = np.maximum(np.asarray(self.links.sum(axis=1)).ravel(), 1)
         self.fitted = {}
 
-    def scores(self, seeds, method, beta=0.0, restart=1.0, lam=None, half_life=None, factors=None, reg=None):
+    def scores(self, seeds, method, beta=0.0, restart=1.0, lam=None, half_life=None, factors=None, reg=None,
+               alpha=None, vectors=None, weight=None):
         start = np.zeros(len(self.engine.ids))
         start[[self.engine.pos[s] for s in seeds]] = 1
         if method == "ease":
             return start @ self.ease(lam)
         if method == "ials":
-            items = self.ials(factors, reg)
+            items = self.ials(factors, reg, alpha)
             seen = items[start > 0]
-            user = np.linalg.solve(items.T @ items + reg * np.eye(factors) + ALPHA * seen.T @ seen,
-                                   (1 + ALPHA) * seen.sum(axis=0))
+            user = np.linalg.solve(items.T @ items + reg * np.eye(factors) + alpha * seen.T @ seen,
+                                   (1 + alpha) * seen.sum(axis=0))
             return items @ user
-        if method == "p3" and half_life:
-            return self.engine.walk_scores(seeds, half_life)
+        if method == "gfcf":  # r (R'R + weight D^-1/2 U U' D^1/2), with R normalized by both degrees
+            normalized, top = self.gfcf(vectors)
+            root = np.sqrt(self.cited_by)
+            return normalized.T @ (normalized @ start) + weight * ((start / root) @ top) @ top.T * root
         total, mass = np.zeros_like(start), start
         for _ in range(1 if method != "salsa" else 20):
-            mass = self.links.T @ ((self.links @ (mass / self.cited_by)) / self.references)
+            citing = self.links @ (mass / self.cited_by)
+            if half_life:  # a citing paper counts half as much for every half_life years of age
+                citing *= 0.5 ** ((self.engine.years.max() - self.engine.years) / half_life)
+            mass = self.links.T @ (citing / self.references)
             total += mass
             mass = (1 - restart) * mass
         return total / self.cited_by ** beta
@@ -87,17 +105,24 @@ class Recommenders:
             self.fitted["ease", lam] = weights
         return self.fitted["ease", lam]
 
-    def ials(self, factors, reg, iterations=15):
+    def gfcf(self, vectors):
+        """The links divided by the square roots of both degrees, and the top right singular vectors of the result."""
+        if ("gfcf", vectors) not in self.fitted:
+            normalized = (diags(self.references ** -0.5) @ self.links @ diags(self.cited_by ** -0.5)).tocsr()
+            self.fitted["gfcf", vectors] = normalized, svds(normalized, k=vectors, random_state=42)[2].T
+        return self.fitted["gfcf", vectors]
+
+    def ials(self, factors, reg, alpha, iterations=15):
         """iALS item factors after alternating between the citing papers and the cited papers."""
-        if ("ials", factors, reg) not in self.fitted:
+        if ("ials", factors, reg, alpha) not in self.fitted:
             rng = np.random.default_rng(42)
             items = rng.normal(0, 0.01, (self.links.shape[1], factors))
             by_item = self.links.T.tocsr()
             for _ in range(iterations):
-                users = als_step(self.links, items, reg)
-                items = als_step(by_item, users, reg)
-            self.fitted["ials", factors, reg] = items
-        return self.fitted["ials", factors, reg]
+                users = als_step(self.links, items, reg, alpha)
+                items = als_step(by_item, users, reg, alpha)
+            self.fitted["ials", factors, reg, alpha] = items
+        return self.fitted["ials", factors, reg, alpha]
 
 
 def ndcg(recommenders, tasks, method, options):
@@ -132,11 +157,15 @@ def main():
         "validation": (Recommenders(validation), tasks),
         "test1": (cut_2020, [(t["seeds"], set(t["targets"]), None) for t in test1]),
         "test2": (cut_2020, [(t["seeds"], set(t["targets"]), None) for t in test2]),
-        "test3": (Recommenders(engine_with_vectors(without_test3)),
+        "test3": (Recommenders(MiningEngine(without_test3)),
                   [(t["seeds"], set(t["relevant"]), t["paper_id"]) for t in split]),
     }
+    model, validation_tasks = suites["validation"]
+    grids = {method: [dict(options=o, validation=float(np.mean(ndcg(model, validation_tasks, method, o))))
+                      for o in grid] for method, grid in GRIDS.items()}
     rows = []
     for method, options in SETTINGS:
+        options = max(grids[method], key=lambda g: g["validation"])["options"] if options is None else options
         per_task = {name: ndcg(model, suite_tasks, method, options) for name, (model, suite_tasks) in suites.items()}
         rows.append(dict(method=method, options=options, per_task=per_task,
                          **{name: float(np.mean(v)) for name, v in per_task.items()}))
@@ -146,7 +175,7 @@ def main():
               for name in ("test1", "test2", "test3")
               for d in [np.subtract(best["per_task"][name], rows[0]["per_task"][name])]}
     result = dict(validation_tasks=len(tasks), chosen=dict(method=best["method"], options=best["options"]),
-                  chosen_minus_cocitation=paired,
+                  chosen_minus_cocitation=paired, grids=grids,
                   settings=[{k: v for k, v in r.items() if k != "per_task"} for r in rows])
     (ROOT / "artifacts/walk_selection.json").write_text(json.dumps(result, indent=2))
     print(json.dumps({k: v for k, v in result.items() if k != "settings"}, indent=2))

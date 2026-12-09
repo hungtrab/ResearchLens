@@ -1,13 +1,13 @@
 {
   "graph": {
-    "papers": 3595,
-    "edges": 13481,
-    "communities": 787,
-    "isolates": 770,
-    "largest_component": 2798,
-    "abstracts": 2725,
+    "papers": 3502,
+    "edges": 13557,
+    "communities": 544,
+    "isolates": 522,
+    "largest_component": 2951,
+    "abstracts": 2679,
     "sources": {
-      "OpenAlex": 3171,
+      "OpenAlex": 3078,
       "PeerRead": 424
     },
     "years": {
@@ -32,59 +32,59 @@
       "1979": 1,
       "1981": 2,
       "1982": 2,
-      "1983": 8,
+      "1983": 7,
       "1984": 1,
       "1985": 3,
       "1986": 3,
       "1987": 1,
       "1988": 4,
       "1989": 4,
-      "1990": 5,
+      "1990": 4,
       "1991": 8,
-      "1992": 20,
+      "1992": 19,
       "1993": 9,
-      "1994": 19,
+      "1994": 18,
       "1995": 11,
       "1996": 17,
       "1997": 22,
-      "1998": 25,
+      "1998": 23,
       "1999": 22,
       "2000": 21,
-      "2001": 18,
-      "2002": 30,
-      "2003": 29,
-      "2004": 36,
-      "2005": 40,
+      "2001": 17,
+      "2002": 28,
+      "2003": 27,
+      "2004": 35,
+      "2005": 38,
       "2006": 22,
       "2007": 49,
-      "2008": 50,
-      "2009": 47,
-      "2010": 66,
-      "2011": 56,
-      "2012": 87,
-      "2013": 70,
-      "2014": 69,
-      "2015": 105,
-      "2016": 144,
-      "2017": 621,
-      "2018": 211,
-      "2019": 259,
-      "2020": 269,
-      "2021": 271,
-      "2022": 215,
-      "2023": 276,
-      "2024": 244,
+      "2008": 48,
+      "2009": 43,
+      "2010": 63,
+      "2011": 52,
+      "2012": 85,
+      "2013": 66,
+      "2014": 68,
+      "2015": 100,
+      "2016": 325,
+      "2017": 424,
+      "2018": 205,
+      "2019": 255,
+      "2020": 264,
+      "2021": 261,
+      "2022": 211,
+      "2023": 272,
+      "2024": 239,
       "2025": 69
     },
     "topics": {
-      "graph neural networks": 400,
-      "information retrieval": 400,
-      "recommender systems": 395,
-      "sentiment analysis": 399,
-      "large language models": 396,
-      "deep learning": 394,
-      "reinforcement learning": 396,
-      "knowledge graphs": 391,
+      "graph neural networks": 392,
+      "information retrieval": 378,
+      "recommender systems": 378,
+      "sentiment analysis": 387,
+      "large language models": 394,
+      "deep learning": 388,
+      "reinforcement learning": 382,
+      "knowledge graphs": 379,
       "peer review": 424
     },
     "top_papers": [
@@ -107,10 +107,10 @@
         "source": "OpenAlex",
         "url": "https://openalex.org/W1569296262",
         "open_access": false,
-        "pagerank": 0.017051925456675172,
-        "authority": 0.0009441812038014536,
+        "pagerank": 0.022171728888730938,
+        "authority": 0.0012822112158911317,
         "community": 0,
-        "local_citations": 30
+        "local_citations": 32
       },
       {
         "id": "W2145339207",
@@ -149,10 +149,10 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.1038/nature14236",
         "open_access": false,
-        "pagerank": 0.01614659667904112,
-        "authority": 0.01128041952733835,
+        "pagerank": 0.018059944269926895,
+        "authority": 0.016038438973107833,
         "community": 0,
-        "local_citations": 126
+        "local_citations": 153
       },
       {
         "id": "W2148506018",
@@ -174,10 +174,36 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.1145/945645.945658",
         "open_access": false,
-        "pagerank": 0.015354336544819354,
-        "authority": 0.0002817262654211876,
-        "community": 2,
+        "pagerank": 0.01617223335506203,
+        "authority": 0.0003235766561734355,
+        "community": 3,
         "local_citations": 34
+      },
+      {
+        "id": "W2919115771",
+        "title": "Deep learning",
+        "abstract": "",
+        "authors": [
+          "Yann LeCun",
+          "Yoshua Bengio",
+          "Geoffrey E. Hinton"
+        ],
+        "year": 2015,
+        "venue": "Nature",
+        "topics": [
+          "Neural Networks and Applications",
+          "Advanced Neural Network Applications",
+          "Domain Adaptation and Few-Shot Learning"
+        ],
+        "collection_topic": "deep learning",
+        "citations": 83602,
+        "source": "OpenAlex",
+        "url": "https://doi.org/10.1038/nature14539",
+        "open_access": true,
+        "pagerank": 0.014910112238573572,
+        "authority": 0.024505922846409654,
+        "community": 6,
+        "local_citations": 260
       },
       {
         "id": "W2116341502",
@@ -202,36 +228,35 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.1109/tnn.2008.2005605",
         "open_access": true,
-        "pagerank": 0.014673021947268636,
-        "authority": 0.011672550544267307,
+        "pagerank": 0.013762404127291388,
+        "authority": 0.015471141153814304,
         "community": 1,
-        "local_citations": 163
+        "local_citations": 164
       },
       {
-        "id": "W2919115771",
-        "title": "Deep learning",
-        "abstract": "",
+        "id": "W4214717370",
+        "title": "Reinforcement Learning: An Introduction",
+        "abstract": "An account of key ideas and algorithms in reinforcement learning. The discussion ranges from the history of the field's intellectual foundations to recent developments and applications. Areas studied include reinforcement learning problems in terms of Markov decision problems and solution methods.",
         "authors": [
-          "Yann LeCun",
-          "Yoshua Bengio",
-          "Geoffrey E. Hinton"
+          "Richard S. Sutton",
+          "Andy Barto"
         ],
-        "year": 2015,
-        "venue": "Nature",
+        "year": 1998,
+        "venue": "IEEE Transactions on Neural Networks",
         "topics": [
-          "Neural Networks and Applications",
-          "Advanced Neural Network Applications",
-          "Domain Adaptation and Few-Shot Learning"
+          "Reinforcement Learning in Robotics",
+          "Machine Learning and Algorithms",
+          "Advanced Bandit Algorithms Research"
         ],
-        "collection_topic": "deep learning",
-        "citations": 83602,
+        "collection_topic": "reinforcement learning",
+        "citations": 27141,
         "source": "OpenAlex",
-        "url": "https://doi.org/10.1038/nature14539",
-        "open_access": true,
-        "pagerank": 0.014481401092369397,
-        "authority": 0.018395890859581245,
-        "community": 7,
-        "local_citations": 242
+        "url": "https://doi.org/10.1109/tnn.1998.712192",
+        "open_access": false,
+        "pagerank": 0.012509263415677175,
+        "authority": 0.013941847642333995,
+        "community": 0,
+        "local_citations": 173
       },
       {
         "id": "W2137175628",
@@ -257,8 +282,8 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.1109/wi.2005.67",
         "open_access": false,
-        "pagerank": 0.011346087338341842,
-        "authority": 0.00045268169963692416,
+        "pagerank": 0.010297611743142818,
+        "authority": 0.000586079434558893,
         "community": 1,
         "local_citations": 9
       },
@@ -284,10 +309,36 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.1609/aaai.v28i1.8870",
         "open_access": true,
-        "pagerank": 0.009524129578510985,
-        "authority": 0.018812808639816204,
+        "pagerank": 0.008940638896633464,
+        "authority": 0.01506231074993251,
         "community": 4,
-        "local_citations": 94
+        "local_citations": 93
+      },
+      {
+        "id": "W2022204871",
+        "title": "Recognizing contextual polarity in phrase-level sentiment analysis",
+        "abstract": "This paper presents a new approach to phrase-level sentiment analysis that first determines whether an expression is neutral or polar and then disambiguates the polarity of the polar expressions. With this approach, the system is able to automatically identify the contextual polarity for a large subset of sentiment expressions, achieving results that are significantly better than baseline.",
+        "authors": [
+          "Theresa Wilson",
+          "Janyce Wiebe",
+          "Paul Hoffmann"
+        ],
+        "year": 2005,
+        "venue": "Unknown venue",
+        "topics": [
+          "Sentiment Analysis and Opinion Mining",
+          "Emotion and Mood Recognition",
+          "Natural Language Processing Techniques"
+        ],
+        "collection_topic": "sentiment analysis",
+        "citations": 3345,
+        "source": "OpenAlex",
+        "url": "https://doi.org/10.3115/1220575.1220619",
+        "open_access": true,
+        "pagerank": 0.008425962249663464,
+        "authority": 0.0011741219670844143,
+        "community": 3,
+        "local_citations": 85
       },
       {
         "id": "W1832221731",
@@ -311,86 +362,35 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.21236/ada439541",
         "open_access": false,
-        "pagerank": 0.008751745076340108,
-        "authority": 0.0020789443164276216,
-        "community": 3,
-        "local_citations": 29
-      },
-      {
-        "id": "W2022204871",
-        "title": "Recognizing contextual polarity in phrase-level sentiment analysis",
-        "abstract": "This paper presents a new approach to phrase-level sentiment analysis that first determines whether an expression is neutral or polar and then disambiguates the polarity of the polar expressions. With this approach, the system is able to automatically identify the contextual polarity for a large subset of sentiment expressions, achieving results that are significantly better than baseline.",
-        "authors": [
-          "Theresa Wilson",
-          "Janyce Wiebe",
-          "Paul Hoffmann"
-        ],
-        "year": 2005,
-        "venue": "Unknown venue",
-        "topics": [
-          "Sentiment Analysis and Opinion Mining",
-          "Emotion and Mood Recognition",
-          "Natural Language Processing Techniques"
-        ],
-        "collection_topic": "sentiment analysis",
-        "citations": 3345,
-        "source": "OpenAlex",
-        "url": "https://doi.org/10.3115/1220575.1220619",
-        "open_access": true,
-        "pagerank": 0.008181655161695535,
-        "authority": 0.0010751753742467122,
+        "pagerank": 0.008250191019424716,
+        "authority": 0.0014178257430748449,
         "community": 2,
-        "local_citations": 87
-      },
-      {
-        "id": "W2121863487",
-        "title": "Reinforcement Learning: An Introduction",
-        "abstract": "An account of key ideas and algorithms in reinforcement learning. The discussion ranges from the history of the field's intellectual foundations to recent developments and applications. Areas studied include reinforcement learning problems in terms of Markov decision problems and solution methods.",
-        "authors": [
-          "Sutton, Richard S.",
-          "Barto, Andrew"
-        ],
-        "year": 2005,
-        "venue": "IEEE Transactions on Neural Networks",
-        "topics": [
-          "Reinforcement Learning in Robotics",
-          "Machine Learning and Algorithms",
-          "Advanced Bandit Algorithms Research"
-        ],
-        "collection_topic": "reinforcement learning",
-        "citations": 24505,
-        "source": "OpenAlex",
-        "url": "https://doi.org/10.1109/tnn.2004.842673",
-        "open_access": true,
-        "pagerank": 0.008160086725303895,
-        "authority": 0.009484179237081246,
-        "community": 0,
-        "local_citations": 137
+        "local_citations": 28
       }
     ],
     "community_sizes": {
-      "0": 424,
-      "1": 410,
-      "2": 378,
-      "3": 375,
-      "4": 340,
-      "5": 334,
-      "6": 290,
+      "0": 474,
+      "1": 419,
+      "2": 385,
+      "3": 372,
+      "4": 341,
+      "5": 333,
+      "6": 287,
       "7": 247,
-      "8": 9,
-      "9": 3,
-      "10": 3,
-      "11": 2,
-      "12": 2,
+      "8": 61,
+      "9": 27,
+      "10": 8,
+      "11": 5,
+      "12": 3,
       "13": 2,
       "14": 2,
       "15": 2,
       "16": 2,
-      "17": 1,
-      "18": 1,
-      "19": 1,
-      "20": 1,
-      "21": 1,
+      "17": 2,
+      "18": 2,
+      "19": 2,
+      "20": 2,
+      "21": 2,
       "22": 1,
       "23": 1,
       "24": 1,
@@ -912,283 +912,40 @@
       "540": 1,
       "541": 1,
       "542": 1,
-      "543": 1,
-      "544": 1,
-      "545": 1,
-      "546": 1,
-      "547": 1,
-      "548": 1,
-      "549": 1,
-      "550": 1,
-      "551": 1,
-      "552": 1,
-      "553": 1,
-      "554": 1,
-      "555": 1,
-      "556": 1,
-      "557": 1,
-      "558": 1,
-      "559": 1,
-      "560": 1,
-      "561": 1,
-      "562": 1,
-      "563": 1,
-      "564": 1,
-      "565": 1,
-      "566": 1,
-      "567": 1,
-      "568": 1,
-      "569": 1,
-      "570": 1,
-      "571": 1,
-      "572": 1,
-      "573": 1,
-      "574": 1,
-      "575": 1,
-      "576": 1,
-      "577": 1,
-      "578": 1,
-      "579": 1,
-      "580": 1,
-      "581": 1,
-      "582": 1,
-      "583": 1,
-      "584": 1,
-      "585": 1,
-      "586": 1,
-      "587": 1,
-      "588": 1,
-      "589": 1,
-      "590": 1,
-      "591": 1,
-      "592": 1,
-      "593": 1,
-      "594": 1,
-      "595": 1,
-      "596": 1,
-      "597": 1,
-      "598": 1,
-      "599": 1,
-      "600": 1,
-      "601": 1,
-      "602": 1,
-      "603": 1,
-      "604": 1,
-      "605": 1,
-      "606": 1,
-      "607": 1,
-      "608": 1,
-      "609": 1,
-      "610": 1,
-      "611": 1,
-      "612": 1,
-      "613": 1,
-      "614": 1,
-      "615": 1,
-      "616": 1,
-      "617": 1,
-      "618": 1,
-      "619": 1,
-      "620": 1,
-      "621": 1,
-      "622": 1,
-      "623": 1,
-      "624": 1,
-      "625": 1,
-      "626": 1,
-      "627": 1,
-      "628": 1,
-      "629": 1,
-      "630": 1,
-      "631": 1,
-      "632": 1,
-      "633": 1,
-      "634": 1,
-      "635": 1,
-      "636": 1,
-      "637": 1,
-      "638": 1,
-      "639": 1,
-      "640": 1,
-      "641": 1,
-      "642": 1,
-      "643": 1,
-      "644": 1,
-      "645": 1,
-      "646": 1,
-      "647": 1,
-      "648": 1,
-      "649": 1,
-      "650": 1,
-      "651": 1,
-      "652": 1,
-      "653": 1,
-      "654": 1,
-      "655": 1,
-      "656": 1,
-      "657": 1,
-      "658": 1,
-      "659": 1,
-      "660": 1,
-      "661": 1,
-      "662": 1,
-      "663": 1,
-      "664": 1,
-      "665": 1,
-      "666": 1,
-      "667": 1,
-      "668": 1,
-      "669": 1,
-      "670": 1,
-      "671": 1,
-      "672": 1,
-      "673": 1,
-      "674": 1,
-      "675": 1,
-      "676": 1,
-      "677": 1,
-      "678": 1,
-      "679": 1,
-      "680": 1,
-      "681": 1,
-      "682": 1,
-      "683": 1,
-      "684": 1,
-      "685": 1,
-      "686": 1,
-      "687": 1,
-      "688": 1,
-      "689": 1,
-      "690": 1,
-      "691": 1,
-      "692": 1,
-      "693": 1,
-      "694": 1,
-      "695": 1,
-      "696": 1,
-      "697": 1,
-      "698": 1,
-      "699": 1,
-      "700": 1,
-      "701": 1,
-      "702": 1,
-      "703": 1,
-      "704": 1,
-      "705": 1,
-      "706": 1,
-      "707": 1,
-      "708": 1,
-      "709": 1,
-      "710": 1,
-      "711": 1,
-      "712": 1,
-      "713": 1,
-      "714": 1,
-      "715": 1,
-      "716": 1,
-      "717": 1,
-      "718": 1,
-      "719": 1,
-      "720": 1,
-      "721": 1,
-      "722": 1,
-      "723": 1,
-      "724": 1,
-      "725": 1,
-      "726": 1,
-      "727": 1,
-      "728": 1,
-      "729": 1,
-      "730": 1,
-      "731": 1,
-      "732": 1,
-      "733": 1,
-      "734": 1,
-      "735": 1,
-      "736": 1,
-      "737": 1,
-      "738": 1,
-      "739": 1,
-      "740": 1,
-      "741": 1,
-      "742": 1,
-      "743": 1,
-      "744": 1,
-      "745": 1,
-      "746": 1,
-      "747": 1,
-      "748": 1,
-      "749": 1,
-      "750": 1,
-      "751": 1,
-      "752": 1,
-      "753": 1,
-      "754": 1,
-      "755": 1,
-      "756": 1,
-      "757": 1,
-      "758": 1,
-      "759": 1,
-      "760": 1,
-      "761": 1,
-      "762": 1,
-      "763": 1,
-      "764": 1,
-      "765": 1,
-      "766": 1,
-      "767": 1,
-      "768": 1,
-      "769": 1,
-      "770": 1,
-      "771": 1,
-      "772": 1,
-      "773": 1,
-      "774": 1,
-      "775": 1,
-      "776": 1,
-      "777": 1,
-      "778": 1,
-      "779": 1,
-      "780": 1,
-      "781": 1,
-      "782": 1,
-      "783": 1,
-      "784": 1,
-      "785": 1,
-      "786": 1
+      "543": 1
     },
     "top_venues": [
       [
-        "ICLR 2017 submissions",
-        424
+        "arXiv",
+        225
       ],
       [
         "arXiv (Cornell University)",
-        145
+        140
       ],
       [
         "Springer eBooks",
-        128
+        111
       ],
       [
         "Lecture notes in computer science",
-        95
+        94
+      ],
+      [
+        "ICLR 2017 submissions",
+        64
       ],
       [
         "Proceedings of the AAAI Conference on Artificial Intelligence",
-        63
-      ],
-      [
-        "International ACM SIGIR Conference on Research and Development in Information Retrieval (SIGIR)",
-        44
+        62
       ],
       [
         "ACM Computing Surveys",
         43
       ],
       [
-        "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
-        36
+        "International ACM SIGIR Conference on Research and Development in Information Retrieval (SIGIR)",
+        41
       ]
     ],
     "hubs": [
@@ -1197,78 +954,78 @@
         "title": "A Survey on Knowledge Graphs: Representation, Acquisition, and Applications",
         "year": 2021,
         "community": 4,
-        "score": 0.007045157018696841
+        "score": 0.005022649935115446
       },
       {
         "id": "W4400111732",
         "title": "A Survey of Knowledge Graph Reasoning on Graph Types: Static, Dynamic, and Multi-Modal",
         "year": 2024,
         "community": 4,
-        "score": 0.005285737517492135
+        "score": 0.004340668496103604
       },
       {
         "id": "W3010336026",
         "title": "Knowledge Graphs",
         "year": 2021,
         "community": 4,
-        "score": 0.005144305294818678
-      },
-      {
-        "id": "W3138149011",
-        "title": "A Survey on Knowledge Graph Embeddings for Link Prediction",
-        "year": 2021,
-        "community": 4,
-        "score": 0.005111633978092197
+        "score": 0.004054007474361167
       },
       {
         "id": "W3021393704",
         "title": "A Survey on Knowledge Graph Embedding: Approaches, Applications and Benchmarks",
         "year": 2020,
         "community": 4,
-        "score": 0.004649131264000514
+        "score": 0.0036286680831306207
+      },
+      {
+        "id": "W3138149011",
+        "title": "A Survey on Knowledge Graph Embeddings for Link Prediction",
+        "year": 2021,
+        "community": 4,
+        "score": 0.003599590628908148
       }
     ],
     "authorities": [
+      {
+        "id": "W2919115771",
+        "title": "Deep learning",
+        "year": 2015,
+        "community": 6,
+        "score": 0.024505922846409654
+      },
       {
         "id": "W2184957013",
         "title": "Learning Entity and Relation Embeddings for Knowledge Graph Completion",
         "year": 2015,
         "community": 4,
-        "score": 0.020384139170013586
+        "score": 0.016559302979237498
+      },
+      {
+        "id": "W2145339207",
+        "title": "Human-level control through deep reinforcement learning",
+        "year": 2015,
+        "community": 0,
+        "score": 0.016038438973107833
+      },
+      {
+        "id": "W2116341502",
+        "title": "The Graph Neural Network Model",
+        "year": 2008,
+        "community": 1,
+        "score": 0.015471141153814304
       },
       {
         "id": "W2283196293",
         "title": "Knowledge Graph Embedding by Translating on Hyperplanes",
         "year": 2014,
         "community": 4,
-        "score": 0.018812808639816204
-      },
-      {
-        "id": "W2919115771",
-        "title": "Deep learning",
-        "year": 2015,
-        "community": 7,
-        "score": 0.018395890859581245
-      },
-      {
-        "id": "W2250342289",
-        "title": "Knowledge Graph Embedding via Dynamic Mapping Matrix",
-        "year": 2015,
-        "community": 4,
-        "score": 0.014138513592236553
-      },
-      {
-        "id": "W2171960770",
-        "title": "Toward the next generation of recommender systems: a survey of the state-of-the-art and possible extensions",
-        "year": 2005,
-        "community": 3,
-        "score": 0.01293706258754058
+        "score": 0.01506231074993251
       }
     ],
     "community_summaries": [
       {
         "community": 0,
-        "size": 424,
+        "size": 474,
         "terms": [
           "reinforcement",
           "learning",
@@ -1282,7 +1039,7 @@
       },
       {
         "community": 1,
-        "size": 410,
+        "size": 419,
         "terms": [
           "graph",
           "neural",
@@ -1296,26 +1053,12 @@
       },
       {
         "community": 2,
-        "size": 378,
-        "terms": [
-          "sentiment",
-          "analysis",
-          "opinion",
-          "twitter"
-        ],
-        "central": {
-          "id": "W2148506018",
-          "title": "Sentiment analysis"
-        }
-      },
-      {
-        "community": 3,
-        "size": 375,
+        "size": 385,
         "terms": [
           "recommender",
           "systems",
-          "recommendation",
-          "user"
+          "information",
+          "recommendation"
         ],
         "central": {
           "id": "W1832221731",
@@ -1323,13 +1066,27 @@
         }
       },
       {
+        "community": 3,
+        "size": 372,
+        "terms": [
+          "sentiment",
+          "analysis",
+          "twitter",
+          "opinion"
+        ],
+        "central": {
+          "id": "W2148506018",
+          "title": "Sentiment analysis"
+        }
+      },
+      {
         "community": 4,
-        "size": 340,
+        "size": 341,
         "terms": [
           "knowledge",
-          "graphs",
           "graph",
-          "embedding"
+          "graphs",
+          "entities"
         ],
         "central": {
           "id": "W2283196293",
@@ -1338,7 +1095,7 @@
       },
       {
         "community": 5,
-        "size": 334,
+        "size": 333,
         "terms": [
           "language",
           "large",
@@ -1349,16 +1106,44 @@
           "id": "W7133231369",
           "title": "Large Language Models Are Zero-Shot Reasoners"
         }
+      },
+      {
+        "community": 6,
+        "size": 287,
+        "terms": [
+          "deep",
+          "learning",
+          "image",
+          "review"
+        ],
+        "central": {
+          "id": "W2919115771",
+          "title": "Deep learning"
+        }
+      },
+      {
+        "community": 7,
+        "size": 247,
+        "terms": [
+          "retrieval",
+          "information",
+          "language",
+          "ir"
+        ],
+        "central": {
+          "id": "W1956559956",
+          "title": "Introduction to Modern Information Retrieval"
+        }
       }
     ],
-    "pagerank_indegree_spearman": 0.9625484429426517,
-    "pagerank_external_citations_spearman": 0.6253008167193741,
-    "modularity": 0.7658025302259084,
+    "pagerank_indegree_spearman": 0.9483267341523445,
+    "pagerank_external_citations_spearman": 0.5601862687673234,
+    "modularity": 0.7610946817814728,
     "direction": "citing -> cited",
     "damping": 0.85,
     "isolated_sources": {
-      "OpenAlex": 346,
-      "PeerRead": 424
+      "OpenAlex": 327,
+      "PeerRead": 195
     },
     "community_algorithm": "Louvain on undirected projection, seed 42"
   },
@@ -1372,8 +1157,8 @@
     "protocol": "Fixed BM25 k1=1.5 b=0.75 against sublinear TF-IDF. Both index the title twice and the abstract. All documents are candidates. The search by embedding (bge-small-en-v1.5, title and abstract) keeps the 100 closest documents; the merged search fuses them with the 100 best by BM25. No tuning on the test claims.",
     "embedding_model": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
     "query_prefix_train_ndcg_at_10": {
-      "none": 0.7565635549582731,
-      "model_card": 0.74772448337888,
+      "none": 0.756154222717493,
+      "model_card": 0.7478280165346877,
       "claims": 809
     },
     "summary": [
@@ -1405,10 +1190,10 @@
           0.5335266716038362,
           0.6264723422226965
         ],
-        "latency_ms": 3.7626954783142232,
+        "latency_ms": 3.793301159554782,
         "latency_ms_ci95": [
-          3.7175500335094207,
-          3.8082985688524786
+          3.746989042270191,
+          3.845605090498187
         ]
       },
       {
@@ -1439,10 +1224,10 @@
           0.5748112632458554,
           0.6713544806467658
         ],
-        "latency_ms": 3.39899965794757,
+        "latency_ms": 3.38144236515897,
         "latency_ms_ci95": [
-          3.357469265921585,
-          3.438921355710287
+          3.3408188048876277,
+          3.4208093409251887
         ]
       },
       {
@@ -1453,10 +1238,10 @@
           0.6802604846713177,
           0.7629902951979171
         ],
-        "map": 0.685564189562741,
+        "map": 0.6855818879118846,
         "map_ci95": [
-          0.6411417421414105,
-          0.7284043568773583
+          0.6411811709943498,
+          0.7284171594546205
         ],
         "precision_at_10": 0.09433333333333332,
         "precision_at_10_ci95": [
@@ -1468,29 +1253,29 @@
           0.7981055555555555,
           0.8800083333333333
         ],
-        "mrr": 0.6931827933191691,
+        "mrr": 0.6931895026573236,
         "mrr_ci95": [
-          0.647961936706984,
-          0.735938597619579
+          0.647968797011322,
+          0.7359629532339415
         ],
-        "latency_ms": 64.77346524596214,
+        "latency_ms": 57.53598095907364,
         "latency_ms_ci95": [
-          62.771193562943765,
-          66.76702389390266
+          55.46218466498249,
+          59.623614286761345
         ]
       },
       {
         "method": "bm25_embedding",
         "n": 300,
-        "ndcg_at_10": 0.6972574891337805,
+        "ndcg_at_10": 0.6974055096741062,
         "ndcg_at_10_ci95": [
-          0.6544694069684234,
-          0.7388533322655924
+          0.654613726995241,
+          0.7389849392644018
         ],
-        "map": 0.6570186009209629,
+        "map": 0.6571320828239184,
         "map_ci95": [
-          0.61061335212849,
-          0.7013913864357435
+          0.6107293233628822,
+          0.7014667665245271
         ],
         "precision_at_10": 0.09299999999999999,
         "precision_at_10_ci95": [
@@ -1502,15 +1287,15 @@
           0.7867777777777778,
           0.8687805555555556
         ],
-        "mrr": 0.6661834661314143,
+        "mrr": 0.6667413924788144,
         "mrr_ci95": [
-          0.6199322147457859,
-          0.7105879464867524
+          0.6205353811604687,
+          0.7115764205556682
         ],
-        "latency_ms": 60.93830792796022,
+        "latency_ms": 59.59569398430176,
         "latency_ms_ci95": [
-          59.05330670981008,
-          62.883571307456194
+          57.4138812814878,
+          61.75752770145481
         ]
       }
     ],
@@ -1523,17 +1308,17 @@
         ]
       },
       "merged_minus_bm25": {
-        "mean": 0.0458128420865739,
+        "mean": 0.04596086262689963,
         "ci95": [
-          0.022097966004871426,
-          0.06929705482393608
+          0.022220569385569048,
+          0.0695856948775713
         ]
       },
       "merged_minus_embedding": {
-        "mean": -0.024192682146732262,
+        "mean": -0.024044661606406535,
         "ci95": [
-          -0.05542772582072326,
-          0.00384351897934209
+          -0.05533768920466784,
+          0.003917928712910608
         ]
       }
     }
@@ -1572,8 +1357,8 @@
         "accuracy": 0.3739130434782609,
         "macro_f1": 0.18143459915611815,
         "macro_f1_ci95": [
-          0.1388888888888889,
-          0.2222222222222222
+          0.1425287356321839,
+          0.2196078431372549
         ],
         "confusion_matrix": [
           [
@@ -1631,8 +1416,8 @@
         "accuracy": 0.45217391304347826,
         "macro_f1": 0.4430609421423874,
         "macro_f1_ci95": [
-          0.3419600009062738,
-          0.5381659840553137
+          0.347989584230927,
+          0.5307721973367134
         ],
         "confusion_matrix": [
           [
@@ -1690,8 +1475,8 @@
         "accuracy": 0.40869565217391307,
         "macro_f1": 0.3816091954022989,
         "macro_f1_ci95": [
-          0.28457683121159294,
-          0.47480956670840146
+          0.28048817263944825,
+          0.4718504336108367
         ],
         "confusion_matrix": [
           [
@@ -1749,8 +1534,8 @@
         "accuracy": 0.4608695652173913,
         "macro_f1": 0.4689537162671491,
         "macro_f1_ci95": [
-          0.3619254863953907,
-          0.5516422650700987
+          0.36920524310615394,
+          0.5530515052497966
         ],
         "confusion_matrix": [
           [
@@ -1819,8 +1604,8 @@
           "rmse": 1.6087987229764291,
           "mae": 1.370867154223258,
           "rmse_ci95": [
-            1.3875339858253861,
-            1.8225892503330858
+            1.4057464593887585,
+            1.8163058699809504
           ]
         },
         {
@@ -1828,16 +1613,16 @@
           "rmse": 1.4093357050536093,
           "mae": 1.1907058867123188,
           "rmse_ci95": [
-            1.2253992493584334,
-            1.5902578179951796
+            1.217837437133617,
+            1.5933628534021873
           ]
         }
       ],
       "ridge_minus_mean_rmse": {
         "mean": -0.19946301792281984,
         "ci95": [
-          -0.2987520456443729,
-          -0.07297264651543629
+          -0.3056373495691576,
+          -0.08038967870180293
         ]
       }
     },
@@ -1849,30 +1634,30 @@
       {
         "method": "bm25",
         "runs": 80,
-        "p50_ms": 5.180803535040468,
-        "p95_ms": 6.448857591021806
+        "p50_ms": 6.699747464153916,
+        "p95_ms": 7.99514637037646
       },
       {
         "method": "tfidf",
         "runs": 80,
-        "p50_ms": 5.549204041017219,
-        "p95_ms": 7.0046515873400494
+        "p50_ms": 6.868403987027705,
+        "p95_ms": 8.023698462056927
       },
       {
         "method": "embedding",
         "runs": 80,
-        "p50_ms": 35.825071012368426,
-        "p95_ms": 55.1530928874854
+        "p50_ms": 57.86777051980607,
+        "p95_ms": 86.92212502355687
       },
       {
         "method": "bm25_embedding",
         "runs": 80,
-        "p50_ms": 29.650765005499125,
-        "p95_ms": 54.4481321121566
+        "p50_ms": 65.09667952195741,
+        "p95_ms": 95.28857153200079
       }
     ]
   },
-  "generated_at": "2026-12-08T07:37:03.677763+00:00",
+  "generated_at": "2026-12-08T13:06:59.881055+00:00",
   "seed": 42,
   "environment": {
     "python": "3.11.16",
@@ -1883,6 +1668,6 @@
     "sklearn": "1.9.1",
     "networkx": "3.6.1"
   },
-  "corpus_sha256": "d5441933d4b020494eb5c7a61574bf0d8fda285b12a2271a93726a3011d9d85b",
-  "reviews_sha256": "9b11667c887cdeeefef31bd6ebe76f30b84cbc03975687bc0bafd853c613ddb1"
+  "corpus_sha256": "4174fc9b58be0f4d49cb629212c1270020e3c174643764271e98c728cd709ac8",
+  "reviews_sha256": "b506faf97c8e6cd2fb93d85f7a1b23131b40d16c4454a4210055ddee924afe8a"
 }

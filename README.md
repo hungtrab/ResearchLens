@@ -15,17 +15,17 @@ A student saves a few papers on a topic. ResearchLens ranks the other papers of 
 
 The project uses the three parts of the course.
 
-- **Crawling.** A harvester for the OpenAlex API collected 3,171 of the 3,595 papers of the corpus; the other 424 come from the PeerRead data set, which we downloaded. The corpus has 13,481 citation links. A crawler for the arXiv API looks up the abstracts the corpus lacks; it follows the API terms, at most one request every five seconds. A crawler for the official paper lists of eight AI conferences built a catalog of 132,114 papers from 2020 to 2026; it reads robots.txt first and skips the paths it disallows.
+- **Crawling.** A harvester for the OpenAlex API collected the 3,502 papers of the corpus around eight topic queries, together with the 427 ICLR 2017 papers of the PeerRead data set, which we downloaded and looked up on OpenAlex by title. The corpus has 13,557 citation links. A crawler for the arXiv API looks up the abstracts the corpus lacks; it follows the API terms, at most one request every five seconds. A crawler for the official paper lists of seven AI conferences, with AAAI added from OpenAlex, built a catalog of 132,097 papers from 2020 to 2026; it reads robots.txt first and skips the paths it disallows.
 - **Link analysis.** Citations are treated like hyperlinks: PageRank, personalized PageRank, HITS, Louvain communities, cocitation and a random walk on the citation graph.
-- **Content and opinion mining.** TF-IDF, BM25 and a small embedding model (bge-small-en-v1.5, run on the CPU) over titles and abstracts, and opinion mining of 1,320 peer reviews first posted on OpenReview (PeerRead ICLR 2017): a label for each review, a predicted reviewer score, and the sentences about novelty, soundness, evaluation, clarity and reproducibility. Almost all reviewed papers have no citation links in the corpus, so the reviews appear in the paper view and rarely next to a suggestion.
+- **Content and opinion mining.** TF-IDF, BM25 and a small embedding model (bge-small-en-v1.5, run on the CPU) over titles and abstracts, and opinion mining of 1,320 peer reviews first posted on OpenReview (PeerRead ICLR 2017): a label for each review, a predicted reviewer score, and the sentences about novelty, soundness, evaluation, clarity and reproducibility. A suggestion with peer reviews shows how many reviewers called it critical, mixed or positive, and the paper view shows the reviews.
 
-The recommender reads the citation graph the way a recommender system reads user and item data: a citing paper is a user, and the papers it cites are its items. The default ranking is a learning to rank model, gradient boosting over eleven signals, trained on 2,081 tasks built from older years. Its strongest signal is a three step random walk from the saved papers (P3, Cooper et al., 2014) in which the vote of a citing paper halves every four years. The walk was chosen on validation tasks only, among the random walks P3, RP3beta and personalized SALSA, the linear item model EASE and the matrix factorization iALS.
+The recommender reads the citation graph the way a recommender system reads user and item data: a citing paper is a user, and the papers it cites are its items. The default ranking is a learning to rank model, gradient boosting over nine signals of the graph and the text, trained on 2,038 tasks built from older years. One of its signals is a random walk from the saved papers, personalized SALSA (Lempel and Moran, 2000), which steps to a paper citing a saved paper, then to another paper it cites, and repeats. The walk was chosen on validation tasks only, among the random walks P3, RP3beta and personalized SALSA, the linear item model EASE, the matrix factorization iALS and the graph filter GF-CF.
 
 | nDCG@10 | Test 1, temporal split | Test 2, author history | Test 3, random split |
 |---|---|---|---|
-| Cocitation | 0.173 | 0.099 | 0.305 |
-| Random walk (P3) | 0.220 | 0.118 | 0.345 |
-| Learning to rank | 0.261 | 0.152 | 0.303 |
+| Cocitation | 0.213 | 0.110 | 0.255 |
+| Random walk (SALSA) | 0.235 | 0.132 | 0.283 |
+| Learning to rank | 0.265 | 0.153 | 0.253 |
 
 Learning to rank is best on the two tests that predict later citations; on random hidden links the walk alone is better. Small and large language models that rerank the same candidates do not beat it. The details are in the report and in [RESULTS.md](RESULTS.md).
 
@@ -33,7 +33,7 @@ The app follows the demo flow of the proposal: search, save papers, get recommen
 
 ## Run the app
 
-Requires Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). The data snapshot and the trained models are in the repository. No GPU or API key is needed. The first start downloads the embedding model (133 MB, pinned to one revision) from Hugging Face; with `RESEARCHLENS_EMBEDDINGS=0`, or offline, the app searches by words only and recommends with the random walk.
+Requires Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). The data snapshot and the trained models are in the repository. No GPU or API key is needed. The first start downloads the embedding model (133 MB, pinned to one revision) from Hugging Face; with `RESEARCHLENS_EMBEDDINGS=0`, or offline, the app searches by words only.
 
 ```bash
 make install    # uv sync --frozen --extra dev

@@ -16,7 +16,7 @@ METHODS = {
     "content": "Content (TF-IDF)",
     "ppr": "Personalized PageRank",
     "cocitation": "Cocitation",
-    "walk": "Random walk (P3)",
+    "walk": "Random walk (SALSA)",
     "hybrid": "Hybrid (content + PPR)",
     "fusion": "Rank fusion",
     "ltr": "Learning to rank",
@@ -30,7 +30,7 @@ COMPARISONS = (("walk", "cocitation"), ("cocitation", "ppr"), ("cocitation", "co
 
 
 def engine_with_vectors(papers):
-    """A MiningEngine with the embedding vectors that the learning to rank model reads, saved in artifacts/bge.npz.
+    """A MiningEngine with the embedding vectors of the search box, saved in artifacts/bge.npz, as the app builds it.
     A paper whose text changed is embedded again."""
     return MiningEngine(papers, document_vectors(papers, VECTORS)[0])
 
@@ -39,9 +39,11 @@ def year(paper):
     return int(paper.get("year") or 0)
 
 
-def cut_engine(papers, cutoff):
-    """The corpus as it was at the end of the cut year: only the papers published up to then, and their links."""
-    return engine_with_vectors([p for p in papers if 0 < year(p) <= cutoff])
+def cut_engine(papers, cutoff, vectors=False):
+    """The corpus as it was at the end of the cut year: only the papers published up to then, and their links. With
+    vectors=True the engine also holds their embedding vectors."""
+    kept = [p for p in papers if 0 < year(p) <= cutoff]
+    return engine_with_vectors(kept) if vectors else MiningEngine(kept)
 
 
 def ranking_metrics(ranked, relevant, k=10):

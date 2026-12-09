@@ -19,12 +19,12 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from researchlens import embedding
-from researchlens.catalog import Catalog, title_key
+from researchlens.catalog import Catalog
 from researchlens.discovery import discovery_router, resolve_references
 from researchlens.evaluation import results_table
 from researchlens.ltr import LTRModel
 from researchlens.mining import RECOMMEND_METHODS, SEARCH_METHODS, MiningEngine
-from researchlens.reviews import deduplicate, opinion, predict, rating_label, train_model, train_rating_model
+from researchlens.reviews import LABELS, deduplicate, opinion, predict, rating_label, train_model, train_rating_model
 from researchlens.sources import OpenAlex
 from researchlens.store import Store
 
@@ -95,9 +95,9 @@ def create_app(data_dir=None, db_path=None):
         imported = [p for p in state.store.imported() if p["id"] not in base_ids]
         workspace = resolve_references(papers + imported, state.store.aliases())
         state.engine = MiningEngine(workspace, paper_vectors(workspace))
-        # The learning to rank model ranks by default. It reads the embedding vectors, so without them the walk does.
+        # The learning to rank model ranks by default. Without the trained model the walk does.
         model = ROOT / "artifacts/ltr_model.pkl"
-        state.ltr = LTRModel.load(model) if model.exists() and state.engine.vectors is not None else None
+        state.ltr = LTRModel.load(model) if model.exists() else None
         state.import_lock = threading.Lock()
         state.online = OpenAlex()
         state.data_dir = data
@@ -153,6 +153,13 @@ def create_app(data_dir=None, db_path=None):
             record = app.state.arxiv.get(item["id"])
             if record and not item.get("abstract"):
                 item.update(abstract=record["abstract"], abstract_source="arXiv")
+        return items
+
+    def with_reviews(items):
+        """How many reviews of each label a suggested paper has, from the reviewers' own scores."""
+        for item in items:
+            labels = [rating_label(r["rating"]) for r in app.state.reviews.get(item["id"], [])]
+            item["review_labels"] = {label: labels.count(label) for label in LABELS if label in labels}
         return items
 
     def known(pid):
@@ -235,19 +242,10 @@ def create_app(data_dir=None, db_path=None):
     def recommendations(body: RecommendationInput):
         method = body.method or ("ltr" if app.state.ltr else "walk")
         try:
-            result = engine().recommend(body.seeds, body.limit + 10, method, body.diversity, app.state.ltr)
+            result = engine().recommend(body.seeds, body.limit, method, body.diversity, app.state.ltr)
         except ValueError as e:
             raise HTTPException(422, str(e))
-        # OpenAlex sometimes holds one paper twice, as the journal version and a repository copy. Show it once.
-        by_id = engine().by_id
-        seen = {(title_key(by_id[s]["title"]), by_id[s].get("year")) for s in body.seeds}
-        items = []
-        for item in result["items"]:
-            key = (title_key(item["title"]), item.get("year"))
-            if key not in seen:
-                seen.add(key)
-                items.append(item)
-        return dict(result, method=method, items=with_arxiv(items[:body.limit]))
+        return dict(result, method=method, items=with_reviews(with_arxiv(result["items"])))
 
     @app.get("/api/library")
     def library(request: Request):

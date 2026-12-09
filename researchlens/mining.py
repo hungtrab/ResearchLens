@@ -20,7 +20,7 @@ RECOMMEND_METHODS = ("ltr", "walk", "cocitation", "fusion", "hybrid", "ppr", "co
 PPR_METHODS = ("ltr", "fusion", "hybrid", "ppr")  # personalized PageRank is the slow step; only these read it
 SEARCH_METHODS = ("bm25_embedding", "embedding", "bm25", "tfidf", "pagerank")
 RRF_K = 60
-HALF_LIFE = 4  # years after which a citing paper counts half in the walk, chosen by scripts/evaluate_walks.py
+RESTART = 0.25  # chance that the walk returns to the saved papers after each round, chosen by scripts/evaluate_walks.py
 DEPTH = 100  # search by embedding keeps this many papers closest to the query; the merged search, this many per list
 
 
@@ -129,7 +129,7 @@ def ltr_reason(score, row):
         parts.append(f"cited by {plural(cited_by_saved, 'saved paper')}")
     if cites_saved:
         parts.append(f"cites {plural(cites_saved, 'saved paper')}")
-    parts += [f"embedding similarity {signal['embedding_profile']:.2f}", f"{plural(int(signal['age']), 'year')} old"]
+    parts.append(f"{plural(int(signal['age']), 'year')} old")
     return f"Learning to rank score {score:.2f}. Signals: " + ", ".join(parts) + "."
 
 
@@ -274,18 +274,19 @@ class MiningEngine:
                 cociting.setdefault(candidate, []).append({"paper_id": source, "seed_id": shared_seed})
         return cociting
 
-    def walk_scores(self, seeds, half_life=HALF_LIFE):
-        """Two random steps from the saved papers: to a paper that cites one of them, then to a paper that it cites.
-        Each step is uniform. With half_life, a citing paper counts half as much for every half_life years between
-        its year and the newest year in the corpus."""
-        start = np.zeros(len(self.ids))
-        for s in seeds:
-            start[self.pos[s]] = 1 / max(self.graph.in_degree(s), 1)
-        citing = self.links @ start
-        if half_life:
-            citing *= 0.5 ** ((self.years.max() - self.years) / half_life)
+    def walk_scores(self, seeds, restart=RESTART, rounds=20):
+        """Personalized SALSA. A round is two uniform random steps: from a paper to one that cites it, then to one
+        that this paper cites. The walk starts at the saved papers and goes on after each round with probability
+        1 - restart. A paper scores the sum of its probabilities over the rounds."""
+        mass, total = np.zeros(len(self.ids)), np.zeros(len(self.ids))
+        mass[[self.pos[s] for s in seeds]] = 1
+        cited_by = np.maximum(np.asarray(self.links.sum(axis=0)).ravel(), 1)
         references = np.maximum(np.asarray(self.links.sum(axis=1)).ravel(), 1)
-        return self.links.T @ (citing / references)
+        for _ in range(rounds):
+            mass = self.links.T @ ((self.links @ (mass / cited_by)) / references)
+            total += mass
+            mass = (1 - restart) * mass
+        return total
 
     def content_scores(self, seeds, eligible):
         """TF-IDF cosine to the mean of the saved papers, scaled so the best candidate that is not saved scores 1."""
@@ -308,10 +309,11 @@ class MiningEngine:
         return (self.content_scores(seeds, eligible), self.ppr_scores(seeds, eligible), self.walk_scores(seeds),
                 self.cociting_papers(seeds))
 
-    def mmr_select(self, scores, eligible, limit, diversity):
-        """Greedy MMR over the top 150: (1 - diversity) * score - diversity * TF-IDF similarity to the papers picked
-        before. Scores are divided by the best one first, so the weight means the same for every method."""
-        pool = eligible_ranking(scores, eligible)[:max(150, limit)]
+    def mmr_select(self, ranking, scores, limit, diversity):
+        """Greedy MMR over the top 150 of a ranking: (1 - diversity) * score - diversity * TF-IDF similarity to the
+        papers picked before. Scores are divided by the best one first, so the weight means the same for every
+        method."""
+        pool = list(ranking[:max(150, limit)])
         if diversity == 0 or not pool:
             return pool[:limit]
         relevance = scores / (scores[pool[0]] or 1)
@@ -355,15 +357,15 @@ class MiningEngine:
         ppr = self.ppr_scores(seeds, eligible) if method in PPR_METHODS else np.zeros(len(self.ids))
         hybrid = 0.7 * content + 0.3 * ppr
         if method == "cocitation":  # only papers cited together with a saved paper, in the order of their counts
-            order = [self.pos[pid] for pid in co_citation_ranking(cociting)][:limit]
             scores = np.zeros(len(self.ids))
             for pid, papers in cociting.items():
                 scores[self.pos[pid]] = len(papers)
+            order = self.mmr_select([self.pos[pid] for pid in co_citation_ranking(cociting)], scores, limit, diversity)
         elif method == "fusion":
             hybrid_rank = rank_positions(eligible_ranking(hybrid, eligible))
             cocitation_rank = rank_positions(self.pos[pid] for pid in co_citation_ranking(cociting))
             scores = reciprocal_rank_fusion([hybrid_rank, cocitation_rank], len(self.ids))
-            order = self.mmr_select(scores, eligible, limit, diversity)
+            order = self.mmr_select(eligible_ranking(scores, eligible), scores, limit, diversity)
         else:
             scores = {"popular": unit(self.pr), "content": content, "ppr": ppr, "hybrid": hybrid, "walk": walk,
                       "ltr": np.zeros(len(self.ids))}[method]
@@ -375,7 +377,7 @@ class MiningEngine:
                 eligible &= np.isin(np.arange(len(self.ids)), list(signals))
             if method == "walk":  # only papers the walk reaches
                 eligible &= walk > 0
-            order = self.mmr_select(scores, eligible, limit, diversity)
+            order = self.mmr_select(eligible_ranking(scores, eligible), scores, limit, diversity)
 
         seed_terms = set(tokens(" ".join(self.texts[self.pos[s]] for s in seeds)))
         items = []
@@ -384,14 +386,15 @@ class MiningEngine:
             evidence = cociting.get(pid, [])
             shared = set(tokens(self.texts[i])) & seed_terms
             words = [x["term"] for x in self.keywords(pid, 20) if x["term"] in shared][:4]
+            walk_path = (f"through {plural(len(evidence), 'paper')} citing it together with a saved paper" if evidence
+                         else "reached in a later round, through papers cited together with a saved paper")
             reason = {
                 "popular": f"Global PageRank {self.pr[i]:.5f}.",
                 "content": f"Content similarity {content[i]:.3f}.",
                 "ppr": f"Personalized PageRank {ppr[i]:.3f}.",
                 "hybrid": f"0.7 × content {content[i]:.3f} + 0.3 × personalized PageRank {ppr[i]:.3f}.",
                 "cocitation": f"Cited together with a saved paper by {plural(len(evidence), 'paper')}.",
-                "walk": f"Walk score {walk[i]:.4f}, through {plural(len(evidence), 'paper')} citing it together with "
-                        "a saved paper.",
+                "walk": f"Walk score {walk[i]:.4f}, {walk_path}.",
             }.get(method)
             if method == "fusion":
                 cocited = f"cocitation rank {cocitation_rank[i]}" if i in cocitation_rank else "no cocitation"
@@ -400,7 +403,7 @@ class MiningEngine:
                 reason = ltr_reason(scores[i], signals[i])
             if words and method in {"content", "hybrid", "fusion"}:
                 reason += " Shared terms: " + ", ".join(words) + "."
-            if diversity and method != "cocitation":
+            if diversity:
                 reason += f" Reranked for diversity with weight {diversity:g}."
             items.append(dict(self.summary(i, float(scores[i])), reason=reason, shared_terms=words,
                               cociting_count=len(evidence), cociting=self.with_titles(evidence)))
@@ -473,6 +476,6 @@ class MiningEngine:
                 "terms": [str(self.features[j]) for j in np.argsort(-weights, kind="stable")[:terms]],
                 "central": {"id": self.ids[central], "title": self.papers[central]["title"]}}
 
-    def community_summaries(self, n=6, terms=4):
+    def community_summaries(self, n=8, terms=4):
         """The n largest Louvain communities. Community ids are numbered from the largest."""
         return [self.community_summary(c, terms) for c in sorted(set(self.communities.values()))[:n]]

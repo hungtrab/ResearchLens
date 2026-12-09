@@ -116,15 +116,27 @@ def test_recommendation_content_graph_coldstart_and_all_seeds(engine):
 
 
 def test_the_walk_goes_to_a_citing_paper_and_then_to_its_references(engine):
-    # P2 is the only paper that cites P1, and it cites P1 and P3, so each gets half of the walk.
-    plain = dict(zip(engine.ids, engine.walk_scores(["P1"], half_life=None)))
-    assert plain["P3"] == pytest.approx(0.5) and plain["P1"] == pytest.approx(0.5)
-    # P2 is from 2019 and the newest paper from 2022: with a half life of four years it counts 0.5 ** (3 / 4).
-    timed = dict(zip(engine.ids, engine.walk_scores(["P1"], half_life=4)))
-    assert timed["P3"] == pytest.approx(0.5 * 0.5 ** (3 / 4))
+    # P2 is the only paper that cites P1, and it cites P1 and P3, so one round gives each half of the walk.
+    once = dict(zip(engine.ids, engine.walk_scores(["P1"], rounds=1)))
+    assert once["P3"] == pytest.approx(0.5) and once["P1"] == pytest.approx(0.5)
+    # The second round starts again from P1 and P3 with weight 1 - restart; P3 is cited by P1, P2, P4 and P6.
+    twice = dict(zip(engine.ids, engine.walk_scores(["P1"], restart=0.25, rounds=2)))
+    assert twice["P3"] > once["P3"] and twice["P1"] > once["P1"]
+    scores = dict(zip(engine.ids, engine.walk_scores(["P1"])))
     item = engine.recommend(["P1"], method="walk")["items"]
-    assert [p["id"] for p in item] == ["P3"]  # only the papers the walk reaches
-    assert item[0]["reason"] == f"Walk score {timed['P3']:.4f}, through 1 paper citing it together with a saved paper."
+    assert item[0]["id"] == "P3" and all(scores[p["id"]] > 0 for p in item)  # only the papers the walk reaches
+    assert item[0]["reason"] == f"Walk score {scores['P3']:.4f}, through 1 paper citing it together with a saved paper."
+
+
+def test_a_later_round_of_the_walk_reaches_papers_that_cocitation_misses(papers):
+    # Q1 cites the saved paper S and X, Q2 cites X and Y: the first round reaches X, the second Y.
+    links = {"Q1": ["S", "X"], "Q2": ["X", "Y"], "S": [], "X": [], "Y": []}
+    engine = MiningEngine([dict(papers[0], id=pid, title=f"Paper {pid}", references=refs) for pid, refs in links.items()])
+    once = dict(zip(engine.ids, engine.walk_scores(["S"], rounds=1)))
+    assert once["X"] > 0 and once["Y"] == 0
+    items = {p["id"]: p for p in engine.recommend(["S"], method="walk")["items"]}
+    assert items["X"]["reason"].endswith("through 1 paper citing it together with a saved paper.")
+    assert items["Y"]["reason"].endswith("reached in a later round, through papers cited together with a saved paper.")
 
 
 def test_maximal_diversity_reduces_selected_redundancy(engine):

@@ -9,6 +9,8 @@
 \usepackage[numbers,sort&compress]{natbib}
 \renewcommand{\bibfont}{\footnotesize}
 \setlength{\bibsep}{2pt}
+\usepackage{url}
+\def\UrlBreaks{\do\/}
 \usepackage[hidelinks,unicode]{hyperref}
 \usepackage{doi}
 \urlstyle{same}
@@ -54,7 +56,7 @@ Members: & Tran Quang Hung, 20235502\\
 \end{titlepage}
 
 \begin{abstract}
-A student who has saved a few papers on a new topic often does not know which paper to read next. ResearchLens ranks the other papers of a corpus of 3,595 papers on AI and machine learning with 13,481 citation links between them: 3,171 harvested through the OpenAlex API, and 424 from the PeerRead data set, which also gives 1,320 peer reviews. A crawler of conference paper lists builds a catalog of 132,114 papers from eight AI conferences, and an arXiv crawler finds missing abstracts. We read the citation graph as recommender data, with citing papers as users and cited papers as items. Without logs of real readers, we test by hiding citations. Test 1 recovers a third of the references of 219 papers published after a 2020 cut, Test 2 predicts what 250 authors cite next, and Test 3 hides 442 random links. Cocitation beats popularity, text similarity and personalized PageRank in all three tests. A random walk from the recommender systems literature, P3 with a time weight, chosen on a validation year among random walks, EASE and iALS, beats cocitation in all three tests, with nDCG@10 of 0.220, 0.118 and 0.345. A learning to rank model trained on 2,081 tasks built from older snapshots of the graph reaches 0.261, 0.152 and 0.303, ahead of the walk on Tests 1 and 2 and behind it on Test 3. A large language model that reranks the same 100 candidates with their citation evidence does not rank better and needs 202 seconds per request instead of 47 milliseconds. Opinion mining labels a peer review as critical, mixed or positive with macro F1 of 0.469, and the paper view shows the reviews with their labels.
+A student who has saved a few papers on a new topic often does not know which paper to read next. ResearchLens ranks the other papers of a corpus of 3,502 papers on AI and machine learning with 13,557 citation links between them, harvested through the OpenAlex API for eight topic queries and for the 427 ICLR 2017 papers of the PeerRead data set, which gives 1,320 peer reviews. A conference crawler builds a catalog of 132,097 papers from eight AI conferences, and an arXiv crawler finds missing abstracts. We read the citation graph as recommender data, with citing papers as users and cited papers as items. Without logs of real readers, we test by hiding citations. Test 1 recovers a third of the references of 217 papers published after a 2020 cut, Test 2 predicts what 246 authors cite next, and Test 3 hides 444 random links. Cocitation beats popularity, text similarity and personalized PageRank in all three tests. Personalized SALSA, a random walk from the recommender systems literature chosen on a validation year among random walks, EASE, iALS and the graph filter GF-CF, beats cocitation in all three tests, with nDCG@10 of 0.235, 0.132 and 0.283. A learning to rank model trained on 2,038 tasks built from older snapshots of the graph reaches 0.265, 0.153 and 0.253, ahead of the walk on Tests 1 and 2 and behind it on Test 3. Language models that rerank 100 candidates do not beat it. A large one given the citation evidence wins only on Test 3 and needs 131 seconds per request instead of 41 milliseconds. Opinion mining labels a peer review as critical, mixed or positive with macro F1 of 0.469, and a suggestion with reviews shows their labels.
 
 \medskip\noindent\textbf{Source code.} \url{\RepoURL}\par
 \noindent\textbf{Evaluation results.} \url{\ResultsURL}
@@ -70,7 +72,7 @@ Finding the first few papers on a new topic is not hard. A search engine and one
 
 ResearchLens starts from the papers the student has saved. The input is this small library and the output is a ranked list of other papers worth reading next (Figure~\ref{fig:recommendations}). Each suggestion comes with evidence the student can check, such as the papers that cite it together with a saved paper. For a paper with peer reviews, the paper view also shows what the reviewers wrote.
 
-\fig{recommendations}{0.86}{The Library page of ResearchLens for a library of three papers on graph neural networks for recommendation. Each suggestion shows the score of the learning to rank model, the signals behind it and the papers that cite it together with a saved paper.}{fig:recommendations}
+\fig{recommendations}{0.86}{The Library page of ResearchLens for a library of three ICLR 2017 papers on reading comprehension and language models. Each suggestion shows the score of the learning to rank model, the signals behind it, the papers that cite it together with a saved paper and the labels of its peer reviews.}{fig:recommendations}
 
 The project is a web mining project in the sense of Liu's textbook \citep{liu2011}, and Table~\ref{tab:liu} maps its parts to the chapters of the book. We collect the data from the web with a harvester for the OpenAlex API, a crawler for the arXiv API and a crawler for conference websites. We analyse the citations between papers the way link analysis treats hyperlinks between web pages, with PageRank, HITS and cocitation. We mine the opinions in peer reviews first posted on OpenReview. The ranking itself is a recommender system. A citing paper plays the role of a user, the papers it cites are the items that user chose, and a citation is implicit positive feedback \citep{mcnee2002}. This view lets us use random walk recommenders that were built for users and items. We have no logs of real readers, so the project does no web usage mining in the strict sense.
 
@@ -83,23 +85,23 @@ Chapter & In ResearchLens\\\midrule
 7 Social network analysis & Citation graph with PageRank, personalized PageRank, HITS, cocitation and Louvain communities\\
 8 Web crawling & Conference crawler that obeys robots.txt, arXiv crawler that follows the API terms, OpenAlex harvester; all cache every answer and back off after errors\\
 9 Structured data extraction & One wrapper per site, written by hand, for HTML paper lists, proceedings pages, the XML of the ACL Anthology and the Atom XML of arXiv\\
-10 Information integration & Every source mapped to one record schema; records of one paper merged by normalized title, and for arXiv also by an author in common\\
+10 Information integration & Every source mapped to one record schema; records of one paper merged by normalized title and first author; PeerRead papers linked to OpenAlex by title\\
 11 Opinion mining and sentiment analysis & Review labels, aspects with negation handling, reviewer score regression\\
-12 Web usage mining & Collaborative filtering, random walks and matrix factorization with citations as implicit feedback; no logs of real readers\\\bottomrule
+12 Web usage mining & Collaborative filtering, random walks, matrix factorization and a graph filter with citations as implicit feedback; no logs of real readers\\\bottomrule
 \end{tabularx}
 \end{table}
 
 We keep the two research questions of our progress report.
 \begin{itemize}
-\item \textbf{RQ1.} Which link signal finds the papers a reader needs next? We compare popularity, closeness in the citation network and cocitation with text similarity, and then recommenders for users and items that refine cocitation: random walks, a linear item model (EASE) and matrix factorization (iALS).
+\item \textbf{RQ1.} Which link signal finds the papers a reader needs next? We compare popularity, closeness in the citation network and cocitation with text similarity, and then recommenders for users and items that refine cocitation: random walks, a linear item model (EASE), matrix factorization (iALS) and a graph filter (GF-CF).
 \item \textbf{RQ2.} Does a combination of signals beat the best single one? We compare a fixed rule, a learning to rank model, and small and large language models that rerank the same candidates.
 \end{itemize}
-Opinion mining does not change the ranking. It reads the peer reviews of the 427 papers that have them, and the paper view shows each review with its label, a predicted score and the aspects it mentions. Almost all of them come from PeerRead without citation links, so they rarely appear among the suggestions (Section~\ref{sec:limits}). No part of the ranking depends on a language model. Language models appear only as rerankers that we compare against (Section~\ref{sec:llm}).
+Opinion mining does not change the ranking, since only the 427 ICLR 2017 papers have reviews, too few to train or test a ranking signal. It reads their peer reviews, and the paper view shows each review with its label, a predicted score and the aspects it mentions. A suggestion with reviews also shows how many of them are critical, mixed or positive by the reviewers' scores, so the reviews become part of the evidence next to the ranking. No part of the ranking depends on a language model. Language models appear only as rerankers that we compare against (Section~\ref{sec:llm}).
 
 Our contributions are the following.
 \begin{itemize}
-\item A collection of 3,595 papers with 13,481 internal citation links, 3,171 of them harvested from the OpenAlex API and 424 taken with 1,320 scored peer reviews from PeerRead; abstracts from the arXiv API for 102 papers that had none; and a catalog of 132,114 papers from eight AI conferences between 2020 and 2026, crawled from their official paper lists within the limits of their robots.txt rules.
-\item Recommenders built on link analysis: cocitation, personalized PageRank, and random walks, EASE and iALS from the recommender systems literature, with one chosen on a validation year, and a learning to rank model that combines eleven signals and learns from 2,081 tasks built automatically from older snapshots of the graph, without manual labels.
+\item A collection of 3,502 papers with 13,557 internal citation links, harvested from the OpenAlex API for eight topic queries and for the 427 papers of PeerRead that come with 1,320 scored peer reviews; abstracts from the arXiv API for 98 papers that had none; and a catalog of 132,097 papers from eight AI conferences between 2020 and 2026, crawled from the official paper lists of seven of them within their robots.txt rules, with AAAI from OpenAlex.
+\item Recommenders built on link analysis: cocitation, personalized PageRank, and random walks, EASE, iALS and GF-CF from the recommender systems literature, with one chosen on a validation year, and a learning to rank model that combines nine signals and learns from 2,038 tasks built automatically from older snapshots of the graph, without manual labels.
 \item An offline evaluation with three tests built from hidden citations, three cut years, four ranking metrics and paired bootstrap intervals, in which small and large language models rerank the same candidates as the learned model.
 \item Opinion mining of the peer reviews, and a web application that shows every suggestion with its evidence.
 \end{itemize}
@@ -115,18 +117,19 @@ M2 IR and query & Indexing, search, BM25 and TF-IDF, query processing & BM25 mer
 M3 Graph mining & Citation graph, PageRank and HITS, communities & PageRank, personalized PageRank, HITS, cocitation, random walks, Louvain communities named by their terms & Sections~\ref{sec:links} and \ref{sec:rq1}\\
 M4 Recommendation and UI & Recommender, dashboard, integration, demo & Eight recommenders in one web app with a dashboard, learning to rank by default & Sections~\ref{sec:system} to \ref{sec:llm}\\
 Evaluation & Precision@K, MAP, RMSE, user demo & P@10, MAP@10, nDCG@10 and Hit@10; RMSE of the reviewer's score; the demo flow & Sections~\ref{sec:rq1} and \ref{sec:opinionresults}\\
-Scope & 2,000 to 5,000 AI and ML papers, web demo, four members & 3,595 papers in the corpus and 132,114 in the catalog; an app that starts with one command & Section~\ref{sec:data}\\\bottomrule
+Scope & 2,000 to 5,000 AI and ML papers, web demo, four members & 3,502 papers in the corpus and 132,097 in the catalog; an app that starts with one command & Section~\ref{sec:data}\\\bottomrule
 \end{tabularx}
 \end{table}
 
 \paragraph{Changes since the progress report.}
 \begin{itemize}
-\item We added random walk recommenders, EASE and iALS, and chose one on a validation year (Sections~\ref{sec:single} and \ref{sec:walks}). The chosen walk is now the best single signal.
-\item The Decision model of the progress report is a learning to rank model, and we now use that name. It reads the walk score as an eleventh signal, and its two embedding signals come from bge-small, the model of the search box, instead of SPECTER. We dropped its variant that also read a topic sentence. In the tests that sentence was the title and abstract of the citing paper, text a real reader does not have.
+\item We added random walk recommenders, EASE, iALS and GF-CF, and chose one on a validation year (Sections~\ref{sec:single} and \ref{sec:walks}). The chosen walk, personalized SALSA, is now the best single signal.
+\item We looked up the reviewed papers on OpenAlex, which gives 232 of them citation links, and merged the records that hold the same paper twice (Section~\ref{sec:data}).
+\item The Decision model of the progress report is a learning to rank model, and we now use that name. It reads the walk score as one more signal. We dropped its two embedding signals, which did not help on the validation year (Section~\ref{sec:learners}), and its variant that also read a topic sentence. In the tests that sentence was the title and abstract of the citing paper, text a real reader does not have.
 \item We ran the two experiments that the progress report listed as next steps: XGBoost as the learner (Section~\ref{sec:learners}) and Test 1 at the cut years 2021 and 2022 (Section~\ref{sec:cutyears}).
 \item To cover the proposal, we added the arXiv crawler, author, venue and topic links that filter the search, a dashboard, P@10 and MAP@10 for the recommenders, and a regression for the reviewer's score evaluated with RMSE.
 \item We measured MMR on the walk and on learning to rank, whose lists the slider reranks, and timed every method again after the app stopped computing personalized PageRank for the methods that do not read it (Section~\ref{sec:other}).
-\item The conference crawler now reads robots.txt before it fetches from a site. This changed the catalog from 129,596 papers to 132,114, with fewer abstracts (Section~\ref{sec:data}).
+\item The conference crawler now reads robots.txt before it fetches from a site. This changed the catalog from 129,596 papers to 132,097, with fewer abstracts (Section~\ref{sec:data}).
 \item We removed the project folders, the PDF reader with notes and the one sentence summaries written by a small language model. None of them helps choose the next paper.
 \item We did not host a public demo. The app runs on any laptop from one Docker command (Section~\ref{sec:system}).
 \end{itemize}
@@ -136,7 +139,7 @@ The repository at \url{\RepoURL} holds the code, the data snapshot, the per task
 \section{Related work}\label{sec:related}
 \paragraph{Recommender systems.} Collaborative filtering recommends what similar users chose. Its item based form scores an item by its similarity to the items a user already has, where two items are similar when the same users chose both \citep{sarwar2001}. Content based filtering compares the text of an item with a profile of the user, and hybrid systems combine both kinds of evidence \citep{burke2002}. McNee et al.\ \citep{mcnee2002} applied collaborative filtering to the citation graph, with citing papers as users and citations as ratings. Strohman et al.\ \citep{strohman2007} combined text similarity with citation features to recommend citations for a draft. Beel et al.\ \citep{beel2016} reviewed more than 200 articles on paper recommenders and found that most evaluations are offline, without real users, as ours are.
 
-\paragraph{Random walk recommenders.} Graph based recommenders walk the bipartite graph of users and items. P3 \citep{cooper2014} scores an item by the probability that a random walk of three steps from the user ends there: user to item, item to user, user to item. RP3beta \citep{christoffel2015,paudel2017} divides this probability by the popularity of the item raised to a power $\beta$, so that popular items dominate less. SALSA \citep{lempel2000} alternates forward and backward steps like HITS, and the Who to Follow service of Twitter ran a personalized SALSA that restarts at the user \citep{gupta2013}. EASE \citep{steck2019} learns item to item weights with a ridge regression that has a closed form solution. iALS \citep{hu2008ials} factorizes implicit feedback into user and item vectors by alternating least squares, and Rendle et al.\ \citep{rendle2022ials} found that it matches newer methods when it is tuned well. Ding and Li \citep{ding2005} gave older ratings less weight with a time decay function that has a half life. Ferrari Dacrema et al.\ \citep{ferraridacrema2019} found that such simple methods, when tuned, often match newer neural recommenders.
+\paragraph{Recommenders for implicit feedback.} Graph based recommenders walk the bipartite graph of users and items. P3 \citep{cooper2014} scores an item by the probability that a random walk of three steps from the user ends there: user to item, item to user, user to item. RP3beta \citep{christoffel2015,paudel2017} divides this probability by the popularity of the item raised to a power $\beta$, so that popular items dominate less. SALSA \citep{lempel2000} alternates forward and backward steps like HITS, and the Who to Follow service of Twitter ran a personalized SALSA that restarts at the user \citep{gupta2013}. EASE \citep{steck2019} learns item to item weights with a ridge regression that has a closed form solution. iALS \citep{hu2008ials} factorizes implicit feedback into user and item vectors by alternating least squares, and Rendle et al.\ \citep{rendle2022ials} found that it matches newer methods when it is tuned well. Graph neural networks such as LightGCN \citep{he2020lightgcn} smooth the graph of users and items over several layers, and Shen et al.\ \citep{shen2021gfcf} showed that GF-CF, a graph filter without training, matches them. Ding and Li \citep{ding2005} gave older ratings less weight with a time decay function that has a half life. Ferrari Dacrema et al.\ \citep{ferraridacrema2019} found that such simple methods, when tuned, often match newer neural recommenders.
 
 \paragraph{Link analysis.} PageRank \citep{page1999} scores a page by how often a random surfer visits it. Personalized PageRank restarts the walk at chosen pages \citep{haveliwala2002}, which makes it a graph based recommender when the restart pages are the user's items. HITS \citep{kleinberg1999} gives every page a hub score and an authority score. Small \citep{small1973} defined cocitation as the number of documents that cite two papers together, the citation counterpart of item based collaborative filtering. Bibliographic coupling \citep{kessler1963} relates two papers that cite the same papers. Louvain \citep{blondel2008} finds communities by greedy modularity optimization.
 
@@ -151,11 +154,11 @@ Table~\ref{tab:data} lists the data sets and how we obtained each. Our own code 
 \caption{Data sets. The corpus is what ResearchLens recommends from. The catalog is a larger collection that a reader can search and import from.}\label{tab:data}
 \begin{tabularx}{\linewidth}{@{}lLr@{}}\toprule
 Data & Source and collection method & Size\\\midrule
-Paper corpus & OpenAlex works API: eight topic queries, JSON pages of 200 works, abstracts rebuilt from the API's word index & 3,171 papers\\
- & PeerRead ICLR 2017, from its public data repository & 424 papers\\
+Paper corpus & OpenAlex works API: eight topic queries, JSON pages of 200 works, abstracts rebuilt from the API's word index & 3,078 papers\\
+ & PeerRead ICLR 2017, from its public data repository, each paper looked up on OpenAlex by its title & 424 papers\\
 Peer reviews & PeerRead ICLR 2017 reviews first posted on OpenReview, with reviewer scores & 1,320 reviews\\
-arXiv records & arXiv API: title search for corpus papers without an abstract and for papers with a known arXiv identifier, Atom XML & 243 papers\\
-Conference catalog & Crawl of 31 HTML pages with the official paper lists of ICLR, NeurIPS, ICML and CVPR, 24 XML files of the ACL Anthology for ACL, EMNLP and NAACL, and 336 pages of the OpenAlex API for AAAI and missing fields & 132,114 papers\\
+arXiv records & arXiv API: title search for corpus papers without an abstract and for papers with a known arXiv identifier, Atom XML & 471 papers\\
+Conference catalog & Crawl of 31 HTML pages with the official paper lists of ICLR, NeurIPS, ICML and CVPR, 24 XML files of the ACL Anthology for ACL, EMNLP and NAACL, and 336 pages of the OpenAlex API for AAAI and missing fields & 132,097 papers\\
 Search check & SciFact test set from BEIR & 5,183 abstracts, 300 queries\\\bottomrule
 \end{tabularx}
 \end{table}
@@ -163,50 +166,52 @@ Search check & SciFact test set from BEIR & 5,183 abstracts, 300 queries\\\botto
 \subsection{Paper corpus}
 Our harvester sends eight topic queries to the OpenAlex works API \citep{openalex}: graph neural networks, information retrieval, recommender systems, sentiment analysis, large language models, deep learning, reinforcement learning and knowledge graphs. For each query it keeps the first 400 English works in relevance order that were published before 2026. OpenAlex returns an abstract as an index from each word to its positions, so the harvester rebuilds the text from that index. It keeps the list of cited works and caches every response on disk. A second run reads the cache and produces the same snapshot, and the SHA-256 hash of the snapshot is stored with every result.
 
-We add the 424 papers of PeerRead's ICLR 2017 set \citep{peerreadrepo} so that part of the corpus has peer reviews. Papers returned by two queries are kept once. The corpus has 3,595 papers, 2,725 of them with an abstract. A reference becomes an edge only when both papers are in the corpus, which gives 13,481 directed edges from the citing paper to the cited paper. Figure~\ref{fig:corpus} shows the topics and the publication years. Most papers are from 2015 to 2025, which leaves enough papers on both sides of a 2020 cut for Test 1.
+We add the 427 papers of PeerRead's ICLR 2017 set \citep{peerreadrepo}, the papers that have peer reviews. PeerRead gives their titles and authors but not their references, so the harvester sends each title to the autocomplete endpoint of OpenAlex and keeps a work whose normalized title and first author match. The first authors match when they have the same first initial and surname. It finds 391 of the 427 papers, and their OpenAlex records bring the references that link them to the graph. Three of the 427 were already in the corpus through a topic query, so PeerRead adds 424 papers. The same rule merges two records of one paper, such as a preprint and its conference version, which OpenAlex holds as two works. The most cited record keeps its identifier, with the earliest year, an abstract and the references of all the records, and 137 OpenAlex records were merged this way. Papers returned by two queries are kept once. The corpus has 3,502 papers, 2,679 of them with an abstract. A reference becomes an edge only when both papers are in the corpus, which gives 13,557 directed edges from the citing paper to the cited paper. Figure~\ref{fig:corpus} shows the topics and the publication years. Most papers are from 2015 to 2025, which leaves enough papers on both sides of a 2020 cut for Test 1.
 
 \fig{corpus}{0.86}{Papers by the first query that returned them (left) and by publication year from 2000 (right).}{fig:corpus}
 
 \subsection{Conference catalog crawler}
 The corpus is small on purpose, because every experiment rebuilds its graph many times. For discovery beyond it, we crawled the papers of eight conferences from 2020 to 2026. The crawler reads the official paper list of each venue: the plain HTML list on the paper page of the ICLR and NeurIPS virtual sites, the HTML proceedings pages of ICML on PMLR and of CVPR on CVF Open Access, and the XML files of the ACL Anthology for ACL, EMNLP and NAACL, pinned to one commit of its public repository. Each site has its own wrapper written by hand, the manual approach to structured data extraction in Liu's book. AAAI has no such list, so the crawler pages through OpenAlex with a source filter. OpenAlex also fills missing abstracts, authors and identifiers for the other venues.
 
-The crawler names itself in its User-Agent header. Before its first request to a host it reads the host's robots.txt, and it skips every path the file disallows. It caches every response, retries HTTP 429 and 5xx errors with exponential backoff, pauses between OpenAlex pages and runs three workers. It records its progress, so a stopped crawl resumes where it ended, and it downloads no PDF files. Our first version read the JSON files behind the paper pages of ICLR and NeurIPS. These files lie under a path that robots.txt disallows, so we deleted them and rebuilt the catalog from the HTML lists, which give titles and links but no authors or abstracts. A check of the 391 URLs of the final crawl against the robots.txt of their hosts finds none disallowed. Records are deduplicated by normalized title within each conference and year. The result is 132,114 papers, 74,523 of them with an abstract (Figure~\ref{fig:catalog}). The catalog lives in a SQLite FTS5 full text index \citep{fts5}. A reader can import any catalog paper into the corpus, and the import asks OpenAlex for the paper's references so that it joins the citation graph.
+The crawler names itself in its User-Agent header. Before its first request to a host it reads the host's robots.txt, and it skips every path the file disallows. It caches every response, retries HTTP 429 and 5xx errors with exponential backoff, pauses between OpenAlex pages and runs three workers. It records its progress, so a stopped crawl resumes where it ended, and it downloads no PDF files. Our first version read the JSON files behind the paper pages of ICLR and NeurIPS. These files lie under a path that robots.txt disallows, so we deleted them and rebuilt the catalog from the HTML lists, which give titles and links but no authors or abstracts. A check of the 391 URLs of the final crawl against the robots.txt of their hosts finds none disallowed. Titles written with LaTeX commands, as some records of the ACL Anthology are, become plain text, and records are deduplicated by normalized title within each conference and year. The result is 132,097 papers, 74,513 of them with an abstract (Figure~\ref{fig:catalog}). The catalog lives in a SQLite FTS5 full text index \citep{fts5}. A reader can import any catalog paper into the corpus, and the import asks OpenAlex for the paper's references so that it joins the citation graph.
 
 \fig{catalog}{0.8}{Papers in the conference catalog by venue and year, after deduplication. A zero means that the venue had published no records at crawl time.}{fig:catalog}
 
 \subsection{arXiv crawler}\label{sec:arxiv}
-OpenAlex gave no abstract for 870 papers of the corpus, often because the publisher does not share it. A third crawler looks for them through the arXiv API \citep{arxivapi}. It sends the normalized title as a phrase query on the title field and parses the Atom XML of the answer. Many records have short generic titles, so it accepts a result only when the normalized titles are equal and the two author lists share an author with the same first initial and surname. The robots.txt of the API host disallows every path for crawlers, while the API manual sends programs to that host and its terms ask for at most one request every three seconds. The crawler follows the API terms: it sends only the documented query, downloads no PDF, waits five seconds between requests and five minutes after an HTTP 429 or 5xx answer, and caches every answer.
+OpenAlex gave no abstract for 823 papers of the corpus, often because the publisher does not share it. A third crawler looks for them through the arXiv API \citep{arxivapi}. It sends the normalized title as a phrase query on the title field and parses the Atom XML of the answer. Many records have short generic titles, so it accepts a result only when the normalized titles are equal and the two author lists share an author with the same first initial and surname. The robots.txt of the API host disallows every path for crawlers, while the API manual sends programs to that host and its terms ask for at most one request every three seconds. The crawler follows the API terms: it sends only the documented query, downloads no PDF, waits five seconds between requests and five minutes after an HTTP 429 or 5xx answer, and caches every answer.
 
-On a check set of 143 papers whose arXiv identifier OpenAlex gives, the crawler matched 141, all to the right identifier, so precision is 1.000 and recall 0.986. Among the 870 papers without an abstract, it found 102 on arXiv and filled their abstracts. For 485 the API returned no result, for 231 only results with other titles, and for 52 a result with the same title by other authors, which the author rule rejected. The app shows the arXiv abstracts in the paper view, while the rankers keep the text of the snapshot so that all results stay comparable. When we fill in the 102 abstracts and rerun Test 1, no method changes by more than 0.004 in nDCG@10, and only rank fusion has an interval above zero, at +0.003 [0.000, 0.007].
+On a check set of 377 papers whose arXiv identifier OpenAlex gives, the crawler matched 373, all to the right identifier, so precision is 1.000 and recall 0.989. Among the 823 papers without an abstract, it found 98 on arXiv and filled their abstracts. For 474 the API returned no result, for 203 only results with other titles, and for 48 a result with the same title by other authors, which the author rule rejected. The app shows the arXiv abstracts in the paper view, while the rankers keep the text of the snapshot so that all results stay comparable. When we fill in the 98 abstracts and rerun Test 1, no method changes by more than 0.007 in nDCG@10. Only learning to rank changes beyond noise, by $-$0.007 [$-$0.012, $-$0.002], since it learned from the texts of the snapshot.
 
 \subsection{Peer reviews}
 PeerRead's ICLR 2017 part holds reviews first posted on OpenReview, each with the reviewer's score from 1 to 10. Our proposal planned to crawl OpenReview itself. Its API now answers programs that are not logged in with a challenge page (HTTP 403, checked on 7 December 2026). We did not try to get around the challenge and use the copy in PeerRead. We keep reviews that have text and a numeric score and are not meta reviews. Many are repeated copies of the same text for the same paper, and removing them after normalizing case and spaces leaves 1,320 reviews. We keep PeerRead's split, which puts all reviews of a paper on the same side: 1,082 training, 123 development and 115 test reviews, from 349, 40 and 38 papers. A score of 4 or less gives the label \emph{critical}, 5 or 6 gives \emph{mixed}, and 7 or more gives \emph{positive}.
 
 \section{Link analysis of the citation graph}\label{sec:links}
-The nodes of the graph are the 3,595 papers and a directed edge points from a citing paper to a cited paper. 770 papers have no edge inside the corpus, among them all 424 PeerRead papers, for which we have no citation links. The largest weakly connected component holds 2,798 papers. We compute the link analysis scores with NetworkX \citep{networkx}.
+The nodes of the graph are the 3,502 papers and a directed edge points from a citing paper to a cited paper. 522 papers have no edge inside the corpus, among them 195 of the 427 papers with peer reviews. The largest weakly connected component holds 2,951 papers. We compute the link analysis scores with NetworkX \citep{networkx}.
 
 \paragraph{PageRank.} With $N$ papers, damping $d = 0.85$ and $\mathrm{out}(q)$ the number of references of $q$ inside the corpus,
 \begin{equation}
 \mathrm{PR}(p) = \frac{1-d}{N} + d \sum_{q \to p} \frac{\mathrm{PR}(q)}{\mathrm{out}(q)} .
 \end{equation}
-Inside the corpus PageRank agrees closely with the number of citations a paper receives (Spearman correlation 0.963). It agrees less with the citation counts that OpenAlex reports for the whole literature (0.625), since most citations of a paper come from outside our collection.
+Inside the corpus PageRank agrees closely with the number of citations a paper receives (Spearman correlation 0.948). It agrees less with the citation counts that OpenAlex reports for the whole literature (0.560), since most citations of a paper come from outside our collection.
 
 \paragraph{Personalized PageRank (PPR).} The same walk restarts at the saved papers $S$ instead of a random paper, so the term $(1-d)/N$ becomes $(1-d)\,v_p$ with $v_p = 1/|S|$ for $p \in S$ and $0$ otherwise. A walk that reaches a paper without references in the corpus also jumps back to the saved papers. A high score means that the paper is close to the library in the network.
 
-\paragraph{HITS.} With adjacency matrix $A$, the authority and hub vectors follow $a \leftarrow A^{\top} h$ and $h \leftarrow A a$, normalized after every step until they converge. A good authority is cited by good hubs. The five best hubs are surveys of knowledge graph research from 2020 to 2024, and three of the five best authorities are knowledge graph embedding papers from 2014 and 2015 in the same community. HITS concentrates on one tightly knit community, an effect that Lempel and Moran \citep{lempel2000} described for the web. PageRank spreads more evenly, and its ten best papers come from six communities. The paper view shows the PageRank and the authority score of each paper, and the dashboard lists the hubs and authorities.
+\paragraph{HITS.} With adjacency matrix $A$, the authority and hub vectors follow $a \leftarrow A^{\top} h$ and $h \leftarrow A a$, normalized after every step until they converge. A good authority is cited by good hubs. The five best hubs are surveys of knowledge graph research from 2020 to 2024, and two of the five best authorities are knowledge graph embedding papers from 2014 and 2015 in the same community. HITS concentrates on one tightly knit community, an effect that Lempel and Moran \citep{lempel2000} described for the web. PageRank spreads more evenly, and its ten best papers come from six communities. The paper view shows the PageRank and the authority score of each paper, and the dashboard lists the hubs and authorities.
 
-\paragraph{Communities.} Louvain on the undirected graph, with seed 42, finds 787 communities with modularity 0.766. The 770 isolated papers each form their own community, so the connected part of the graph splits into a small number of large communities (Figure~\ref{fig:network}). We name each community by the four terms with the highest mean TF-IDF weight over its papers. The six largest match six of our eight topic queries (Table~\ref{tab:communities}). Information retrieval and deep learning form no large community, and most of their papers sit in smaller communities or have no link.
+\paragraph{Communities.} Louvain on the undirected graph, with seed 42, finds 544 communities with modularity 0.761. The 522 isolated papers each form their own community, so the connected part of the graph splits into a small number of large communities (Figure~\ref{fig:network}). We name each community by the four terms with the highest mean TF-IDF weight over its papers. The eight largest match our eight topic queries (Table~\ref{tab:communities}). The ninth largest has only 61 papers.
 
 \begin{table}[htbp]\centering\small
-\caption{The six largest Louvain communities, named by their four terms with the highest mean TF-IDF weight, and the paper with the highest PageRank in each.}\label{tab:communities}
+\caption{The eight largest Louvain communities, named by their four terms with the highest mean TF-IDF weight, and the paper with the highest PageRank in each.}\label{tab:communities}
 \begin{tabularx}{\linewidth}{@{}rP{5.3cm}L@{}}\toprule
 Papers & Terms & Paper with the highest PageRank\\\midrule
-424 & reinforcement, learning, deep, rl & Temporal credit assignment in reinforcement learning \\
-410 & graph, neural, networks, gnns & The Graph Neural Network Model \\
-378 & sentiment, analysis, opinion, twitter & Sentiment analysis \\
-375 & recommender, systems, recommendation, user & Application of Dimensionality Reduction in Recommender System: A Case Study \\
-340 & knowledge, graphs, graph, embedding & Knowledge Graph Embedding by Translating on Hyperplanes \\
-334 & language, large, models, llms & Large Language Models Are Zero-Shot Reasoners \\\bottomrule
+474 & reinforcement, learning, deep, rl & Temporal credit assignment in reinforcement learning \\
+419 & graph, neural, networks, gnns & The Graph Neural Network Model \\
+385 & recommender, systems, information, recommendation & Application of Dimensionality Reduction in Recommender System: A Case Study \\
+372 & sentiment, analysis, twitter, opinion & Sentiment analysis \\
+341 & knowledge, graph, graphs, entities & Knowledge Graph Embedding by Translating on Hyperplanes \\
+333 & language, large, models, llms & Large Language Models Are Zero-Shot Reasoners \\
+287 & deep, learning, image, review & Deep learning \\
+247 & retrieval, information, language, ir & Introduction to Modern Information Retrieval \\\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -227,11 +232,11 @@ We read the citation graph as the data of a recommender system. Each citing pape
 \item \textbf{Content.} Every paper is a TF-IDF vector of its title, counted twice, and its abstract. The library profile is the normalized mean of the vectors of the saved papers, and a candidate scores its cosine similarity to the profile. This is content based filtering.
 \item \textbf{Personalized PageRank.} The walk of Section~\ref{sec:links}, restarting at the saved papers. This is a graph based recommender.
 \item \textbf{Cocitation.} The vote count of Section~\ref{sec:links}. This is item based collaborative filtering with citing papers as users. Only candidates with at least one vote get a score.
-\item \textbf{Random walk.} The walk starts at a saved paper $s$, steps to a random paper $q$ that cites $s$, and then to a random paper that $q$ cites:
+\item \textbf{Random walk.} Personalized SALSA \citep{lempel2000,gupta2013}. One round of the walk takes two random steps: from a paper $d$ to a random paper $q$ that cites it, and then to a random paper $c$ that $q$ cites, with probability
 \begin{equation}
-\mathrm{walk}(c, S) = \sum_{s \in S} \sum_{q} \frac{A_{qs}}{\mathrm{cites}(s)} \, w(q) \, \frac{A_{qc}}{\mathrm{refs}(q)}, \qquad w(q) = 2^{-(t_{\max} - t_q)/h} ,
+T_{dc} = \sum_{q} \frac{A_{qd}}{\mathrm{cites}(d)} \, \frac{A_{qc}}{\mathrm{refs}(q)} , \qquad \mathrm{walk}(\cdot, S) = \sum_{k=1}^{20} (1-r)^{k - 1} \, e_S T^k ,
 \end{equation}
-where $t_q$ is the publication year of $q$, $t_{\max}$ the newest year in the graph and $h = 4$ years the half life. Without the time weight $w$, this is P3 \citep{cooper2014}. The first step, from the reader to one of the saved papers, has probability $1/|S|$ for every candidate, so we leave it out. The walk reaches exactly the candidates that cocitation scores, so the two differ only in their order. Unlike cocitation, a citing paper with a long reference list spreads its vote thin, a saved paper cited by many papers gives each of them less weight, and the vote of a citing paper halves for every four years of age \citep{ding2005}. We chose this walk on a validation year among random walks, EASE and iALS (Section~\ref{sec:walks}).
+where $e_S$ is 1 at the saved papers and 0 elsewhere. After each round the walk goes on with probability $1-r$, and we use $r = 0.25$. The first round alone is P3 \citep{cooper2014}. It reaches exactly the candidates that cocitation scores, but a citing paper with a long reference list spreads its vote thin, and a saved paper cited by many papers gives each of them less weight. Later rounds also reach papers cited together with the papers of the first round, with less weight each round. In SALSA these two steps are the authority chain of HITS made random, and the restart at the saved papers personalizes it as in the Who to Follow service of Twitter. The first step, from the reader to one of the saved papers, has probability $1/|S|$ for every candidate, so we leave it out. We chose this walk and $r$ on a validation year among random walks, EASE, iALS and GF-CF (Section~\ref{sec:walks}).
 \end{itemize}
 
 \subsection{Fixed combinations}
@@ -244,11 +249,11 @@ We fuse ranks rather than scores because the two scores live on different scales
 \subsection{Learning to rank}\label{sec:ltr}
 Fixed weights are a guess. A learning to rank model learns from examples how much each signal counts and how the signals interact, for example that cocitation may matter more for a young paper than for an old one.
 
-\paragraph{Candidates and signals.} The candidates are the 300 best papers of the hybrid, every paper with a cocitation vote, and the references and citing papers of the saved papers. For each candidate the model reads eleven signals: the cocitation votes, the walk score, the content similarity, the PPR score, the number of saved papers that cite it, the number of saved papers it cites, the number of references it shares with the saved papers, which is bibliographic coupling \citep{kessler1963}, its citation count, its age in years, and two cosine similarities of embedding vectors, one to the mean of the library and one to the closest saved paper. The vectors come from bge-small-en-v1.5 \citep{xiao2023cpack}, a text embedding model with 33 million parameters that runs on the CPU, applied to the title and abstract. The cocitation votes, the shared references and the citation count enter as $\log(1+x)$. Each signal is also converted to its percentile rank among the candidates of the same task. The rank tells the model how a candidate compares with the other candidates of this library, whatever the size of the graph.
+\paragraph{Candidates and signals.} The candidates are the 300 best papers of the hybrid, every paper with a cocitation vote, and the references and citing papers of the saved papers. For each candidate the model reads nine signals: the cocitation votes, the walk score, the content similarity, the PPR score, the number of saved papers that cite it, the number of saved papers it cites, the number of references it shares with the saved papers, which is bibliographic coupling \citep{kessler1963}, its citation count and its age in years. The cocitation votes, the shared references and the citation count enter as $\log(1+x)$. Each signal is also converted to its percentile rank among the candidates of the same task. The rank tells the model how a candidate compares with the other candidates of this library, whatever the size of the graph.
 
-\paragraph{Training data without manual labels.} For each cut year $t$ from 2010 to 2018 we build the graph of the papers published up to $t$. Every paper published in the two following years, and not after 2020, gives tasks in the style of Test 1: hide a third of its references that lie inside the cut graph, use the rest as the library and label the hidden papers as the ones to find. Each paper gives three tasks with different random hidden sets, or one in the validation year 2018. We add tasks in the style of Test 2, which predict the papers an author cites for the first time in those two years from the papers that author cited before. This gives 2,081 tasks. No training task uses a citing paper published after 2020, and the citation links hidden by Test 3 are removed from every training graph.
+\paragraph{Training data without manual labels.} For each cut year $t$ from 2010 to 2018 we build the graph of the papers published up to $t$. Every paper published in the two following years, and not after 2020, gives tasks in the style of Test 1: hide a third of its references that lie inside the cut graph, use the rest as the library and label the hidden papers as the ones to find. Each paper gives three tasks with different random hidden sets, or one in the validation year 2018. We add tasks in the style of Test 2, which predict the papers an author cites for the first time in those two years from the papers that author cited before. This gives 2,038 tasks. No training task uses a citing paper published after 2020, and the citation links hidden by Test 3 are removed from every training graph.
 
-\paragraph{Learner.} The model is the HistGradientBoostingClassifier of scikit-learn \citep{pedregosa2011} with 300 iterations, learning rate 0.05, at most 31 leaves per tree, at least 100 samples per leaf and an L2 penalty of 1.0. It predicts whether a candidate is a hidden paper, the pointwise approach to learning to rank, and the app ranks by the predicted probability. We trained on the cut years 2010 to 2017, compared learners on the 219 tasks of the cut year 2018, and then refit the chosen learner on all 2,081 tasks. Next to the score, the app lists the signals a reader can check: the cocitation votes, the citation links with the saved papers, the embedding similarity and the age (Figure~\ref{fig:recommendations}).
+\paragraph{Learner.} The model is the HistGradientBoostingClassifier of scikit-learn \citep{pedregosa2011} with 300 iterations, learning rate 0.05, at most 31 leaves per tree, at least 100 samples per leaf and an L2 penalty of 1.0. It predicts whether a candidate is a hidden paper, the pointwise approach to learning to rank, and the app ranks by the predicted probability. We trained on the cut years 2010 to 2017, compared learners on the 235 tasks of the cut year 2018, and then refit the chosen learner on all 2,038 tasks. Next to the score, the app lists the signals a reader can check: the cocitation votes, the citation links with the saved papers and the age (Figure~\ref{fig:recommendations}).
 
 \subsection{Diversity and evidence}
 Ten papers that all repeat one idea make a poor reading list. The app can rerank the best 150 candidates with MMR \citep{carbonell1998}. It picks next the candidate that maximizes $(1-\lambda)\,\mathrm{score}(c)/\mathrm{score}_{\max} - \lambda \max_{p \in P} \cos(c, p)$, where $\mathrm{score}_{\max}$ is the best score of the list, so that $\lambda$ means the same for every method, $P$ holds the papers picked so far and the cosine uses TF-IDF vectors. The reader sets $\lambda$ with a slider from 0, the default, to 0.7. Every suggestion lists up to three of the papers that cite it together with a saved paper, newest first, and names the saved paper each one shares.
@@ -278,7 +283,7 @@ Part & Technology & Role\\\midrule
 Collection & Python, httpx, the HTML, XML and robots.txt parsers of the standard library & OpenAlex harvester, arXiv crawler and conference crawler with robots.txt check, cache, retries and resume\\
 Storage & JSON Lines, SQLite, SQLite FTS5 & Corpus snapshot, reader libraries, conference catalog index\\
 Mining & NetworkX, scikit-learn, NumPy, SciPy & PageRank, HITS, Louvain, random walks, TF-IDF, BM25, gradient boosting, logistic and ridge regression\\
-Embeddings & bge-small-en-v1.5 through ONNX Runtime & Search by meaning, two learning to rank signals\\
+Embeddings & bge-small-en-v1.5 through ONNX Runtime & Search by meaning\\
 Web app & FastAPI, plain JavaScript, SVG & REST API, five pages and a paper view, interactive citation graph\\
 Language models & Qwen2.5 with llama.cpp, GLM 5.3 Flash through the NVIDIA API & Reranker comparison only, not part of the app\\
 Packaging & uv lock file, Docker & Reproducible install, one command start\\\bottomrule
@@ -296,18 +301,18 @@ The interface follows the demo flow of our proposal (Figure~\ref{fig:demo}). A r
 \caption{The demo flow of our proposal in the app. Figure~\ref{fig:recommendations} shows the recommendations and Figure~\ref{fig:reviewview} the reviews.}\label{fig:demo}
 \end{figure}
 
-The app starts with one command, through uv or Docker, and needs no GPU or API key. It ranks with learning to rank by default and falls back to the walk when the model or the embedding vectors are missing. An automated test suite covers the mining functions, the API, the library store, the catalog import, the parsing and matching of the arXiv crawler, and the agreement between the numbers in this report and the result files.
+The app starts with one command, through uv or Docker, and needs no GPU or API key. It ranks with learning to rank by default and falls back to the walk when the trained model is missing. An automated test suite covers the mining functions, the API, the library store, the catalog import, the parsing and matching of the arXiv crawler, and the agreement between the numbers in this report and the result files.
 
 \section{Evaluation}\label{sec:eval}
 \subsection{Protocol}
 We have no logs of real readers, so we build tasks from citations. A task hides some papers that one paper cites, gives the rest to a method as the saved library and checks whether the hidden papers come back near the top of the list. Every method runs on exactly the same tasks, through the same function the app uses.
 
 \begin{itemize}
-\item \textbf{Test 1, temporal split.} The graph keeps only the 2,520 papers published up to 2020, with 7,881 edges between them. Each of the 219 papers published later with at least six references in that graph is a task. A third of its references are hidden, 826 in total, and the rest form the library.
-\item \textbf{Test 2, author history.} For 250 authors, the library is the set of papers the author cited up to 2020, with a median size of 8. The targets are the papers the author cites for the first time after 2020, 1,899 in total. This test is the closest to a real reader, because the library and the targets come from the same person.
-\item \textbf{Test 3, random split.} 120 papers lose 442 random citation links, a third of their references, and the rest of the graph stays as it is, newer papers included.
+\item \textbf{Test 1, temporal split.} The graph keeps only the 2,450 papers published up to 2020, with 8,007 edges between them. Each of the 217 papers published later with at least six references in that graph is a task. A third of its references are hidden, 812 in total, and the rest form the library.
+\item \textbf{Test 2, author history.} For 246 authors, the library is the set of papers the author cited up to 2020, with a median size of 8. The targets are the papers the author cites for the first time after 2020, 1,828 in total. Coauthors with the same library and the same targets give one task. This test is the closest to a real reader, because the library and the targets come from the same person.
+\item \textbf{Test 3, random split.} 120 papers lose 444 random citation links, a third of their references, and the rest of the graph stays as it is, newer papers included.
 \end{itemize}
-Every choice of a setting uses a validation set from the past instead: the 219 tasks of the cut year 2018, built like the training tasks of Section~\ref{sec:ltr} from papers of 2019 and 2020.
+The walk and the learner are chosen on a validation set from the past instead: the 235 tasks of the cut year 2018, built like the training tasks of Section~\ref{sec:ltr} from papers of 2019 and 2020. The weights of the hybrid and the constant of rank fusion are common defaults that we did not tune.
 
 The main metric is nDCG@10 with binary relevance \citep{jarvelin2002}. With $\mathrm{rel}_i = 1$ when the paper at rank $i$ is hidden,
 \begin{equation}
@@ -316,23 +321,23 @@ The main metric is nDCG@10 with binary relevance \citep{jarvelin2002}. With $\ma
 where IDCG@10 is the DCG of a perfect list. Hit@10 is the share of tasks with at least one hidden paper in the first ten suggestions. Our proposal also listed precision at $k$ and MAP. P@10 is the share of the first ten suggestions that are hidden papers. With $H$ the hidden papers of a task and $\mathrm{P@}i$ the precision of the first $i$ suggestions, $\mathrm{AP@10} = \frac{1}{|H|} \sum_{i=1}^{10} \mathrm{P@}i \cdot \mathrm{rel}_i$, and MAP@10 is its mean over the tasks. Because all methods run on the same tasks, we compare two methods with a paired bootstrap \citep{efron1993}. We resample the tasks 2,000 times with seed 42 and report the 95\% percentile interval of the mean difference. An interval above zero means that the first method is better on these tasks. A citation carries no rating, so RMSE does not apply to the recommenders, but a peer review does (Section~\ref{sec:opinionresults}).
 
 \subsection{RQ1: which link signal works best}\label{sec:rq1}
-Table~\ref{tab:main} and Figure~\ref{fig:results} give every method on the three tests, and Table~\ref{tab:paired} the paired differences. Among the four classic signals, cocitation is the best in all three tests. It beats personalized PageRank by 0.052, 0.052 and 0.131 and content similarity by 0.063, 0.030 and 0.235, all with intervals above zero. The random walk improves on cocitation in all three tests. Both rank the same candidates, the papers cited by a paper that cites the library, so the gain comes from the order alone.
+Table~\ref{tab:main} and Figure~\ref{fig:results} give every method on the three tests, and Table~\ref{tab:paired} the paired differences. Among the four classic signals, cocitation is the best in all three tests. It beats personalized PageRank by 0.070, 0.059 and 0.118 and content similarity by 0.124, 0.062 and 0.192, all with intervals above zero. The random walk improves on cocitation in all three tests, by 0.023, 0.022 and 0.028, again with intervals above zero. Its first round reaches exactly the papers that cocitation scores, and the later rounds add papers cited together with those.
 
-The other signals change places between tests. Personalized PageRank is strong on Test 3 (0.174), where the newer papers that cite the library stay in the graph, and weak on Test 2 (0.047). Content similarity is weak on Test 3 (0.070) but beats personalized PageRank on Test 2 (0.068). Popularity has the lowest nDCG@10 in every test, tied with personalized PageRank on Test 2. Its Hit@10 on Test 2 is 0.308, above content similarity at 0.224, which suggests that authors often turn to well known papers when they cite something new.
+Personalized PageRank comes next and beats content similarity in all three tests, most clearly on Test 3 (0.137 against 0.063), where the newer papers that cite the library stay in the graph. Popularity has the lowest nDCG@10 in every test. Its Hit@10 on Test 2 is 0.280, above personalized PageRank at 0.228 and content similarity at 0.207, which suggests that authors often turn to well known papers when they cite something new.
 
 \begin{table}[htbp]\centering\small
 \caption{Results on the three tests: nDCG@10, Hit@10 and the median time per request in milliseconds, measured warm in the server process. Personalized PageRank is the slow step, and only the methods that read it compute it.}\label{tab:main}
 \begin{tabular}{@{}lrrrrrrr@{}}\toprule
  & \multicolumn{2}{c}{Test 1} & \multicolumn{2}{c}{Test 2} & \multicolumn{2}{c}{Test 3} & \\\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
 Method & nDCG & Hit & nDCG & Hit & nDCG & Hit & ms\\\midrule
-Popularity (PageRank) & 0.032 & 0.178 & 0.047 & 0.308 & 0.038 & 0.192 & 3.5\\
-Content (TF-IDF) & 0.110 & 0.365 & 0.068 & 0.224 & 0.070 & 0.217 & 3.2\\
-Personalized PageRank & 0.121 & 0.365 & 0.047 & 0.228 & 0.174 & 0.533 & 16.2\\
-Cocitation & 0.173 & 0.525 & 0.099 & 0.396 & 0.305 & 0.750 & 3.2\\
-Random walk (P3) & 0.220 & 0.616 & 0.118 & 0.428 & 0.345 & 0.783 & 3.6\\\midrule
-Hybrid (content + PPR) & 0.143 & 0.416 & 0.070 & 0.236 & 0.112 & 0.333 & 15.7\\
-Rank fusion & 0.207 & 0.580 & 0.113 & 0.420 & 0.259 & 0.708 & 17.6\\\midrule
-Learning to rank & 0.261 & 0.685 & 0.152 & 0.472 & 0.303 & 0.750 & 46.9\\\bottomrule
+Popularity (PageRank) & 0.030 & 0.152 & 0.046 & 0.280 & 0.032 & 0.158 & 5.8 \\
+Content (TF-IDF) & 0.088 & 0.304 & 0.048 & 0.207 & 0.063 & 0.183 & 5.3 \\
+Personalized PageRank & 0.142 & 0.452 & 0.051 & 0.228 & 0.137 & 0.492 & 22.4 \\
+Cocitation & 0.213 & 0.594 & 0.110 & 0.423 & 0.255 & 0.642 & 5.9 \\
+Random walk (SALSA) & 0.235 & 0.682 & 0.132 & 0.459 & 0.283 & 0.675 & 5.6 \\\midrule
+Hybrid (content + PPR) & 0.135 & 0.406 & 0.051 & 0.199 & 0.090 & 0.242 & 22.9 \\
+Rank fusion & 0.229 & 0.650 & 0.112 & 0.419 & 0.224 & 0.650 & 24.5 \\\midrule
+Learning to rank & 0.265 & 0.677 & 0.153 & 0.476 & 0.253 & 0.625 & 40.8 \\\bottomrule
 \end{tabular}
 \end{table}
 
@@ -342,131 +347,122 @@ Learning to rank & 0.261 & 0.685 & 0.152 & 0.472 & 0.303 & 0.750 & 46.9\\\bottom
 \caption{Paired differences in nDCG@10 with 95\% bootstrap intervals. A positive value means that the first method is better. The first three rows answer RQ1 and the last four RQ2.}\label{tab:paired}
 \begin{tabular}{@{}llll@{}}\toprule
 Comparison & Test 1 & Test 2 & Test 3\\\midrule
-Random walk $-$ cocitation & +0.047 [0.022, 0.073] & +0.019 [0.004, 0.034] & +0.040 [0.015, 0.068] \\
-Cocitation $-$ PPR & +0.052 [0.029, 0.075] & +0.052 [0.035, 0.071] & +0.131 [0.082, 0.177] \\
-Cocitation $-$ content & +0.063 [0.032, 0.095] & +0.030 [0.006, 0.055] & +0.235 [0.187, 0.284] \\\midrule
-Rank fusion $-$ hybrid & +0.064 [0.042, 0.087] & +0.043 [0.024, 0.063] & +0.147 [0.115, 0.178] \\
-Rank fusion $-$ cocitation & +0.034 [0.016, 0.054] & +0.015 [$-$0.001, 0.030] & $-$0.046 [$-$0.083, $-$0.007] \\
-Learning to rank $-$ random walk & +0.041 [0.015, 0.067] & +0.035 [0.018, 0.052] & $-$0.042 [$-$0.080, $-$0.003] \\
-Learning to rank $-$ rank fusion & +0.054 [0.027, 0.081] & +0.039 [0.021, 0.059] & +0.044 [$-$0.001, 0.087] \\\bottomrule
+Random walk $-$ cocitation & +0.023 [0.006, 0.038] & +0.022 [0.011, 0.035] & +0.028 [0.006, 0.051] \\
+Cocitation $-$ PPR & +0.070 [0.046, 0.097] & +0.059 [0.043, 0.077] & +0.118 [0.078, 0.161] \\
+Cocitation $-$ content & +0.124 [0.092, 0.156] & +0.062 [0.038, 0.086] & +0.192 [0.138, 0.248] \\\midrule
+Rank fusion $-$ hybrid & +0.094 [0.070, 0.118] & +0.061 [0.041, 0.081] & +0.134 [0.097, 0.172] \\
+Rank fusion $-$ cocitation & +0.017 [$-$0.005, 0.038] & +0.002 [$-$0.010, 0.015] & $-$0.031 [$-$0.066, 0.003] \\
+Learning to rank $-$ random walk & +0.030 [0.006, 0.053] & +0.021 [0.004, 0.039] & $-$0.030 [$-$0.056, $-$0.002] \\
+Learning to rank $-$ rank fusion & +0.036 [0.010, 0.063] & +0.041 [0.023, 0.061] & +0.029 [$-$0.007, 0.065] \\\bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Choosing the walk.}\label{sec:walks} We compared random walks and two other recommenders for users and items, each with a few settings, on the validation tasks (Table~\ref{tab:walks}). The walks are P3; RP3beta, which divides P3 by $\mathrm{cites}(c)^{\beta}$; personalized SALSA, which repeats the two steps up to 20 times and keeps going with probability $1 - r$ after each repetition; and P3 with the time weight of half life $h$. EASE is a linear item model, not a walk: its item to item weights come from a ridge regression on the reference lists with penalty $\lambda$. iALS factorizes the matrix of citing and cited papers into $f$ factors per paper by alternating least squares, with confidence 11 for a citation against 1 for any other pair, penalty $\lambda$ and 15 rounds, and fits one more user vector to the saved papers. Each setting ranks the candidates it scores above zero. Dividing by popularity lowers P3 on validation, from 0.205 to 0.190 with $\beta = 0.25$ and to 0.149 with $\beta = 0.5$, below cocitation. Every other setting beats cocitation there, but EASE and iALS reach at most 0.190 and 0.186, below P3. The time weight helps on validation and on Test 2, whose targets are recent citations, and the half lives 2, 4 and 8 differ by at most 0.004 on validation. It costs on Test 3, where the hidden links are random and an old citing paper is as useful as a new one: there P3 without the weight reaches 0.369 and EASE 0.376, against 0.345 for the chosen walk. We kept the choice made on validation, P3 with a half life of 4 years.
+\paragraph{Choosing the walk.}\label{sec:walks} We compared random walks and three other recommenders for users and items, each with a few settings, on the validation tasks (Table~\ref{tab:walks}). The walks are P3, the first round of the walk alone; RP3beta, which divides P3 by $\mathrm{cites}(c)^{\beta}$; personalized SALSA with restart $r$; and P3 with a time weight, in which the vote of a citing paper halves for every $h$ years of its age \citep{ding2005}. EASE is a linear item model, not a walk: its item to item weights come from a ridge regression on the reference lists with penalty $\lambda$. iALS factorizes the matrix of citing and cited papers into $f$ factors per paper by alternating least squares, with confidence $1 + \alpha$ for a citation against 1 for any other pair, penalty $\lambda$ and 15 rounds, and fits one more user vector to the saved papers. GF-CF divides each link by the square roots of the degrees of its two papers, as LightGCN does, and scores a candidate by the item to item similarity of the result plus $w$ times a low pass filter built from its top $k$ singular vectors. We tried 48 settings of iALS, with $f$ of 32, 64 or 128, $\lambda$ of 1, 10, 100 or 1000 and $\alpha$ of 1, 10, 40 or 100, and 24 of GF-CF, with $k$ of 8, 16, 32, 64, 128 or 256 and $w$ of 0.3, 1, 3 or 10, and list the best of each on validation. Each setting ranks the candidates it scores above zero.
+
+Dividing by popularity lowers P3 on validation, from 0.201 to 0.176 with $\beta = 0.25$ and to 0.131 with $\beta = 0.5$, both below cocitation at 0.190. EASE falls below cocitation as well with its smallest penalty, $\lambda = 5$. Personalized SALSA with restart 0.25 is the best on validation with 0.211, ahead of P3 with a half life of 2 years at 0.208. The best EASE and iALS settings reach 0.203, and the best GF-CF setting 0.198, below plain P3. The validation year separates these settings poorly. The chosen walk beats cocitation in all three tests, but it is not the best setting on any of them: P3 alone reaches 0.256 on Test 1 and 0.332 on Test 3, against 0.235 and 0.283 for the chosen walk, and P3 with a half life of 2 years reaches 0.136 on Test 2, against 0.132. We kept the choice made on validation, personalized SALSA with restart 0.25.
 
 \begin{table}[htbp]\centering\small
-\caption{Random walks, EASE and iALS on the citation graph, nDCG@10. Validation uses the 219 tasks of the cut year 2018, and the setting with the best validation score is the walk of the app.}\label{tab:walks}
+\caption{Random walks, EASE, iALS and GF-CF on the citation graph, nDCG@10. Validation uses the 235 tasks of the cut year 2018, and the setting with the best validation score is the walk of the app. For iALS and GF-CF the table gives the best of 48 and 24 settings on validation.}\label{tab:walks}
 \begin{tabular}{@{}lrrrr@{}}\toprule
 Setting & Validation & Test 1 & Test 2 & Test 3\\\midrule
-Cocitation & 0.161 & 0.173 & 0.099 & 0.305 \\
-P3 & 0.205 & 0.218 & 0.103 & 0.369 \\
-RP3beta, beta 0.25 & 0.190 & 0.210 & 0.098 & 0.366 \\
-RP3beta, beta 0.5 & 0.149 & 0.178 & 0.083 & 0.275 \\
-Personalized SALSA, restart 0.5 & 0.200 & 0.209 & 0.109 & 0.350 \\
-Personalized SALSA, restart 0.25 & 0.198 & 0.195 & 0.120 & 0.333 \\
-EASE, lambda 5 & 0.184 & 0.218 & 0.091 & 0.376 \\
-EASE, lambda 20 & 0.190 & 0.227 & 0.105 & 0.376 \\
-EASE, lambda 100 & 0.185 & 0.214 & 0.104 & 0.348 \\
-iALS, factors 32, lambda 1 & 0.186 & 0.223 & 0.115 & 0.337 \\
-iALS, factors 64, lambda 10 & 0.185 & 0.224 & 0.096 & 0.348 \\
-iALS, factors 128, lambda 10 & 0.182 & 0.212 & 0.074 & 0.319 \\
-P3, half life 2 & 0.213 & 0.222 & 0.123 & 0.299 \\
-P3, half life 4 & 0.214 & 0.220 & 0.118 & 0.345 \\
-P3, half life 8 & 0.210 & 0.219 & 0.112 & 0.363 \\\bottomrule
+Cocitation & 0.190 & 0.213 & 0.110 & 0.255 \\
+P3 & 0.201 & 0.256 & 0.118 & 0.332 \\
+RP3beta, beta 0.25 & 0.176 & 0.245 & 0.105 & 0.323 \\
+RP3beta, beta 0.5 & 0.131 & 0.197 & 0.078 & 0.269 \\
+Personalized SALSA, restart 0.5 & 0.205 & 0.245 & 0.123 & 0.312 \\
+Personalized SALSA, restart 0.25 & 0.211 & 0.235 & 0.132 & 0.283 \\
+EASE, lambda 5 & 0.173 & 0.247 & 0.096 & 0.337 \\
+EASE, lambda 20 & 0.191 & 0.252 & 0.107 & 0.335 \\
+EASE, lambda 100 & 0.203 & 0.240 & 0.112 & 0.313 \\
+iALS, factors 64, lambda 100, alpha 40 & 0.203 & 0.229 & 0.120 & 0.303 \\
+GF-CF, vectors 16, weight 1 & 0.198 & 0.237 & 0.123 & 0.289 \\
+P3, half life 2 & 0.208 & 0.254 & 0.136 & 0.274 \\
+P3, half life 4 & 0.204 & 0.254 & 0.132 & 0.298 \\
+P3, half life 8 & 0.201 & 0.254 & 0.127 & 0.327 \\\bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Precision and MAP.} Table~\ref{tab:pmap} gives P@10 and MAP@10, the ranking metrics of our proposal. MAP@10 orders the eight methods exactly as nDCG@10 does in all three tests. P@10 differs in three places. On Test 3 learning to rank puts more hidden papers in the first ten than cocitation, 0.124 against 0.115, but cocitation ranks the ones it finds higher. On Test 2 rank fusion passes the walk, 0.076 against 0.074, and popularity passes personalized PageRank, 0.034 against 0.032. P@10 is low for every method because a task hides few papers, 3.8 on average in Test 1. A perfect list would reach 0.363 on Test 1, 0.525 on Test 2 and 0.350 on Test 3.
+\paragraph{Precision and MAP.} Table~\ref{tab:pmap} gives P@10 and MAP@10, the ranking metrics of our proposal. Both put the same method first in each test as nDCG@10 does: learning to rank on Tests 1 and 2 and the walk on Test 3. The other changes of order are between methods whose values differ by less than 0.007. P@10 is low for every method because a task hides few papers, 3.7 on average in Test 1. A perfect list would reach 0.360 on Test 1, 0.518 on Test 2 and 0.360 on Test 3.
 
 \begin{table}[htbp]\centering\small
 \caption{P@10 and MAP@10 on the three tests.}\label{tab:pmap}
 \begin{tabular}{@{}lrrrrrr@{}}\toprule
  & \multicolumn{2}{c}{Test 1} & \multicolumn{2}{c}{Test 2} & \multicolumn{2}{c}{Test 3}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
 Method & P@10 & MAP@10 & P@10 & MAP@10 & P@10 & MAP@10\\\midrule
-Popularity (PageRank) & 0.018 & 0.012 & 0.034 & 0.017 & 0.022 & 0.015 \\
-Content (TF-IDF) & 0.044 & 0.065 & 0.040 & 0.034 & 0.027 & 0.043 \\
-Personalized PageRank & 0.050 & 0.075 & 0.032 & 0.018 & 0.071 & 0.104 \\
-Cocitation & 0.074 & 0.103 & 0.061 & 0.046 & 0.115 & 0.202 \\
-Random walk (P3) & 0.097 & 0.135 & 0.074 & 0.054 & 0.131 & 0.235 \\\midrule
-Hybrid (content + PPR) & 0.056 & 0.089 & 0.042 & 0.036 & 0.043 & 0.067 \\
-Rank fusion & 0.086 & 0.128 & 0.076 & 0.054 & 0.109 & 0.161 \\\midrule
-Learning to rank & 0.110 & 0.166 & 0.090 & 0.083 & 0.124 & 0.196 \\\bottomrule
+Popularity (PageRank) & 0.016 & 0.012 & 0.030 & 0.017 & 0.018 & 0.014 \\
+Content (TF-IDF) & 0.039 & 0.050 & 0.030 & 0.023 & 0.023 & 0.040 \\
+Personalized PageRank & 0.061 & 0.083 & 0.035 & 0.021 & 0.065 & 0.075 \\
+Cocitation & 0.086 & 0.132 & 0.069 & 0.052 & 0.104 & 0.166 \\
+Random walk (SALSA) & 0.100 & 0.141 & 0.079 & 0.065 & 0.113 & 0.192 \\\midrule
+Hybrid (content + PPR) & 0.055 & 0.083 & 0.030 & 0.027 & 0.028 & 0.058 \\
+Rank fusion & 0.092 & 0.142 & 0.068 & 0.055 & 0.101 & 0.133 \\\midrule
+Learning to rank & 0.107 & 0.166 & 0.088 & 0.085 & 0.101 & 0.173 \\\bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{RQ2: does combining help}\label{sec:rq2}
-\paragraph{A fixed rule.} The hybrid beats both of its parts on Test 1 but falls below personalized PageRank alone on Test 3. Rank fusion beats the hybrid in all three tests, by 0.064, 0.043 and 0.147. Against cocitation it is better on Test 1, within noise on Test 2 and worse on Test 3, and it stays below the walk in all three tests.
+\paragraph{A fixed rule.} The hybrid adds content similarity to personalized PageRank, but it falls below personalized PageRank alone on Tests 1 and 3 and only matches it on Test 2. Rank fusion beats the hybrid in all three tests, by 0.094, 0.061 and 0.134. Against cocitation it is within noise in all three tests, and it stays below the walk in all three tests.
 
-\paragraph{A learned model.} Learning to rank beats rank fusion by 0.054 and 0.039 on Tests 1 and 2, and by 0.044 on Test 3, where the interval just includes zero. It beats the walk on Tests 1 and 2, by 0.041 and 0.035, and loses to it on Test 3, by 0.042, all three with intervals that exclude zero. It puts at least one right paper in the first ten for 68\%, 47\% and 75\% of the tasks, against 62\%, 43\% and 78\% for the walk. One likely reason for Test 3 is that the model learned from tasks that predict later citations, like Tests 1 and 2, while Test 3 hides links at random in the full graph (Section~\ref{sec:limits}).
+\paragraph{A learned model.} Learning to rank beats rank fusion by 0.036 and 0.041 on Tests 1 and 2, and by 0.029 on Test 3, where the interval includes zero. It beats the walk on Tests 1 and 2, by 0.030 and 0.021, and loses to it on Test 3, by 0.030, all three with intervals that exclude zero. It puts at least one right paper in the first ten for 68\%, 48\% and 62\% of the tasks, against 68\%, 46\% and 68\% for the walk. One likely reason for Test 3 is that the model learned from tasks that predict later citations, like Tests 1 and 2, while Test 3 hides links at random in the full graph (Section~\ref{sec:limits}).
 
 \subsection{Other cut years}\label{sec:cutyears}
-A single cut year could favor one method by chance. We repeated Test 1 with the graph cut at 2021 and at 2022, with the same rules for tasks (Table~\ref{tab:cutyears}). Later cuts leave fewer test papers, 152 and 96, so the intervals widen. Learning to rank beats rank fusion at every cut, and beats the walk at 2020 and 2022, with an interval that reaches zero at 2021. The walk stays above cocitation at every cut, but its gain is within noise at 2021 and 2022, so its advantage over cocitation is the least stable result. The model, trained on cut years up to 2018, still works at 2022.
+A single cut year could favor one method by chance. We repeated Test 1 with the graph cut at 2021 and at 2022, with the same rules for tasks (Table~\ref{tab:cutyears}). Later cuts leave fewer test papers, 156 and 96, so the intervals widen. Learning to rank stays ahead of the walk and of rank fusion at every cut, but at 2021 none of these differences excludes zero, and at 2022 only the gain over rank fusion does. The walk stays above cocitation at every cut, with a gain within noise at 2021. The model, trained on cut years up to 2018, still works at 2022.
 
 \begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{Test 1 with three cut years: nDCG@10 and paired differences with 95\% bootstrap intervals.}\label{tab:cutyears}
 \begin{tabular}{@{}llll@{}}\toprule
  & 2020 & 2021 & 2022\\\midrule
-Tasks & 219 & 152 & 96 \\
-Hidden references & 826 & 627 & 431 \\
-Papers, edges in the cut graph & 2,520, 7,881 & 2,791, 9,377 & 3,006, 10,573 \\\midrule
-Cocitation & 0.173 & 0.202 & 0.153 \\
-Random walk (P3) & 0.220 & 0.220 & 0.167 \\
-Rank fusion & 0.207 & 0.209 & 0.156 \\
-Learning to rank & 0.261 & 0.247 & 0.212 \\\midrule
-Random walk $-$ cocitation & +0.047 [0.022, 0.073] & +0.018 [$-$0.004, 0.043] & +0.014 [$-$0.011, 0.041] \\
-Learning to rank $-$ random walk & +0.041 [0.015, 0.067] & +0.027 [0.000, 0.053] & +0.045 [0.012, 0.080] \\
-Learning to rank $-$ rank fusion & +0.054 [0.027, 0.081] & +0.038 [0.008, 0.066] & +0.056 [0.027, 0.089] \\\bottomrule
+Tasks & 217 & 156 & 96 \\
+Hidden references & 812 & 637 & 432 \\
+Papers, edges in the cut graph & 2,450, 8,007 & 2,711, 9,460 & 2,922, 10,651 \\\midrule
+Cocitation & 0.213 & 0.232 & 0.164 \\
+Random walk (SALSA) & 0.235 & 0.236 & 0.177 \\
+Rank fusion & 0.229 & 0.232 & 0.157 \\
+Learning to rank & 0.265 & 0.257 & 0.205 \\\midrule
+Random walk $-$ cocitation & +0.023 [0.006, 0.038] & +0.004 [$-$0.011, 0.019] & +0.013 [0.002, 0.024] \\
+Learning to rank $-$ random walk & +0.030 [0.006, 0.053] & +0.021 [$-$0.005, 0.045] & +0.028 [$-$0.003, 0.065] \\
+Learning to rank $-$ rank fusion & +0.036 [0.010, 0.063] & +0.025 [$-$0.006, 0.054] & +0.048 [0.018, 0.082] \\\bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Choice of learner}\label{sec:learners}
-We kept the candidates, signals and training tasks fixed and changed only the learner (Table~\ref{tab:learners}). The percentile ranks matter more than the learner. Without them, gradient boosting drops from 0.266 to 0.248 on validation and loses on every test. Without the two embedding signals it reaches 0.262 on validation, and the differences from the app model are $-$0.024 [$-$0.041, $-$0.006], $-$0.014 [$-$0.025, $-$0.003] and $-$0.012 [$-$0.044, 0.019]. The embedding helps, but most of the gain comes from the graph: without it, the model still beats rank fusion by +0.030 [0.009, 0.051] and +0.025 [0.008, 0.044] on Tests 1 and 2. XGBoost \citep{chen2016xgboost}, a next step of our progress report, scores 0.253 on validation with either objective, below our model, and stays within noise of it on the tests. With its ranking objective, which targets nDCG directly, the differences are 0.000 [$-$0.017, 0.016], +0.003 [$-$0.011, 0.018] and +0.015 [$-$0.010, 0.041]. Its 0.318 on Test 3 is the best of all learners there, but we chose on validation. Logistic regression is close on Tests 1 and 2 but not on Test 3, where the difference is $-$0.043 [$-$0.072, $-$0.014]. We kept the scikit-learn model, which needs no extra library.
+We kept the candidates and training tasks fixed and changed the learner or the signals (Table~\ref{tab:learners}). Gradient boosting with the percentile ranks scores best on validation, 0.268. Without the ranks it drops to 0.245 on validation. An earlier version also read two embedding signals: the cosine similarity of the bge-small vector of a candidate to the mean vector of the library and to the closest saved paper. With them the model scores 0.265 on validation, and the differences on the tests are +0.007 [$-$0.006, 0.020], $-$0.003 [$-$0.014, 0.006] and $-$0.001 [$-$0.020, 0.019], so the app model does without them. XGBoost \citep{chen2016xgboost}, a next step of our progress report, scores 0.250 on validation as a classifier and 0.261 with its ranking objective, which targets nDCG directly, and logistic regression scores 0.248. Every other learner and both changes of the signals stay within noise of the app model on all three tests. Once the signals are fixed, the learner matters little, so we kept the scikit-learn model, which needs no extra library.
 
 \begin{table}[htbp]\centering\small
-\caption{Learners for the learning to rank model, with the same candidates, signals and training tasks. Validation uses the 219 tasks of the cut year 2018. All columns give nDCG@10.}\label{tab:learners}
+\caption{Learners and signals for the learning to rank model, with the same candidates and training tasks. Validation uses the 235 tasks of the cut year 2018. All columns give nDCG@10.}\label{tab:learners}
 \begin{tabular}{@{}lrrrr@{}}\toprule
 Learner & Validation & Test 1 & Test 2 & Test 3\\\midrule
-Logistic regression & 0.226 & 0.239 & 0.154 & 0.260 \\
-Gradient boosting, raw signals & 0.248 & 0.232 & 0.124 & 0.262 \\
-Gradient boosting, no embedding signals & 0.262 & 0.238 & 0.139 & 0.291 \\
-Gradient boosting, raw signals and ranks (app) & 0.266 & 0.261 & 0.152 & 0.303 \\
-XGBoost classifier & 0.253 & 0.247 & 0.147 & 0.294 \\
-XGBoost, ranking objective & 0.253 & 0.261 & 0.155 & 0.318 \\\bottomrule
+Logistic regression & 0.248 & 0.259 & 0.163 & 0.244 \\
+Gradient boosting, raw signals & 0.245 & 0.246 & 0.140 & 0.262 \\
+Gradient boosting, with two embedding signals & 0.265 & 0.271 & 0.150 & 0.252 \\
+Gradient boosting, raw signals and ranks (app) & 0.268 & 0.265 & 0.153 & 0.253 \\
+XGBoost classifier & 0.250 & 0.256 & 0.158 & 0.248 \\
+XGBoost, ranking objective & 0.261 & 0.264 & 0.155 & 0.257 \\\bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Language models as rerankers}\label{sec:llm}
-Language models can read the abstracts, which our signals use only through TF-IDF and the embedding, so we tested whether they rank better. Each model reranked the same candidates, the first 20 or 100 papers of rank fusion, given the titles of up to 30 saved papers. A small language model (SLM), Qwen2.5 \citep{qwen2024} with 0.5B or 1.5B parameters running on the CPU through llama.cpp, judged one candidate at a time, and we ranked the candidates by how much more likely the model was to answer yes than no. A large model, GLM 5.3 Flash through the NVIDIA API, ranked the whole list in one answer in the style of RankGPT \citep{sun2023rankgpt}. In a second setting its prompt also gave each candidate its citation evidence from our graph: the papers citing it together with a saved paper, its citation links with the saved papers and its citation count in the collection. Before the runs we fixed the rule that a language model wins if its gain over learning to rank on the same candidates has an interval above zero in at least two of the three tests.
+Language models can read the abstracts, which our signals use only through TF-IDF, so we tested whether they rank better. Each model reranked the same candidates, the first 100 papers of rank fusion, given the titles of up to 30 saved papers. A small language model (SLM), Qwen2.5 \citep{qwen2024} with 1.5B parameters running on the CPU through llama.cpp, judged one candidate at a time, and we ranked the candidates by how much more likely the model was to answer yes than no. A large model, GLM 5.3 Flash through the NVIDIA API, named the ten most useful candidates in order in one answer, in the style of RankGPT \citep{sun2023rankgpt}. Its prompt also gave each candidate its citation evidence from our graph: the papers citing it together with a saved paper, its citation links with the saved papers and its citation count in the collection. Before the runs we fixed the rule that a language model wins if its gain over learning to rank on the same candidates has an interval above zero in at least two of the three tests.
 
-No language model met the rule (Table~\ref{tab:llm}, Figure~\ref{fig:cost}). The SLMs rank below the order of rank fusion they start from, and 100 candidates make them worse. The LLM with text only is below learning to rank in all three tests, by $-$0.031 [$-$0.057, $-$0.005], $-$0.024 [$-$0.042, $-$0.007] and $-$0.063 [$-$0.106, $-$0.021]. With the citation evidence of 100 candidates it reaches 0.242, 0.137 and 0.310, and the differences are $-$0.019 [$-$0.049, 0.010], $-$0.012 [$-$0.032, 0.008] and +0.007 [$-$0.035, 0.049], all within noise. Each of these requests takes about 202 seconds, against 47 milliseconds for the learned model. The longer lists help the LLM in all three tests and learning to rank on Tests 1 and 2, because they hold more of the papers to find: the first 20 candidates of rank fusion hold 36\%, 17\% and 47\% of the hidden papers, and the first 100 hold 66\%, 37\% and 74\%.
+Table~\ref{tab:llm} gives the results. The first 100 candidates of rank fusion hold 69\%, 37\% and 71\% of the hidden papers, so no reranker can reach the rest. Learning to rank on them scores about as on the whole corpus in Tests 1 and 2, and higher in Test 3, 0.267 against 0.253. The SLM reaches only 0.120, 0.059 and 0.102, below even the order of rank fusion it was given, at about 29 seconds per request. The LLM does better, and it reaches 0.277, 0.130 and 0.302, above the order of rank fusion it was given in all three tests. Against learning to rank on the same candidates the differences are +0.012 [$-$0.012, 0.035], $-$0.022 [$-$0.039, $-$0.006] and +0.035 [0.003, 0.067]. It wins on Test 3 and loses on Test 2, so by our rule it does not beat learning to rank. It also takes about 131 seconds, against 41 milliseconds, because the model reasons before it answers. In 24 of the 583 tasks the reasoning used up the limit of 16,384 tokens before the answer named a candidate, and the order of rank fusion stood in.
 
 \begin{table}[htbp]\centering\small
-\caption{Rerankers on the same candidates from rank fusion: nDCG@10 and the median time per request. The LLM ran remotely and the other rankers on a laptop CPU.}\label{tab:llm}
+\caption{Rerankers on the first 100 candidates of rank fusion: nDCG@10 and the median time per request. The LLM ran remotely and the other rankers on a laptop CPU.}\label{tab:llm}
 \begin{tabular}{@{}lrrrr@{}}\toprule
 Ranker & Test 1 & Test 2 & Test 3 & Time\\\midrule
-\multicolumn{5}{@{}l}{\emph{20 candidates}}\\
-Rank fusion order & 0.207 & 0.113 & 0.259 & 18 ms \\
-Learning to rank & 0.236 & 0.146 & 0.312 & 47 ms \\
-SLM 0.5B & 0.148 & 0.078 & 0.155 & 3.48 s \\
-SLM 1.5B & 0.186 & 0.114 & 0.193 & 6.17 s \\
-LLM, text only & 0.204 & 0.122 & 0.250 & 110.61 s \\
-LLM, with citation evidence & 0.202 & 0.127 & 0.303 & 221.95 s \\\midrule
-\multicolumn{5}{@{}l}{\emph{100 candidates}}\\
-Learning to rank & 0.260 & 0.149 & 0.302 & 47 ms \\
-SLM 0.5B & 0.067 & 0.040 & 0.075 & 14.00 s \\
-SLM 1.5B & 0.127 & 0.068 & 0.088 & 24.71 s \\
-LLM, with citation evidence & 0.242 & 0.137 & 0.310 & 201.53 s \\\bottomrule
+Rank fusion order & 0.229 & 0.112 & 0.224 & 24 ms \\
+Learning to rank & 0.265 & 0.152 & 0.267 & 41 ms \\
+SLM, Qwen2.5 1.5B, one paper at a time & 0.120 & 0.059 & 0.102 & 29.31 s \\
+LLM, GLM 5.3 Flash, with citation evidence & 0.277 & 0.130 & 0.302 & 130.83 s \\\bottomrule
 \end{tabular}
 \end{table}
 
-\fig{cost}{0.74}{Mean nDCG@10 over the three tests against the median time per request, on a log scale. The number in parentheses is the number of candidates.}{fig:cost}
-
 \subsection{Opinion mining}\label{sec:opinionresults}
-Figure~\ref{fig:reviews} compares the review classifiers on the 115 test reviews. TF-IDF with logistic regression reaches macro F1 of 0.469 [0.362, 0.552] and accuracy 0.461. The aspect rules reach 0.443 with our words and 0.382 with the lexicon of Hu and Liu, and always guessing the most common label 0.181. The intervals come from a bootstrap over test papers, because reviews of the same paper are not independent, and they overlap for the two real methods. The classifier's macro F1 on the 123 development reviews was 0.447.
+Figure~\ref{fig:reviews} compares the review classifiers on the 115 test reviews. TF-IDF with logistic regression reaches macro F1 of 0.469 [0.369, 0.553] and accuracy 0.461. The aspect rules reach 0.443 with our words and 0.382 with the lexicon of Hu and Liu, and always guessing the most common label 0.181. The intervals come from a bootstrap over test papers, because reviews of the same paper are not independent, and they overlap for the two real methods. The classifier's macro F1 on the 123 development reviews was 0.447.
 
 The confusion matrix (Figure~\ref{fig:confusion}) shows where the classifier fails. It rarely confuses the two ends: 8 of the 72 critical or positive reviews were predicted at the opposite end. Most errors involve the mixed label, and 20 of the 43 mixed reviews were predicted positive, as in Figure~\ref{fig:reviewview}. Reviews scored 6 and 7 may read alike. For the app this is acceptable, because the reader sees the review text and its score next to the label.
 
-The score regression reaches RMSE 1.409 [1.225, 1.590] and mean absolute error 1.191 on the test reviews, against 1.609 and 1.371 for always predicting the mean training score. The difference in RMSE is $-$0.199 [$-$0.299, $-$0.073], again from a bootstrap over test papers. The chosen penalty of 0.3 reached 1.289 on the development reviews. An error of 1.4 points can move a review across a label boundary, since the mixed label covers only the scores 5 and 6, so the app shows the predicted score as a hint next to the label.
+The score regression reaches RMSE 1.409 [1.218, 1.593] and mean absolute error 1.191 on the test reviews, against 1.609 and 1.371 for always predicting the mean training score. The difference in RMSE is $-$0.199 [$-$0.306, $-$0.080], again from a bootstrap over test papers. The chosen penalty of 0.3 reached 1.289 on the development reviews. An error of 1.4 points can move a review across a label boundary, since the mixed label covers only the scores 5 and 6, so the app shows the predicted score as a hint next to the label.
 
 \begin{figure}[htbp]\centering
 \begin{subfigure}{0.62\linewidth}\includegraphics[width=\linewidth]{retrieval_reviews}\caption{Search check and review classifiers}\label{fig:reviews}\end{subfigure}\hfill
@@ -475,29 +471,27 @@ The score regression reaches RMSE 1.409 [1.225, 1.590] and mean absolute error 1
 \end{figure}
 
 \subsection{Diversity, search and speed}\label{sec:other}
-The slider reranks the list of the chosen method, so we measured MMR on the walk and on learning to rank, on Test 3 with $\lambda = 0.15$ and $0.3$. Diversity is one minus the mean pairwise TF-IDF cosine of the ten suggestions. With $\lambda = 0.15$ it rises from 0.880 to 0.894 for the walk and from 0.857 to 0.877 for learning to rank, and nDCG@10 changes by +0.001 [$-$0.004, 0.005] and $-$0.002 [$-$0.009, 0.005]. With $\lambda = 0.3$ diversity reaches 0.904 and 0.892, and nDCG@10 of learning to rank changes by $-$0.011 [$-$0.025, 0.001]. The share of the corpus that appears in at least one list stays between 10.29\% and 11.15\%. The suggestions of these two methods already share few words, so MMR changes them little. It is off by default, so the rankings a reader sees first are the ones we evaluated.
+The slider reranks the list of the chosen method, so we measured MMR on the walk and on learning to rank, on Test 3 with $\lambda = 0.15$ and $0.3$. Diversity is one minus the mean pairwise TF-IDF cosine of the ten suggestions. With $\lambda = 0.15$ it rises from 0.895 to 0.907 for the walk and from 0.884 to 0.898 for learning to rank, and nDCG@10 changes by +0.007 [0.002, 0.012] and 0.000 [$-$0.007, 0.007]. With $\lambda = 0.3$ diversity reaches 0.915 and 0.914, and nDCG@10 of learning to rank changes by +0.003 [$-$0.005, 0.011]. The share of the corpus that appears in at least one list stays between 5.85\% and 7.77\%. The suggestions of these two methods already share few words, so MMR changes them little, and on Test 3 it even helps the walk a little. It is off by default, so the rankings a reader sees first are the ones we evaluated.
 
-We chose the scoring of the search box on SciFact \citep{wadden2020} in its BEIR version \citep{thakur2021}, 300 test claims over 5,183 abstracts. BM25 \citep{robertson2009} reaches nDCG@10 of 0.651 [0.605, 0.697] and MAP 0.616, against 0.621 [0.577, 0.665] and 0.571 for TF-IDF. The embedding search with bge-small reaches 0.721 [0.680, 0.763], +0.070 [0.031, 0.111] over BM25. The merged search, which fuses the 100 best results of both with reciprocal rank fusion, reaches 0.697 [0.654, 0.739], within noise of the embedding alone at $-$0.024 [$-$0.055, 0.004]. The search box uses the merged search, which keeps exact matches of rare words such as method names. The model card of bge suggests an instruction before each query, but on the 809 training claims it scored 0.748 against 0.757 without it, so queries are embedded as they are.
+We chose the scoring of the search box on SciFact \citep{wadden2020} in its BEIR version \citep{thakur2021}, 300 test claims over 5,183 abstracts. BM25 \citep{robertson2009} reaches nDCG@10 of 0.651 [0.605, 0.697] and MAP 0.616, against 0.621 [0.577, 0.665] and 0.571 for TF-IDF. The embedding search with bge-small-en-v1.5 \citep{xiao2023cpack}, a text embedding model with 33 million parameters that runs on the CPU, reaches 0.721 [0.680, 0.763], +0.070 [0.031, 0.111] over BM25. The merged search, which fuses the 100 best results of both with reciprocal rank fusion, reaches 0.697 [0.655, 0.739], within noise of the embedding alone at $-$0.024 [$-$0.055, 0.004]. The search box uses the merged search, which keeps exact matches of rare words such as method names. The model card of bge suggests an instruction before each query, but on the 809 training claims it scored 0.748 against 0.756 without it, so queries are embedded as they are.
 
-We measured speed warm, in the server process and without HTTP. A search of the corpus takes 5.2 ms at the median with BM25 and 29.7 ms with the merged search, which embeds the query on the CPU. A recommendation takes 3.6 ms at the median and 4.9 ms at the 95th percentile with the walk, and 46.9 and 97.2 ms with learning to rank. A search in the conference catalog of 132,114 papers takes 42.0 ms at the median and 141.5 ms at the 95th percentile over 100 queries. This is fast enough for interactive use on a laptop.
+We measured speed warm, in the server process and without HTTP. A search of the corpus takes 6.7 ms at the median with BM25 and 65.1 ms with the merged search, which embeds the query on the CPU. A recommendation takes 5.6 ms at the median and 7.1 ms at the 95th percentile with the walk, and 40.8 and 92.0 ms with learning to rank. A search in the conference catalog of 132,097 papers takes 47.3 ms at the median and 159.6 ms at the 95th percentile over 100 queries. This is fast enough for interactive use on a laptop.
 
 \section{Discussion and limitations}\label{sec:limits}
 \paragraph{Citations are not reading.} All three tests use citations as a stand in for what a reader needs next. A paper can be worth reading without being cited, and authors cite papers they never read closely. Test 2 is the nearest to a real reader and every method scores lowest there, so the absolute numbers say little about real users. We trust the comparisons between methods more than the values themselves. Our proposal listed a user demo, and Figure~\ref{fig:demo} shows its flow, but no reader has used the app in a study.
 
-\paragraph{The tests were read many times.} We built the three tests for the progress report and read their results after many changes since. The walk and the learner were chosen on the validation year, and the rule for the language models was fixed before their runs. But the lists of walks, signals and learners grew after we had seen test results of earlier versions, and in an earlier round we rejected a model variant after seeing its Test 3 score. The test numbers of the final choices may therefore be somewhat optimistic. The cut years 2021 and 2022 show the same pattern with fewer tasks.
+\paragraph{The tests were read many times.} We built the three tests for the progress report and read their results after many changes since. The walk and the learner were chosen on the validation year, and the rule for the language models was fixed before their runs. But the lists of walks, signals and learners grew after we had seen test results of earlier versions, and in an earlier round we rejected a model variant after seeing its Test 3 score. We dropped the two embedding signals by the validation rule, but their test results were known by then. The test numbers of the final choices may therefore be somewhat optimistic. The validation year is also a weak guide: the walk it chose is not the best setting on any of the three tests (Section~\ref{sec:walks}).
 
-\paragraph{Test 3 behaves differently.} Test 3 keeps the papers that are newer than the hidden links. Cocitation and the walk can then count citing papers published after the paper whose links were hidden, which a reader at that time would not have had. For 41 of the 408 hidden links that cocitation can reach, every such citing paper is newer. Counting only the older ones moves cocitation from 0.305 to 0.301, so the effect is small. Test 3 also favors walks without the time weight, and it is the one test where the walk alone beats learning to rank. Tests 1 and 2 hide only citations from after 2020 and are closer to the use of the app.
+\paragraph{Test 3 behaves differently.} Test 3 keeps the papers that are newer than the hidden links. Cocitation and the walk can then count citing papers published after the paper whose links were hidden, which a reader at that time would not have had. For 41 of the 404 hidden links that cocitation can reach, every such citing paper is newer. Counting only the older ones moves cocitation from 0.255 to 0.230, so about a tenth of its score on Test 3 comes from papers that a reader would not have had. Test 3 also favors walks without the time weight, and it is the one test where the walk alone beats learning to rank. Tests 1 and 2 hide only citations from after 2020 and are closer to the use of the app.
 
-\paragraph{The embedding model.} An earlier version computed the two embedding signals with SPECTER \citep{cohan2020}, a model trained on citations. We replaced it with bge-small, which the search box already runs, so that the app needs one embedding model instead of two. We made this choice for simplicity, not on test results. bge-small was released in 2023 and trained on public web text, which may include papers and citations from after 2020, so its two signals may carry a little knowledge of the hidden links.
+\paragraph{The data is narrow.} The corpus follows eight topic queries, and 823 of its papers have no abstract in the snapshot. The arXiv crawler finds 98 of these abstracts, which the app shows but the rankers do not use yet. All reviews come from one venue in one year, and 195 of the 427 reviewed papers have no citation links in the corpus, so they reach a reading list only through content similarity. In the three tests, 182 of the 5,830 suggestions of learning to rank have reviews. The review labels come from scores, so the classifier learns to predict the score, not the opinion of the reviewer on each aspect. The conference catalog is only as complete as the official paper lists were when we crawled, and robots.txt keeps the crawler away from the files with the authors and abstracts of ICLR and NeurIPS, so most of their papers in the catalog have only a title and a link.
 
-\paragraph{The data is narrow.} The corpus follows eight topic queries, and 870 of its papers have no abstract in the snapshot. The arXiv crawler finds 102 of these abstracts, which the app shows but the rankers do not use yet. All reviews come from one venue in one year, and 424 of the 427 reviewed papers have no citation links in the corpus, so they reach a reading list only through content similarity. In the three tests, 1 of the 5,890 suggestions of learning to rank has reviews. The review labels come from scores, so the classifier learns to predict the score, not the opinion of the reviewer on each aspect. The conference catalog is only as complete as the official paper lists were when we crawled, and robots.txt keeps the crawler away from the files with the authors and abstracts of ICLR and NeurIPS, so most of their papers in the catalog have only a title and a link.
-
-\paragraph{Language models were measured once.} The LLM ran through a remote API, and its answers may change between runs and versions. We report one run and its time cost, not a stable property of the model. The progress report gave 0.135 on Test 2 for the LLM with the citation evidence of 100 candidates, and this report gives 0.137. In Test 2, 65 tasks share their prompt with another task, because coauthors can have the same library. The API gave different answers to the same prompt, and the cache keeps one answer per prompt, so these tasks now share an answer.
+\paragraph{Language models were measured once.} The LLM ran through a remote API, and its answers may change between runs and versions. We report one run and its time cost, not a stable property of the model. In Test 2, 45 tasks share their prompt with another task, because coauthors can have the same library with different targets. The cache keeps one answer per prompt, so these tasks share an answer.
 
 \section{Conclusion}
-ResearchLens recommends what to read next from a small library of saved papers, with data it collects from the web. For RQ1, cocitation is the best of the classic link analysis signals in every test, and a random walk from the recommender systems literature, P3 with a time weight, improves on it in all three tests, although at the cut years 2021 and 2022 the gain is within noise. Reading citations as implicit feedback is what made these methods available, and on the validation year the walk also beats EASE and iALS. For RQ2, a fixed rule helps little: rank fusion beats the hybrid but stays below the walk. A learning to rank model that reads the walk with ten other signals beats both on Tests 1 and 2 and beats rank fusion at every cut year, in 47 milliseconds, but loses to the walk on the random split. A large language model does not beat it even with the citation evidence of 100 candidates, and it takes about 200 seconds. A simple classifier labels the peer reviews with macro F1 of 0.469, but 424 of the 427 papers with reviews have no citation links in our data, so the reviews serve the paper view rather than the list of suggestions.
+ResearchLens recommends what to read next from a small library of saved papers, with data it collects from the web. For RQ1, cocitation is the best of the classic link analysis signals in every test, and personalized SALSA, a random walk from the recommender systems literature, improves on it in all three tests, although at the cut year 2021 the gain is within noise. Reading citations as implicit feedback is what made these methods available. The validation year chose this walk among close settings, and on Tests 1 and 3 plain P3, EASE and GF-CF do better. For RQ2, a fixed rule helps little: rank fusion beats the hybrid but stays below the walk. A learning to rank model that reads the walk with eight other signals beats both on Tests 1 and 2, in about 41 milliseconds per request, but loses to the walk on the random split, and at the later cut years most of its lead is within noise. Language models did not beat it by the rule we fixed in advance. A large model given the citation evidence wins only on Test 3 and needs about 131 seconds per request. A simple classifier labels the peer reviews with macro F1 of 0.469. Looking up the reviewed papers on OpenAlex gave citation links to 232 of the 427, so their reviews can appear next to a suggestion.
 
-The system covers each item of our proposal, with the three changes listed with Table~\ref{tab:plan}. The next steps follow from the limits. Logs from real readers, through a public deployment and a small user study, would let a test measure reading rather than citing. A registered OpenReview account would give reviews from more venues and years, the references of the reviewed papers from OpenAlex would bring them into the citation graph, and a larger corpus built from the conference catalog would show whether the walk and the model hold at a larger scale.
+The system covers each item of our proposal, with the three changes listed with Table~\ref{tab:plan}. The next steps follow from the limits. Logs from real readers, through a public deployment and a small user study, would let a test measure reading rather than citing. Several validation years instead of one would choose among close settings more reliably. A registered OpenReview account would give reviews from more venues and years, and a larger corpus built from the conference catalog would show whether the walk and the model hold at a larger scale.
 
 \bibliographystyle{plainnat}
 \bibliography{references}

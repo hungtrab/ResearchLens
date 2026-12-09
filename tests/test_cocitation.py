@@ -73,14 +73,15 @@ def test_unsupported_candidates_are_never_used_to_fill_limit(cocitation_engine):
     assert cocitation_engine.recommend(cocitation_engine.ids, method="cocitation")["items"] == []
 
 
-def test_co_citation_order_is_deterministic_and_independent_of_mmr(cocitation_engine, cocitation_papers):
+def test_co_citation_order_is_deterministic_and_mmr_only_reorders_it(cocitation_engine, cocitation_papers):
     plain = cocitation_engine.recommend(["S1", "S2"], method="cocitation", diversity=0)
-    diverse = cocitation_engine.recommend(["S1", "S2"], method="cocitation", diversity=1)
-    reverse_engine = MiningEngine(list(reversed(cocitation_papers)))
-    reverse = reverse_engine.recommend(["S1", "S2"], method="cocitation", diversity=1)
+    reverse = MiningEngine(list(reversed(cocitation_papers))).recommend(["S1", "S2"], method="cocitation")
     selected = lambda result: [(p["id"], p["cociting_count"], p["cociting"]) for p in result["items"]]
-    assert selected(plain) == selected(diverse) == selected(reverse)
+    assert selected(plain) == selected(reverse)
     assert [p["id"] for p in plain["items"]] == ["A", "B", "C"]
+    diverse = cocitation_engine.recommend(["S1", "S2"], method="cocitation", diversity=1)
+    assert sorted(selected(diverse)) == sorted(selected(plain))
+    assert all("Reranked for diversity" in p["reason"] for p in diverse["items"])
     limited = cocitation_engine.recommend(["S1", "S2"], method="cocitation", limit=2)
     assert [p["id"] for p in limited["items"]] == ["A", "B"]
 

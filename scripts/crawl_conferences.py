@@ -296,12 +296,28 @@ def openalex(conference, start, end):
     return rows, urls
 
 
+SYMBOLS = {"circ": "°", "infty": "∞", "times": "×", "sharp": "♯", "ell": "ℓ", "alpha": "α", "beta": "β",
+           "gamma": "γ", "delta": "δ", "epsilon": "ε", "lambda": "λ", "mu": "μ", "pi": "π", "sigma": "σ", "tau": "τ",
+           "theta": "θ", "phi": "φ", "pm": "±", "cdot": "·", "rightarrow": "→"}
+SYMBOL = re.compile(r"\\(" + "|".join(sorted(SYMBOLS, key=len, reverse=True)) + ")")
+
+
+def plain_title(title):
+    """A title without LaTeX: "\\textit{GeoHard}" gives "GeoHard", "$K$-means" "K-means", "360^{\\circ}" "360°"."""
+    title = re.sub(r"\$([^$]*)\$", r"\1", title)  # math mode
+    title = SYMBOL.sub(lambda m: SYMBOLS[m.group(1)], title)
+    title = re.sub(r"\\([&%#])", r"\1", title)  # escaped characters
+    title = re.sub(r"\\[A-Za-z]+|\\.", "", title)  # other commands, accents and spaces
+    return " ".join(re.sub(r"[{}^_]", "", title).split())
+
+
 def merge_records(groups):
     """One record per conference, year and normalized title. OpenAlex records come first, so their IDs stay and their
     references remain resolvable; an official record adds its venue name, its link and any field still missing."""
     records, identities = {}, {}
     ordered = sorted((p for group in groups for p in group), key=lambda p: (p["source"] != "OpenAlex", p["id"]))
     for p in ordered:
+        p["title"] = plain_title(p["title"])
         identity = (p["conference"], p["year"], title_key(p["title"]))
         key = identities.get(identity)
         if key:

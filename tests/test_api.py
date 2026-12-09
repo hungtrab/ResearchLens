@@ -219,15 +219,12 @@ def test_arxiv_record_fills_a_missing_abstract_for_display_only(app_config, pape
         assert client.app.state.engine.texts[4] == "Opinion mining in reviews "  # the rankers keep the snapshot
 
 
-def test_a_paper_that_openalex_holds_twice_is_recommended_once(app_config, papers):
-    corpus = papers + [dict(papers[2], id="P3b")]  # P3 again under a second id, like a journal version and a preprint
-    (app_config["data_dir"] / "papers.jsonl").write_text("".join(json.dumps(p) + "\n" for p in corpus))
-    with TestClient(create_app(**app_config)) as client:
-        result = client.post("/api/recommendations", json={"seeds": ["P1"], "method": "popular", "limit": 10}).json()
-        found = [p["id"] for p in result["items"]]
-        assert len(found) == 5 and len({"P3", "P3b"} & set(found)) == 1
-
-
 def test_opinion_predicts_a_reviewer_score(client):
     prediction = client.post("/api/opinion", json={"text": "The experiments are convincing."}).json()["prediction"]
     assert 1 <= prediction["rating"] <= 10
+
+
+def test_a_suggestion_with_peer_reviews_counts_their_labels(client):
+    result = client.post("/api/recommendations", json={"seeds": ["P1"], "method": "popular", "limit": 10}).json()
+    labels = {p["id"]: p["review_labels"] for p in result["items"]}
+    assert labels["P3"] == {"critical": 1} and labels["P2"] == {"positive": 1} and labels["P6"] == {}

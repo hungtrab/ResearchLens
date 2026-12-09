@@ -1,11 +1,11 @@
 {
-  "collected_at": "2026-12-08T07:19:07.186543+00:00",
+  "collected_at": "2026-12-08T11:56:20.995375+00:00",
   "years": [
     2020,
     2026
   ],
-  "papers": 132114,
-  "sha256": "ccd04b39ac36fe7f41439b79884a5292c4f1de51772a332ac8c8e9d9ebe94cc2",
+  "papers": 132097,
+  "sha256": "1393747226908e4e1ab0ccbecf7273e6fe147c868a509ae264c002f4decef2ca",
   "acl_commit": "a75fcdc07381dca29654bb8fc588e7bc1cd34c95",
   "coverage": [
     {
@@ -51,12 +51,12 @@
     {
       "conference": "NeurIPS",
       "year": 2021,
-      "papers": 2367
+      "papers": 2368
     },
     {
       "conference": "NeurIPS",
       "year": 2022,
-      "papers": 2924
+      "papers": 2926
     },
     {
       "conference": "NeurIPS",
@@ -66,12 +66,12 @@
     {
       "conference": "NeurIPS",
       "year": 2024,
-      "papers": 4538
+      "papers": 4537
     },
     {
       "conference": "NeurIPS",
       "year": 2025,
-      "papers": 5907
+      "papers": 5906
     },
     {
       "conference": "NeurIPS",
@@ -86,7 +86,7 @@
     {
       "conference": "ICLR",
       "year": 2021,
-      "papers": 918
+      "papers": 917
     },
     {
       "conference": "ICLR",
@@ -171,12 +171,12 @@
     {
       "conference": "EMNLP",
       "year": 2024,
-      "papers": 2453
+      "papers": 2452
     },
     {
       "conference": "EMNLP",
       "year": 2025,
-      "papers": 3498
+      "papers": 3494
     },
     {
       "conference": "EMNLP",
@@ -236,22 +236,22 @@
     {
       "conference": "ACL",
       "year": 2023,
-      "papers": 2156
+      "papers": 2155
     },
     {
       "conference": "ACL",
       "year": 2024,
-      "papers": 2013
+      "papers": 2012
     },
     {
       "conference": "ACL",
       "year": 2025,
-      "papers": 3364
+      "papers": 3361
     },
     {
       "conference": "ACL",
       "year": 2026,
-      "papers": 4823
+      "papers": 4821
     },
     {
       "conference": "CVPR",
@@ -266,7 +266,7 @@
     {
       "conference": "CVPR",
       "year": 2022,
-      "papers": 2095
+      "papers": 2093
     },
     {
       "conference": "CVPR",
@@ -276,7 +276,7 @@
     {
       "conference": "CVPR",
       "year": 2024,
-      "papers": 2748
+      "papers": 2745
     },
     {
       "conference": "CVPR",

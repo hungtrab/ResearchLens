@@ -15,8 +15,9 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "artifacts/screenshots"
 BASE = os.environ.get("RESEARCHLENS_BASE_URL", "http://127.0.0.1:8765").rstrip("/")
-# Three papers on graph neural networks for recommendation, which the search below returns on its first page.
-LIBRARY = ("W4212835176", "W2914721378", "W2899457523")
+# Three ICLR 2017 papers on reading comprehension and language models, which the search below returns among its first
+# ten results. Their first suggestions are ICLR 2017 papers too, so they show the labels of their peer reviews.
+LIBRARY = ("W2516930406", "W2548872772", "W2525332836")
 REVIEWED_PAPER = "W2560592986"  # an ICLR 2017 paper with three test reviews and 4 citations in the corpus
 
 
@@ -28,6 +29,14 @@ def chromium(p):
     if not found:
         raise SystemExit("Install a browser first: uv run playwright install chromium")
     return found[-1]
+
+
+def crop(page, card, last, name):
+    """A card from its top to the bottom of one of its parts, for a slide."""
+    card.evaluate("e => e.scrollIntoView()")
+    top, end = card.bounding_box(), last.bounding_box()
+    page.screenshot(path=OUT / f"{name}.png",
+                    clip=dict(x=top["x"], y=top["y"], width=top["width"], height=end["y"] + end["height"] + 4 - top["y"]))
 
 
 def main():
@@ -45,7 +54,7 @@ def main():
             page.wait_for_timeout(500)
             page.screenshot(path=OUT / f"{name}.png")
 
-        page.goto(f"{BASE}/#search?q=graph%20neural%20networks%20recommendation")
+        page.goto(f"{BASE}/#search?q=pointer%20networks%20reading%20comprehension%20language%20model")
         page.locator("#results .paper").first.wait_for()
         for pid in LIBRARY:
             page.locator(f'#results [data-save="{pid}"]').click()
@@ -58,13 +67,11 @@ def main():
         page.locator(".section-head h2", has_text="What to read next").evaluate("e => e.scrollIntoView()")
         page.mouse.wheel(0, -20)
         shot("recommendations", "#recommendations .evidence")
-        page.locator("#recommendations .paper").first.screenshot(path=OUT / "suggestion.png")  # one card, for a slide
 
         page.goto(f"{BASE}/#paper?id={REVIEWED_PAPER}")
         shot("paper", ".review .aspects")
         page.locator("h2", has_text="Peer reviews").evaluate("e => e.scrollIntoView()")
         shot("reviews", ".review .aspects")
-        page.locator(".review").first.screenshot(path=OUT / "review.png")
 
         page.goto(f"{BASE}/#graph")
         shot("graph", "#network .node")
@@ -74,6 +81,17 @@ def main():
 
         page.goto(f"{BASE}/#dashboard")
         shot("dashboard", "#tests table")
+
+        # A narrow window for the two slide images, so that their text stays large on a slide.
+        page.set_viewport_size({"width": 560, "height": 1000})
+        page.goto(f"{BASE}/#library")
+        page.locator("#recommendations .evidence").first.wait_for(timeout=60000)
+        card = page.locator("#recommendations .paper").first
+        crop(page, card, card.locator("p.meta", has_text="Peer reviews"), "suggestion")
+        page.goto(f"{BASE}/#paper?id={REVIEWED_PAPER}")
+        page.locator(".review .aspects").first.wait_for(timeout=60000)
+        review = page.locator(".review").first
+        crop(page, review, review.locator(".aspects li").nth(1), "review")
         browser.close()
     if errors:
         raise SystemExit("Browser errors: " + "; ".join(errors))

@@ -1,183 +1,731 @@
 {
-  "validation_tasks": 219,
+  "validation_tasks": 235,
   "chosen": {
-    "method": "p3",
+    "method": "salsa",
     "options": {
-      "half_life": 4
+      "restart": 0.25
     }
   },
   "chosen_minus_cocitation": {
     "test1": {
-      "mean": 0.04723284761525918,
+      "mean": 0.022509320287833885,
       "ci95": [
-        0.022425791792792756,
-        0.07304702165184271
+        0.006002459393381817,
+        0.0382422598751736
       ]
     },
     "test2": {
-      "mean": 0.01885199077481066,
+      "mean": 0.022245775620985685,
       "ci95": [
-        0.0039761269570905405,
-        0.03400836364353637
+        0.0107255379404012,
+        0.034531355726607586
       ]
     },
     "test3": {
-      "mean": 0.04018657805279925,
+      "mean": 0.028040937792927444,
       "ci95": [
-        0.014742347489879268,
-        0.06813371196766098
+        0.0059024146088266964,
+        0.0507303723172148
       ]
     }
+  },
+  "grids": {
+    "ials": [
+      {
+        "options": {
+          "factors": 32,
+          "reg": 1,
+          "alpha": 1
+        },
+        "validation": 0.1779158492416692
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 1,
+          "alpha": 10
+        },
+        "validation": 0.18647575320616677
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 1,
+          "alpha": 40
+        },
+        "validation": 0.16580036422103747
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 1,
+          "alpha": 100
+        },
+        "validation": 0.1506445783143568
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 10,
+          "alpha": 1
+        },
+        "validation": 0.17871244692713104
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 10,
+          "alpha": 10
+        },
+        "validation": 0.19529814021948141
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 10,
+          "alpha": 40
+        },
+        "validation": 0.17961314319640787
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 10,
+          "alpha": 100
+        },
+        "validation": 0.15586981982343445
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 100,
+          "alpha": 1
+        },
+        "validation": 0.043353895892099294
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 100,
+          "alpha": 10
+        },
+        "validation": 0.14247312621800473
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 100,
+          "alpha": 40
+        },
+        "validation": 0.20117801638299165
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 100,
+          "alpha": 100
+        },
+        "validation": 0.19961137082685856
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 1000,
+          "alpha": 1
+        },
+        "validation": 0.043353895892099294
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 1000,
+          "alpha": 10
+        },
+        "validation": 0.043353895892099294
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 1000,
+          "alpha": 40
+        },
+        "validation": 0.043353895892099294
+      },
+      {
+        "options": {
+          "factors": 32,
+          "reg": 1000,
+          "alpha": 100
+        },
+        "validation": 0.13362348295590376
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 1,
+          "alpha": 1
+        },
+        "validation": 0.16631786845770305
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 1,
+          "alpha": 10
+        },
+        "validation": 0.167566459584413
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 1,
+          "alpha": 40
+        },
+        "validation": 0.1438336685196438
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 1,
+          "alpha": 100
+        },
+        "validation": 0.12483240153417098
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 10,
+          "alpha": 1
+        },
+        "validation": 0.1850002968213843
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 10,
+          "alpha": 10
+        },
+        "validation": 0.18554213024662844
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 10,
+          "alpha": 40
+        },
+        "validation": 0.1598997101817972
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 10,
+          "alpha": 100
+        },
+        "validation": 0.14072947225409121
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 100,
+          "alpha": 1
+        },
+        "validation": 0.043353895892099294
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 100,
+          "alpha": 10
+        },
+        "validation": 0.14162134008839541
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 100,
+          "alpha": 40
+        },
+        "validation": 0.2029587220644147
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 100,
+          "alpha": 100
+        },
+        "validation": 0.19719706283249822
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 1000,
+          "alpha": 1
+        },
+        "validation": 0.043353895892099294
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 1000,
+          "alpha": 10
+        },
+        "validation": 0.043353895892099294
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 1000,
+          "alpha": 40
+        },
+        "validation": 0.043353895892099294
+      },
+      {
+        "options": {
+          "factors": 64,
+          "reg": 1000,
+          "alpha": 100
+        },
+        "validation": 0.1324532671493302
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 1,
+          "alpha": 1
+        },
+        "validation": 0.1320600950838105
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 1,
+          "alpha": 10
+        },
+        "validation": 0.12921351766782563
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 1,
+          "alpha": 40
+        },
+        "validation": 0.11394714135952361
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 1,
+          "alpha": 100
+        },
+        "validation": 0.10580918476429514
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 10,
+          "alpha": 1
+        },
+        "validation": 0.18478917913767054
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 10,
+          "alpha": 10
+        },
+        "validation": 0.16220462116735654
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 10,
+          "alpha": 40
+        },
+        "validation": 0.1393161422556498
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 10,
+          "alpha": 100
+        },
+        "validation": 0.1248609874272419
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 100,
+          "alpha": 1
+        },
+        "validation": 0.043353895892099294
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 100,
+          "alpha": 10
+        },
+        "validation": 0.14777998472520504
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 100,
+          "alpha": 40
+        },
+        "validation": 0.20126053110327216
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 100,
+          "alpha": 100
+        },
+        "validation": 0.1976990754747816
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 1000,
+          "alpha": 1
+        },
+        "validation": 0.043353895892099294
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 1000,
+          "alpha": 10
+        },
+        "validation": 0.043353895892099294
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 1000,
+          "alpha": 40
+        },
+        "validation": 0.043353895892099294
+      },
+      {
+        "options": {
+          "factors": 128,
+          "reg": 1000,
+          "alpha": 100
+        },
+        "validation": 0.13460049303791916
+      }
+    ],
+    "gfcf": [
+      {
+        "options": {
+          "vectors": 8,
+          "weight": 0.3
+        },
+        "validation": 0.184830564958393
+      },
+      {
+        "options": {
+          "vectors": 8,
+          "weight": 1
+        },
+        "validation": 0.19148880563943163
+      },
+      {
+        "options": {
+          "vectors": 8,
+          "weight": 3
+        },
+        "validation": 0.18465978715144546
+      },
+      {
+        "options": {
+          "vectors": 8,
+          "weight": 10
+        },
+        "validation": 0.17087557336342613
+      },
+      {
+        "options": {
+          "vectors": 16,
+          "weight": 0.3
+        },
+        "validation": 0.1914271377636688
+      },
+      {
+        "options": {
+          "vectors": 16,
+          "weight": 1
+        },
+        "validation": 0.19817740883083754
+      },
+      {
+        "options": {
+          "vectors": 16,
+          "weight": 3
+        },
+        "validation": 0.19301592703911624
+      },
+      {
+        "options": {
+          "vectors": 16,
+          "weight": 10
+        },
+        "validation": 0.1889984380480299
+      },
+      {
+        "options": {
+          "vectors": 32,
+          "weight": 0.3
+        },
+        "validation": 0.18608191721727096
+      },
+      {
+        "options": {
+          "vectors": 32,
+          "weight": 1
+        },
+        "validation": 0.19724523885025347
+      },
+      {
+        "options": {
+          "vectors": 32,
+          "weight": 3
+        },
+        "validation": 0.19377210889229624
+      },
+      {
+        "options": {
+          "vectors": 32,
+          "weight": 10
+        },
+        "validation": 0.19133989242015212
+      },
+      {
+        "options": {
+          "vectors": 64,
+          "weight": 0.3
+        },
+        "validation": 0.18295447806861406
+      },
+      {
+        "options": {
+          "vectors": 64,
+          "weight": 1
+        },
+        "validation": 0.1905333266654286
+      },
+      {
+        "options": {
+          "vectors": 64,
+          "weight": 3
+        },
+        "validation": 0.1899314297822385
+      },
+      {
+        "options": {
+          "vectors": 64,
+          "weight": 10
+        },
+        "validation": 0.1887724987669974
+      },
+      {
+        "options": {
+          "vectors": 128,
+          "weight": 0.3
+        },
+        "validation": 0.18185294095661772
+      },
+      {
+        "options": {
+          "vectors": 128,
+          "weight": 1
+        },
+        "validation": 0.1906217617178661
+      },
+      {
+        "options": {
+          "vectors": 128,
+          "weight": 3
+        },
+        "validation": 0.1896142915659541
+      },
+      {
+        "options": {
+          "vectors": 128,
+          "weight": 10
+        },
+        "validation": 0.18748857319582604
+      },
+      {
+        "options": {
+          "vectors": 256,
+          "weight": 0.3
+        },
+        "validation": 0.16607313861746587
+      },
+      {
+        "options": {
+          "vectors": 256,
+          "weight": 1
+        },
+        "validation": 0.1675567869564776
+      },
+      {
+        "options": {
+          "vectors": 256,
+          "weight": 3
+        },
+        "validation": 0.16345732727227216
+      },
+      {
+        "options": {
+          "vectors": 256,
+          "weight": 10
+        },
+        "validation": 0.16424616941481332
+      }
+    ]
   },
   "settings": [
     {
       "method": "cocitation",
       "options": {},
-      "validation": 0.16114185733111866,
-      "test1": 0.17319013172952655,
-      "test2": 0.09870913640718543,
-      "test3": 0.3051036846430671
+      "validation": 0.19048357008597042,
+      "test1": 0.2125823417622712,
+      "test2": 0.10985817480238175,
+      "test3": 0.2551959703138164
     },
     {
       "method": "p3",
       "options": {},
-      "validation": 0.2054144928213824,
-      "test1": 0.21814159960452167,
-      "test2": 0.10344602281061112,
-      "test3": 0.36879317402159756
+      "validation": 0.20072199279427175,
+      "test1": 0.2561904374188745,
+      "test2": 0.11811282903514707,
+      "test3": 0.33201416520035354
     },
     {
       "method": "rp3beta",
       "options": {
         "beta": 0.25
       },
-      "validation": 0.19028851636658456,
-      "test1": 0.20977608094858904,
-      "test2": 0.09793551072904602,
-      "test3": 0.3663699123405769
+      "validation": 0.17570839444408295,
+      "test1": 0.245448926692994,
+      "test2": 0.10479093973033929,
+      "test3": 0.3231554993303097
     },
     {
       "method": "rp3beta",
       "options": {
         "beta": 0.5
       },
-      "validation": 0.14906204676233864,
-      "test1": 0.17787921506909896,
-      "test2": 0.08261308618321968,
-      "test3": 0.27473580843451284
+      "validation": 0.1309165773498484,
+      "test1": 0.19731365608223148,
+      "test2": 0.07785646072407858,
+      "test3": 0.2692301162939288
     },
     {
       "method": "salsa",
       "options": {
         "restart": 0.5
       },
-      "validation": 0.1995603681555052,
-      "test1": 0.20940366376518552,
-      "test2": 0.1094888083795755,
-      "test3": 0.3501530404570833
+      "validation": 0.20544733586374522,
+      "test1": 0.24501420914687477,
+      "test2": 0.1233447293472168,
+      "test3": 0.31163820549401944
     },
     {
       "method": "salsa",
       "options": {
         "restart": 0.25
       },
-      "validation": 0.19846868463074227,
-      "test1": 0.19471147207820405,
-      "test2": 0.1204637296749333,
-      "test3": 0.3327936564945783
+      "validation": 0.21095855910311084,
+      "test1": 0.23509166205010504,
+      "test2": 0.13210395042336745,
+      "test3": 0.28323690810674385
     },
     {
       "method": "ease",
       "options": {
         "lam": 5
       },
-      "validation": 0.18405190522845757,
-      "test1": 0.21848457345932293,
-      "test2": 0.0909252925403715,
-      "test3": 0.37604131541219815
+      "validation": 0.17294715016582315,
+      "test1": 0.24667548980471626,
+      "test2": 0.09605874337048208,
+      "test3": 0.3368003345168723
     },
     {
       "method": "ease",
       "options": {
         "lam": 20
       },
-      "validation": 0.1900014433546494,
-      "test1": 0.22696588039446752,
-      "test2": 0.10470400677555214,
-      "test3": 0.3757199325361155
+      "validation": 0.19114027130153183,
+      "test1": 0.25170067792122197,
+      "test2": 0.10660466771631656,
+      "test3": 0.33531847044709445
     },
     {
       "method": "ease",
       "options": {
         "lam": 100
       },
-      "validation": 0.1853646235526116,
-      "test1": 0.21410843077223024,
-      "test2": 0.10386375451782343,
-      "test3": 0.34752222949516837
-    },
-    {
-      "method": "ials",
-      "options": {
-        "factors": 32,
-        "reg": 1
-      },
-      "validation": 0.18647736524668454,
-      "test1": 0.2228548698738612,
-      "test2": 0.1149928026534746,
-      "test3": 0.33720714030816207
+      "validation": 0.2025185649792979,
+      "test1": 0.2402204012860247,
+      "test2": 0.11223089216393405,
+      "test3": 0.3132517150331794
     },
     {
       "method": "ials",
       "options": {
         "factors": 64,
-        "reg": 10
+        "reg": 100,
+        "alpha": 40
       },
-      "validation": 0.18478295775779013,
-      "test1": 0.223891882755772,
-      "test2": 0.09633529356278592,
-      "test3": 0.34847198812403024
+      "validation": 0.2029587220644147,
+      "test1": 0.22878122267547726,
+      "test2": 0.12010226111687114,
+      "test3": 0.30301951725968646
     },
     {
-      "method": "ials",
+      "method": "gfcf",
       "options": {
-        "factors": 128,
-        "reg": 10
+        "vectors": 16,
+        "weight": 1
       },
-      "validation": 0.18158332765217008,
-      "test1": 0.21230949680002884,
-      "test2": 0.07419925461593238,
-      "test3": 0.3191994567030651
+      "validation": 0.19817740883083754,
+      "test1": 0.23721923989339738,
+      "test2": 0.12288737072873511,
+      "test3": 0.28863042477777545
     },
     {
       "method": "p3",
       "options": {
         "half_life": 2
       },
-      "validation": 0.2128427848924713,
-      "test1": 0.22166151676407594,
-      "test2": 0.12302292351361803,
-      "test3": 0.2987587427639253
+      "validation": 0.20806714134785537,
+      "test1": 0.2541092599838866,
+      "test2": 0.13600378128356325,
+      "test3": 0.2736022165376649
     },
     {
       "method": "p3",
       "options": {
         "half_life": 4
       },
-      "validation": 0.21370209032224718,
-      "test1": 0.22042297934478575,
-      "test2": 0.11756112718199609,
-      "test3": 0.34529026269586627
+      "validation": 0.20420359595983884,
+      "test1": 0.253923585803935,
+      "test2": 0.1316064583430151,
+      "test3": 0.2983451340473218
     },
     {
       "method": "p3",
       "options": {
         "half_life": 8
       },
-      "validation": 0.2099476576497099,
-      "test1": 0.21907305635717925,
-      "test2": 0.11249231389474505,
-      "test3": 0.36285733492751077
+      "validation": 0.2007480697303731,
+      "test1": 0.2543110939695308,
+      "test2": 0.12719127038310013,
+      "test3": 0.3265000389118127
     }
   ]
 }

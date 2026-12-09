@@ -1,6 +1,6 @@
 {
-  "collected_at": "2026-10-14T09:55:21.565231+00:00",
-  "papers": 3595,
+  "collected_at": "2026-12-08T11:53:38.088798+00:00",
+  "papers": 3502,
   "reviews": 1320,
   "topics": [
     "graph neural networks",
@@ -12,11 +12,11 @@
     "reinforcement learning",
     "knowledge graphs"
   ],
-  "selection": "First 400 relevance-ranked OpenAlex works per query, English, publication date <= 2025-12-31; union with PeerRead ICLR 2017.",
+  "selection": "First 400 relevance-ranked OpenAlex works per query, English, publication date <= 2025-12-31; union with PeerRead ICLR 2017 and the OpenAlex works of its papers; records with the same title and first author merged.",
   "openalex": "https://api.openalex.org/works",
   "peerread_commit": "9bb37751781a900cee9e74ec3105997732c8e8e5",
   "files": {
-    "papers": "d5441933d4b020494eb5c7a61574bf0d8fda285b12a2271a93726a3011d9d85b",
-    "reviews": "9b11667c887cdeeefef31bd6ebe76f30b84cbc03975687bc0bafd853c613ddb1"
+    "papers": "4174fc9b58be0f4d49cb629212c1270020e3c174643764271e98c728cd709ac8",
+    "reviews": "b506faf97c8e6cd2fb93d85f7a1b23131b40d16c4454a4210055ddee924afe8a"
   }
 }

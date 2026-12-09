@@ -33,13 +33,10 @@ evaluate:
 	uv run python -m scripts.benchmark_recommend
 	uv run python scripts/evaluate_catalog.py
 	uv run python -m scripts.check_future_cociting
-# Language models rerank the candidates of rank fusion: a local GGUF model for the SLM, and LLM_BASE_URL,
+# Language models rerank the first 100 candidates of rank fusion: a local GGUF model for the SLM, and LLM_BASE_URL,
 # LLM_API_KEY and LLM_MODEL for the LLM. Answers are cached, so a rerun with the same prompts makes no API call.
 rankers:
-	uv run --with llama-cpp-python python -m scripts.evaluate_slm_ranker
 	uv run --with llama-cpp-python python -m scripts.evaluate_slm_ranker --pool 100
-	uv run python -m scripts.evaluate_llm_ranker
-	uv run python -m scripts.evaluate_llm_ranker --graph
 	uv run python -m scripts.evaluate_llm_ranker --graph --pool 100
 
 figures:

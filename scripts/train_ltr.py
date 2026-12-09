@@ -7,9 +7,9 @@ give the tasks: hide a third of a paper's references, or predict what an author 
 Links hidden by Test 3 are removed from every training graph.
 
     uv run python -m scripts.train_ltr                     # the model of the app
-    uv run --with xgboost-cpu python -m scripts.train_ltr --compare-learners   # other learners and an ablation
+    uv run --with xgboost-cpu python -m scripts.train_ltr --compare-learners   # other learners and two ablations
 
-Run scripts/embed_corpus.py first."""
+Run scripts/embed_corpus.py first, for the two embedding signals of one ablation."""
 import argparse
 import json
 import pickle
@@ -33,8 +33,7 @@ VALIDATION_CUTOFF = 2018
 WINDOW = 2
 MASKS = ("a", "b", "c")
 PARAMS = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=100, l2_regularization=1.0)
-LEARNERS = ("logistic", "hgb_no_ranks", "hgb_no_embedding", "hgb", "xgb", "xgb_rank")
-EMBEDDING = [SIGNALS.index("embedding_profile"), SIGNALS.index("embedding_closest")]
+LEARNERS = ("logistic", "hgb_no_ranks", "hgb_embedding", "hgb", "xgb", "xgb_rank")
 
 
 def masked_tasks(papers, engine, cutoff, last, masks):
@@ -80,10 +79,19 @@ def learner(name):
     return XGBRanker(objective="rank:ndcg", **xgb) if name == "xgb_rank" else XGBClassifier(**xgb)
 
 
+def signals(engine, seeds):
+    """Candidate ids and their signals, followed by two embedding signals that only one ablation reads: the cosine
+    similarity of a candidate's bge-small vector to the mean vector of the library and to the closest saved paper."""
+    ids, x = candidates(engine, seeds)
+    mine, library = engine.vectors[[engine.pos[p] for p in ids]], engine.vectors[[engine.pos[s] for s in seeds]]
+    profile = library.mean(axis=0)
+    profile /= np.linalg.norm(profile) or 1
+    return ids, np.column_stack([x, mine @ profile, (mine @ library.T).max(axis=1)])
+
+
 def inputs(name, x):
-    """The signals and their ranks; the ablations drop the ranks or the two embedding signals."""
-    if name == "hgb_no_embedding":
-        x = np.delete(x, EMBEDDING, axis=1)
+    """The signals and their ranks. One ablation adds the two embedding signals, the other drops the ranks."""
+    x = x if name == "hgb_embedding" else x[:, :len(SIGNALS)]
     return x if name == "hgb_no_ranks" else with_ranks(x)
 
 
@@ -114,13 +122,13 @@ def training_tables(papers):
     tables, counts = {}, {}
     start = time.time()
     for cutoff in TRAIN_CUTOFFS:
-        engine = cut_engine(papers, cutoff)
+        engine = cut_engine(papers, cutoff, vectors=True)
         last = min(cutoff + WINDOW, 2020)
         masks = MASKS if cutoff != VALIDATION_CUTOFF else MASKS[:1]
         tasks = list(masked_tasks(papers, engine, cutoff, last, masks)) + list(author_tasks(papers, engine, cutoff, last))
         xs, ys = [], []
         for seeds, targets in tasks:
-            ids, x = candidates(engine, seeds, engine.vectors)
+            ids, x = signals(engine, seeds)
             xs.append(x)
             ys.append(np.array([pid in targets for pid in ids]))
         tables[cutoff], counts[cutoff] = (xs, ys), len(tasks)
@@ -129,36 +137,46 @@ def training_tables(papers):
 
 
 def test_tasks(papers, without_test3, split):
-    """Candidates and signals of every frozen test task, with the rank fusion nDCG@10 of the same task."""
+    """Candidates and signals of every frozen test task, with the nDCG@10 of rank fusion and of the walk on the same
+    task."""
     test1 = json.loads((ROOT / "artifacts/temporal_recovery.json").read_text())["observations"]
     test2 = json.loads((ROOT / "artifacts/author_next.json").read_text())["observations"]
-    test3 = json.loads((ROOT / "artifacts/random_split.json").read_text())["observations"]
-    fusion3 = {t["source"]: t["methods"]["fusion"]["ndcg"] for t in test3}
-    cut, full = cut_engine(papers, 2020), engine_with_vectors(without_test3)
-    suites = {"test1": (cut, [(t["seeds"], t["targets"], t["methods"]["fusion"]["ndcg"], None) for t in test1]),
-              "test2": (cut, [(t["seeds"], t["targets"], t["methods"]["fusion"]["ndcg"], None) for t in test2]),
-              "test3": (full, [(t["seeds"], t["relevant"], fusion3[t["paper_id"]], t["paper_id"]) for t in split])}
-    return {name: [(candidates(engine, seeds, engine.vectors), set(targets), fusion, source)
-                   for seeds, targets, fusion, source in tasks]
+    test3 = {t["source"]: t for t in json.loads((ROOT / "artifacts/random_split.json").read_text())["observations"]}
+
+    def baselines(t):
+        return t["methods"]["fusion"]["ndcg"], t["methods"]["walk"]["ndcg"]
+
+    cut, full = cut_engine(papers, 2020, vectors=True), engine_with_vectors(without_test3)
+    suites = {"test1": (cut, [(t["seeds"], t["targets"], *baselines(t), None) for t in test1]),
+              "test2": (cut, [(t["seeds"], t["targets"], *baselines(t), None) for t in test2]),
+              "test3": (full, [(t["seeds"], t["relevant"], *baselines(test3[t["paper_id"]]), t["paper_id"])
+                               for t in split])}
+    return {name: [(signals(engine, seeds), set(targets), fusion, walk, source)
+                   for seeds, targets, fusion, walk, source in tasks]
             for name, (engine, tasks) in suites.items()}
 
 
+def paired(a, b):
+    delta = list(np.array(a) - np.array(b))
+    return dict(mean=float(np.mean(delta)), ci95=bootstrap_mean(delta))
+
+
 def score(name, model, tasks):
-    """Mean nDCG@10 and Hit@10 on the frozen tasks of one test, and the paired difference from rank fusion."""
+    """Mean nDCG@10 and Hit@10 on the frozen tasks of one test, and the paired differences from rank fusion and the
+    walk."""
     rows = []
-    for (ids, x), targets, fusion, source in tasks:
+    for (ids, x), targets, fusion, walk, source in tasks:
         order = [ids[i] for i in np.argsort(-scores(name, model, x), kind="stable") if ids[i] != source][:10]
-        rows.append((ranking_metrics(order, targets)["ndcg_at_10"], float(bool(set(order) & targets)), fusion))
+        rows.append((ranking_metrics(order, targets)["ndcg_at_10"], float(bool(set(order) & targets)), fusion, walk))
     a = np.array(rows)
-    delta = list(a[:, 0] - a[:, 2])
     return dict(tasks=len(rows), ndcg=float(a[:, 0].mean()), hit=float(a[:, 1].mean()), fusion_ndcg=float(a[:, 2].mean()),
-                minus_fusion=dict(mean=float(np.mean(delta)), ci95=bootstrap_mean(delta)), per_task=list(a[:, 0]))
+                minus_fusion=paired(a[:, 0], a[:, 2]), minus_walk=paired(a[:, 0], a[:, 3]), per_task=list(a[:, 0]))
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--compare-learners", action="store_true",
-                        help="compare other learners and gradient boosting without the ranks or the embedding signals")
+                        help="compare other learners, and gradient boosting without the ranks or with embedding signals")
     args = parser.parse_args()
     start = time.time()
     papers = [json.loads(line) for line in (ROOT / "data/papers.jsonl").open() if line.strip()]
@@ -192,8 +210,7 @@ def main():
                    learners={n: public(r) for n, r in results.items()})
         for n, r in results.items():  # paired difference from the gradient boosting model of the app
             for s, t in r["test"].items():
-                d = list(np.array(t["per_task"]) - np.array(base[s]["per_task"]))
-                out["learners"][n]["test"][s]["minus_hgb"] = dict(mean=float(np.mean(d)), ci95=bootstrap_mean(d))
+                out["learners"][n]["test"][s]["minus_hgb"] = paired(t["per_task"], base[s]["per_task"])
         (ROOT / "artifacts/ltr_learners.json").write_text(json.dumps(out, indent=2))
     else:
         out = dict(signals=SIGNALS, params=PARAMS, tasks_per_cutoff=counts, validation_cutoff=VALIDATION_CUTOFF,
