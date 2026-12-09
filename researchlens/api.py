@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from researchlens import embedding
-from researchlens.catalog import Catalog
+from researchlens.catalog import Catalog, title_key
 from researchlens.discovery import discovery_router, resolve_references
 from researchlens.evaluation import results_table
 from researchlens.ltr import LTRModel
@@ -156,10 +156,22 @@ def create_app(data_dir=None, db_path=None):
         return items
 
     def with_reviews(items):
-        """How many reviews of each label a suggested paper has, from the reviewers' own scores."""
+        """How many reviews of each label a suggested paper has, from the reviewers' own scores and as the classifier
+        reads the review texts."""
         for item in items:
-            labels = [rating_label(r["rating"]) for r in app.state.reviews.get(item["id"], [])]
-            item["review_labels"] = {label: labels.count(label) for label in LABELS if label in labels}
+            reviews = app.state.reviews.get(item["id"], [])
+            by_score = [rating_label(r["rating"]) for r in reviews]
+            item["review_labels"] = {label: by_score.count(label) for label in LABELS if label in by_score}
+            if reviews and app.state.model is not None:
+                read = [predict(app.state.model, r["text"])["label"] for r in reviews]
+                item["predicted_labels"] = {label: read.count(label) for label in LABELS if label in read}
+        return items
+
+    def with_title_notes(items, seeds):
+        """A suggestion with the title of a saved paper is often another edition or a review of it, so it says so."""
+        saved = {title_key(engine().papers[engine().pos[s]]["title"]) for s in seeds if s in engine().pos}
+        for item in items:
+            item["same_title_as_saved"] = title_key(item["title"]) in saved
         return items
 
     def known(pid):
@@ -245,7 +257,7 @@ def create_app(data_dir=None, db_path=None):
             result = engine().recommend(body.seeds, body.limit, method, body.diversity, app.state.ltr)
         except ValueError as e:
             raise HTTPException(422, str(e))
-        return dict(result, method=method, items=with_reviews(with_arxiv(result["items"])))
+        return dict(result, method=method, items=with_title_notes(with_reviews(with_arxiv(result["items"])), body.seeds))
 
     @app.get("/api/library")
     def library(request: Request):

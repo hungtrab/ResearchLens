@@ -1,28 +1,28 @@
 {
   "graph": {
-    "papers": 3502,
-    "edges": 13557,
-    "communities": 544,
-    "isolates": 522,
-    "largest_component": 2951,
-    "abstracts": 2679,
+    "papers": 3439,
+    "edges": 13358,
+    "communities": 530,
+    "isolates": 509,
+    "largest_component": 2901,
+    "abstracts": 2661,
     "sources": {
-      "OpenAlex": 3078,
+      "OpenAlex": 3015,
       "PeerRead": 424
     },
     "years": {
       "1960": 1,
       "1961": 3,
-      "1962": 2,
+      "1962": 1,
       "1963": 2,
       "1964": 1,
       "1965": 2,
-      "1966": 3,
+      "1966": 2,
       "1967": 1,
       "1968": 1,
       "1969": 1,
       "1970": 1,
-      "1971": 6,
+      "1971": 5,
       "1972": 2,
       "1973": 2,
       "1974": 2,
@@ -32,59 +32,59 @@
       "1979": 1,
       "1981": 2,
       "1982": 2,
-      "1983": 7,
+      "1983": 6,
       "1984": 1,
       "1985": 3,
       "1986": 3,
       "1987": 1,
       "1988": 4,
       "1989": 4,
-      "1990": 4,
-      "1991": 8,
-      "1992": 19,
-      "1993": 9,
+      "1990": 3,
+      "1991": 7,
+      "1992": 18,
+      "1993": 8,
       "1994": 18,
       "1995": 11,
       "1996": 17,
-      "1997": 22,
-      "1998": 23,
-      "1999": 22,
-      "2000": 21,
-      "2001": 17,
-      "2002": 28,
-      "2003": 27,
-      "2004": 35,
+      "1997": 21,
+      "1998": 22,
+      "1999": 21,
+      "2000": 20,
+      "2001": 16,
+      "2002": 27,
+      "2003": 25,
+      "2004": 34,
       "2005": 38,
-      "2006": 22,
-      "2007": 49,
-      "2008": 48,
-      "2009": 43,
-      "2010": 63,
-      "2011": 52,
-      "2012": 85,
-      "2013": 66,
-      "2014": 68,
+      "2006": 21,
+      "2007": 48,
+      "2008": 47,
+      "2009": 41,
+      "2010": 62,
+      "2011": 46,
+      "2012": 82,
+      "2013": 64,
+      "2014": 66,
       "2015": 100,
-      "2016": 325,
-      "2017": 424,
-      "2018": 205,
-      "2019": 255,
-      "2020": 264,
-      "2021": 261,
-      "2022": 211,
-      "2023": 272,
-      "2024": 239,
+      "2016": 323,
+      "2017": 423,
+      "2018": 202,
+      "2019": 253,
+      "2020": 261,
+      "2021": 255,
+      "2022": 206,
+      "2023": 270,
+      "2024": 236,
       "2025": 69
     },
     "topics": {
-      "graph neural networks": 392,
-      "information retrieval": 378,
-      "recommender systems": 378,
-      "sentiment analysis": 387,
+      "graph neural networks": 390,
+      "information retrieval": 343,
+      "recommender systems": 368,
+      "sentiment analysis": 385,
       "large language models": 394,
-      "deep learning": 388,
-      "reinforcement learning": 382,
-      "knowledge graphs": 379,
+      "deep learning": 385,
+      "reinforcement learning": 374,
+      "knowledge graphs": 376,
       "peer review": 424
     },
     "top_papers": [
@@ -107,8 +107,8 @@
         "source": "OpenAlex",
         "url": "https://openalex.org/W1569296262",
         "open_access": false,
-        "pagerank": 0.022171728888730938,
-        "authority": 0.0012822112158911317,
+        "pagerank": 0.022880040352236262,
+        "authority": 0.0013303348690634595,
         "community": 0,
         "local_citations": 32
       },
@@ -149,8 +149,8 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.1038/nature14236",
         "open_access": false,
-        "pagerank": 0.018059944269926895,
-        "authority": 0.016038438973107833,
+        "pagerank": 0.01820705652875808,
+        "authority": 0.01660205292432978,
         "community": 0,
         "local_citations": 153
       },
@@ -174,8 +174,8 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.1145/945645.945658",
         "open_access": false,
-        "pagerank": 0.01617223335506203,
-        "authority": 0.0003235766561734355,
+        "pagerank": 0.016705838643180003,
+        "authority": 0.00032601497899465077,
         "community": 3,
         "local_citations": 34
       },
@@ -200,9 +200,9 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.1038/nature14539",
         "open_access": true,
-        "pagerank": 0.014910112238573572,
-        "authority": 0.024505922846409654,
-        "community": 6,
+        "pagerank": 0.015018553407030039,
+        "authority": 0.025444532212620483,
+        "community": 1,
         "local_citations": 260
       },
       {
@@ -228,9 +228,9 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.1109/tnn.2008.2005605",
         "open_access": true,
-        "pagerank": 0.013762404127291388,
-        "authority": 0.015471141153814304,
-        "community": 1,
+        "pagerank": 0.013829651154243519,
+        "authority": 0.01615441407882401,
+        "community": 2,
         "local_citations": 164
       },
       {
@@ -253,8 +253,8 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.1109/tnn.1998.712192",
         "open_access": false,
-        "pagerank": 0.012509263415677175,
-        "authority": 0.013941847642333995,
+        "pagerank": 0.013009989123191061,
+        "authority": 0.014410770484642486,
         "community": 0,
         "local_citations": 173
       },
@@ -282,9 +282,9 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.1109/wi.2005.67",
         "open_access": false,
-        "pagerank": 0.010297611743142818,
-        "authority": 0.000586079434558893,
-        "community": 1,
+        "pagerank": 0.01035031157947613,
+        "authority": 0.000610310561973196,
+        "community": 2,
         "local_citations": 9
       },
       {
@@ -309,9 +309,9 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.1609/aaai.v28i1.8870",
         "open_access": true,
-        "pagerank": 0.008940638896633464,
-        "authority": 0.01506231074993251,
-        "community": 4,
+        "pagerank": 0.009011030178607512,
+        "authority": 0.015690548526487866,
+        "community": 5,
         "local_citations": 93
       },
       {
@@ -335,10 +335,10 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.3115/1220575.1220619",
         "open_access": true,
-        "pagerank": 0.008425962249663464,
-        "authority": 0.0011741219670844143,
+        "pagerank": 0.008601026504538983,
+        "authority": 0.001169333809169841,
         "community": 3,
-        "local_citations": 85
+        "local_citations": 84
       },
       {
         "id": "W1832221731",
@@ -362,26 +362,26 @@
         "source": "OpenAlex",
         "url": "https://doi.org/10.21236/ada439541",
         "open_access": false,
-        "pagerank": 0.008250191019424716,
-        "authority": 0.0014178257430748449,
-        "community": 2,
+        "pagerank": 0.008361638488196729,
+        "authority": 0.0012919841819648023,
+        "community": 4,
         "local_citations": 28
       }
     ],
     "community_sizes": {
-      "0": 474,
-      "1": 419,
-      "2": 385,
-      "3": 372,
-      "4": 341,
-      "5": 333,
-      "6": 287,
-      "7": 247,
-      "8": 61,
-      "9": 27,
+      "0": 410,
+      "1": 410,
+      "2": 409,
+      "3": 371,
+      "4": 348,
+      "5": 337,
+      "6": 328,
+      "7": 242,
+      "8": 26,
+      "9": 20,
       "10": 8,
-      "11": 5,
-      "12": 3,
+      "11": 3,
+      "12": 2,
       "13": 2,
       "14": 2,
       "15": 2,
@@ -390,7 +390,7 @@
       "18": 2,
       "19": 2,
       "20": 2,
-      "21": 2,
+      "21": 1,
       "22": 1,
       "23": 1,
       "24": 1,
@@ -898,21 +898,7 @@
       "526": 1,
       "527": 1,
       "528": 1,
-      "529": 1,
-      "530": 1,
-      "531": 1,
-      "532": 1,
-      "533": 1,
-      "534": 1,
-      "535": 1,
-      "536": 1,
-      "537": 1,
-      "538": 1,
-      "539": 1,
-      "540": 1,
-      "541": 1,
-      "542": 1,
-      "543": 1
+      "529": 1
     },
     "top_venues": [
       [
@@ -925,11 +911,11 @@
       ],
       [
         "Springer eBooks",
-        111
+        102
       ],
       [
         "Lecture notes in computer science",
-        94
+        86
       ],
       [
         "ICLR 2017 submissions",
@@ -953,36 +939,36 @@
         "id": "W3003265726",
         "title": "A Survey on Knowledge Graphs: Representation, Acquisition, and Applications",
         "year": 2021,
-        "community": 4,
-        "score": 0.005022649935115446
+        "community": 5,
+        "score": 0.005146844711112727
       },
       {
         "id": "W4400111732",
         "title": "A Survey of Knowledge Graph Reasoning on Graph Types: Static, Dynamic, and Multi-Modal",
         "year": 2024,
-        "community": 4,
-        "score": 0.004340668496103604
+        "community": 5,
+        "score": 0.004450074137894835
       },
       {
         "id": "W3010336026",
         "title": "Knowledge Graphs",
         "year": 2021,
-        "community": 4,
-        "score": 0.004054007474361167
+        "community": 5,
+        "score": 0.004156160870695254
       },
       {
         "id": "W3021393704",
         "title": "A Survey on Knowledge Graph Embedding: Approaches, Applications and Benchmarks",
         "year": 2020,
-        "community": 4,
-        "score": 0.0036286680831306207
+        "community": 5,
+        "score": 0.003716069347423987
       },
       {
         "id": "W3138149011",
         "title": "A Survey on Knowledge Graph Embeddings for Link Prediction",
         "year": 2021,
-        "community": 4,
-        "score": 0.003599590628908148
+        "community": 5,
+        "score": 0.00369238199858754
       }
     ],
     "authorities": [
@@ -990,47 +976,47 @@
         "id": "W2919115771",
         "title": "Deep learning",
         "year": 2015,
-        "community": 6,
-        "score": 0.024505922846409654
+        "community": 1,
+        "score": 0.025444532212620483
       },
       {
         "id": "W2184957013",
         "title": "Learning Entity and Relation Embeddings for Knowledge Graph Completion",
         "year": 2015,
-        "community": 4,
-        "score": 0.016559302979237498
+        "community": 5,
+        "score": 0.01721439598975954
       },
       {
         "id": "W2145339207",
         "title": "Human-level control through deep reinforcement learning",
         "year": 2015,
         "community": 0,
-        "score": 0.016038438973107833
+        "score": 0.01660205292432978
       },
       {
         "id": "W2116341502",
         "title": "The Graph Neural Network Model",
         "year": 2008,
-        "community": 1,
-        "score": 0.015471141153814304
+        "community": 2,
+        "score": 0.01615441407882401
       },
       {
         "id": "W2283196293",
         "title": "Knowledge Graph Embedding by Translating on Hyperplanes",
         "year": 2014,
-        "community": 4,
-        "score": 0.01506231074993251
+        "community": 5,
+        "score": 0.015690548526487866
       }
     ],
     "community_summaries": [
       {
         "community": 0,
-        "size": 474,
+        "size": 410,
         "terms": [
           "reinforcement",
           "learning",
-          "deep",
-          "rl"
+          "rl",
+          "deep"
         ],
         "central": {
           "id": "W1569296262",
@@ -1039,7 +1025,21 @@
       },
       {
         "community": 1,
-        "size": 419,
+        "size": 410,
+        "terms": [
+          "deep",
+          "learning",
+          "neural",
+          "networks"
+        ],
+        "central": {
+          "id": "W2919115771",
+          "title": "Deep learning"
+        }
+      },
+      {
+        "community": 2,
+        "size": 409,
         "terms": [
           "graph",
           "neural",
@@ -1052,22 +1052,8 @@
         }
       },
       {
-        "community": 2,
-        "size": 385,
-        "terms": [
-          "recommender",
-          "systems",
-          "information",
-          "recommendation"
-        ],
-        "central": {
-          "id": "W1832221731",
-          "title": "Application of Dimensionality Reduction in Recommender System - A Case Study"
-        }
-      },
-      {
         "community": 3,
-        "size": 372,
+        "size": 371,
         "terms": [
           "sentiment",
           "analysis",
@@ -1081,7 +1067,21 @@
       },
       {
         "community": 4,
-        "size": 341,
+        "size": 348,
+        "terms": [
+          "recommender",
+          "systems",
+          "recommendation",
+          "user"
+        ],
+        "central": {
+          "id": "W1832221731",
+          "title": "Application of Dimensionality Reduction in Recommender System - A Case Study"
+        }
+      },
+      {
+        "community": 5,
+        "size": 337,
         "terms": [
           "knowledge",
           "graph",
@@ -1094,8 +1094,8 @@
         }
       },
       {
-        "community": 5,
-        "size": 333,
+        "community": 6,
+        "size": 328,
         "terms": [
           "language",
           "large",
@@ -1108,22 +1108,8 @@
         }
       },
       {
-        "community": 6,
-        "size": 287,
-        "terms": [
-          "deep",
-          "learning",
-          "image",
-          "review"
-        ],
-        "central": {
-          "id": "W2919115771",
-          "title": "Deep learning"
-        }
-      },
-      {
         "community": 7,
-        "size": 247,
+        "size": 242,
         "terms": [
           "retrieval",
           "information",
@@ -1131,18 +1117,18 @@
           "ir"
         ],
         "central": {
-          "id": "W1956559956",
-          "title": "Introduction to Modern Information Retrieval"
+          "id": "W2106365165",
+          "title": "Information filtering and information retrieval"
         }
       }
     ],
-    "pagerank_indegree_spearman": 0.9483267341523445,
-    "pagerank_external_citations_spearman": 0.5601862687673234,
-    "modularity": 0.7610946817814728,
+    "pagerank_indegree_spearman": 0.950413836656788,
+    "pagerank_external_citations_spearman": 0.5593892986809388,
+    "modularity": 0.7731750803196606,
     "direction": "citing -> cited",
     "damping": 0.85,
     "isolated_sources": {
-      "OpenAlex": 327,
+      "OpenAlex": 314,
       "PeerRead": 195
     },
     "community_algorithm": "Louvain on undirected projection, seed 42"
@@ -1190,10 +1176,10 @@
           0.5335266716038362,
           0.6264723422226965
         ],
-        "latency_ms": 3.793301159554782,
+        "latency_ms": 4.230832481213535,
         "latency_ms_ci95": [
-          3.746989042270191,
-          3.845605090498187
+          4.182195887221799,
+          4.282384816586273
         ]
       },
       {
@@ -1224,10 +1210,10 @@
           0.5748112632458554,
           0.6713544806467658
         ],
-        "latency_ms": 3.38144236515897,
+        "latency_ms": 4.0635124636658775,
         "latency_ms_ci95": [
-          3.3408188048876277,
-          3.4208093409251887
+          3.9814100588215906,
+          4.1525755210702
         ]
       },
       {
@@ -1258,10 +1244,10 @@
           0.647968797011322,
           0.7359629532339415
         ],
-        "latency_ms": 57.53598095907364,
+        "latency_ms": 32.13991056797871,
         "latency_ms_ci95": [
-          55.46218466498249,
-          59.623614286761345
+          31.399700390931685,
+          32.95679173685494
         ]
       },
       {
@@ -1292,10 +1278,10 @@
           0.6205353811604687,
           0.7115764205556682
         ],
-        "latency_ms": 59.59569398430176,
+        "latency_ms": 30.551692863421824,
         "latency_ms_ci95": [
-          57.4138812814878,
-          61.75752770145481
+          29.809308055982303,
+          31.344975990383922
         ]
       }
     ],
@@ -1592,8 +1578,8 @@
     "rating": {
       "alpha": 0.3,
       "dev_rmse": {
-        "0.1": 1.289708376441873,
-        "0.3": 1.2894792153791508,
+        "0.1": 1.2897083764418733,
+        "0.3": 1.289479215379151,
         "1": 1.3056710801798286,
         "3": 1.3483521315416604,
         "10": 1.400396196699123
@@ -1611,10 +1597,10 @@
         {
           "method": "tfidf_ridge",
           "rmse": 1.4093357050536093,
-          "mae": 1.1907058867123188,
+          "mae": 1.1907058867123184,
           "rmse_ci95": [
             1.217837437133617,
-            1.5933628534021873
+            1.593362853402187
           ]
         }
       ],
@@ -1626,38 +1612,74 @@
         ]
       }
     },
-    "limitations": "Labels come from reviewer scores, not from annotated sentences. The aspect rules have no labeled aspect benchmark."
+    "aspect_scores": {
+      "reviews": 234,
+      "aspects": {
+        "novelty": {
+          "peerread_aspect": "originality",
+          "reviews": 141,
+          "with_sentence": 84,
+          "low": 20,
+          "high": 24,
+          "balanced_accuracy": 0.4625,
+          "spearman_with_rating": 0.007545316350452526
+        },
+        "soundness": {
+          "peerread_aspect": "soundness_correctness",
+          "reviews": 109,
+          "with_sentence": 27,
+          "low": 3,
+          "high": 6,
+          "balanced_accuracy": 0.6666666666666666,
+          "spearman_with_rating": -0.04766705490034801
+        },
+        "clarity": {
+          "peerread_aspect": "clarity",
+          "reviews": 118,
+          "with_sentence": 76,
+          "low": 7,
+          "high": 46,
+          "balanced_accuracy": 0.5124223602484472,
+          "spearman_with_rating": -0.0037737408266230784
+        }
+      }
+    },
+    "limitations": "Labels come from reviewer scores, not from annotated sentences. PeerRead's aspect scores are given per review, not per sentence."
   },
   "latency": {
     "scope": "Warm in-process search with filtering, ranking and top 20 serialization; no HTTP. Eight queries, ten repetitions, one process. The searches by embedding include embedding the query on the CPU.",
+    "load_average_1min": [
+      8.76171875,
+      10.2529296875
+    ],
     "summary": [
       {
         "method": "bm25",
         "runs": 80,
-        "p50_ms": 6.699747464153916,
-        "p95_ms": 7.99514637037646
+        "p50_ms": 7.888132007792592,
+        "p95_ms": 10.78705749241635
       },
       {
         "method": "tfidf",
         "runs": 80,
-        "p50_ms": 6.868403987027705,
-        "p95_ms": 8.023698462056927
+        "p50_ms": 8.349799492862076,
+        "p95_ms": 10.784215744934045
       },
       {
         "method": "embedding",
         "runs": 80,
-        "p50_ms": 57.86777051980607,
-        "p95_ms": 86.92212502355687
+        "p50_ms": 33.814963506301865,
+        "p95_ms": 46.45327947218902
       },
       {
         "method": "bm25_embedding",
         "runs": 80,
-        "p50_ms": 65.09667952195741,
-        "p95_ms": 95.28857153200079
+        "p50_ms": 24.973244522698224,
+        "p95_ms": 48.55874251807108
       }
     ]
   },
-  "generated_at": "2026-12-08T13:06:59.881055+00:00",
+  "generated_at": "2026-12-09T19:05:28.463814+00:00",
   "seed": 42,
   "environment": {
     "python": "3.11.16",
@@ -1668,6 +1690,6 @@
     "sklearn": "1.9.1",
     "networkx": "3.6.1"
   },
-  "corpus_sha256": "4174fc9b58be0f4d49cb629212c1270020e3c174643764271e98c728cd709ac8",
-  "reviews_sha256": "b506faf97c8e6cd2fb93d85f7a1b23131b40d16c4454a4210055ddee924afe8a"
+  "corpus_sha256": "e0c069992ff29d2497f5e8693f51cd7ca19d643e1f589bc712f88822b198018c",
+  "reviews_sha256": "2bce89c954271582b4614e024401527e4e384124befbc955797b0878c379cd48"
 }

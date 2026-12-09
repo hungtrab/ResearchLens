@@ -15,19 +15,19 @@ A student saves a few papers on a topic. ResearchLens ranks the other papers of 
 
 The project uses the three parts of the course.
 
-- **Crawling.** A harvester for the OpenAlex API collected the 3,502 papers of the corpus around eight topic queries, together with the 427 ICLR 2017 papers of the PeerRead data set, which we downloaded and looked up on OpenAlex by title. The corpus has 13,557 citation links. A crawler for the arXiv API looks up the abstracts the corpus lacks; it follows the API terms, at most one request every five seconds. A crawler for the official paper lists of seven AI conferences, with AAAI added from OpenAlex, built a catalog of 132,097 papers from 2020 to 2026; it reads robots.txt first and skips the paths it disallows.
+- **Crawling.** A harvester for the OpenAlex API collected the 3,439 papers of the corpus around eight topic queries, together with the 427 ICLR 2017 papers of the PeerRead data set, which we downloaded and looked up on OpenAlex by title. The corpus has 13,358 citation links. A crawler for the arXiv API looks up the abstracts the corpus lacks; it follows the API terms, at most one request every five seconds. A crawler for the official paper lists of seven AI conferences, with AAAI added from OpenAlex, built a catalog of 132,097 papers from 2020 to 2026; it reads robots.txt first and skips the paths it disallows.
 - **Link analysis.** Citations are treated like hyperlinks: PageRank, personalized PageRank, HITS, Louvain communities, cocitation and a random walk on the citation graph.
-- **Content and opinion mining.** TF-IDF, BM25 and a small embedding model (bge-small-en-v1.5, run on the CPU) over titles and abstracts, and opinion mining of 1,320 peer reviews first posted on OpenReview (PeerRead ICLR 2017): a label for each review, a predicted reviewer score, and the sentences about novelty, soundness, evaluation, clarity and reproducibility. A suggestion with peer reviews shows how many reviewers called it critical, mixed or positive, and the paper view shows the reviews.
+- **Content and opinion mining.** TF-IDF, BM25 and a small embedding model (bge-small-en-v1.5, run on the CPU) over titles and abstracts, and opinion mining of 1,320 peer reviews first posted on OpenReview (PeerRead ICLR 2017): a label for each review, a predicted reviewer score, and the sentences about novelty, soundness, evaluation, clarity and reproducibility. A suggestion with peer reviews shows how many of them are critical, mixed or positive, by the reviewers' scores and by the classifier, and the paper view shows the reviews.
 
-The recommender reads the citation graph the way a recommender system reads user and item data: a citing paper is a user, and the papers it cites are its items. The default ranking is a learning to rank model, gradient boosting over nine signals of the graph and the text, trained on 2,038 tasks built from older years. One of its signals is a random walk from the saved papers, personalized SALSA (Lempel and Moran, 2000), which steps to a paper citing a saved paper, then to another paper it cites, and repeats. The walk was chosen on validation tasks only, among the random walks P3, RP3beta and personalized SALSA, the linear item model EASE, the matrix factorization iALS and the graph filter GF-CF.
+The recommender reads the citation graph the way a recommender system reads user and item data: a citing paper is a user, and the papers it cites are its items. The default ranking is a learning to rank model, gradient boosting over nine signals of the graph and the text, trained on 2,006 tasks built from older snapshots of the graph. One of its signals is a random walk from the saved papers, P3 (Cooper et al., 2014) with a time weight: it steps to a paper citing a saved paper, then to another paper that one cites, and a citing paper counts half for every two years of age. The walk was chosen on 1,216 tasks from the graph cut at each year from 2010 to 2018, never on the tests, among the random walks P3, RP3beta and personalized SALSA, the linear item model EASE, the matrix factorization iALS and the graph filter GF-CF.
 
 | nDCG@10 | Test 1, temporal split | Test 2, author history | Test 3, random split |
 |---|---|---|---|
-| Cocitation | 0.213 | 0.110 | 0.255 |
-| Random walk (SALSA) | 0.235 | 0.132 | 0.283 |
-| Learning to rank | 0.265 | 0.153 | 0.253 |
+| Cocitation | 0.212 | 0.110 | 0.289 |
+| Random walk (P3, time weighted) | 0.256 | 0.135 | 0.236 |
+| Learning to rank | 0.263 | 0.149 | 0.231 |
 
-Learning to rank is best on the two tests that predict later citations; on random hidden links the walk alone is better. Small and large language models that rerank the same candidates do not beat it. The details are in the report and in [RESULTS.md](RESULTS.md).
+On the two tests that predict later citations, the walk beats cocitation and learning to rank is best, though its lead over the walk is within noise. On random hidden links cocitation is best. The walk and learning to rank lose there on the papers written up to 2020, likely because they favor what the newest papers cite. Small and large language models that rerank the same candidates do not beat learning to rank. The details are in the report and in [RESULTS.md](RESULTS.md).
 
 The app follows the demo flow of the proposal: search, save papers, get recommendations with their evidence, open a paper with its reviews, explore its citations and read the dashboard.
 
@@ -39,6 +39,8 @@ Requires Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). The data sna
 make install    # uv sync --frozen --extra dev
 make run        # http://127.0.0.1:8765
 ```
+
+The app listens on port 8765, not on the usual 8000, so open http://127.0.0.1:8765 in a browser.
 
 Or with Docker:
 

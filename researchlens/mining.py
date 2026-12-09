@@ -20,7 +20,7 @@ RECOMMEND_METHODS = ("ltr", "walk", "cocitation", "fusion", "hybrid", "ppr", "co
 PPR_METHODS = ("ltr", "fusion", "hybrid", "ppr")  # personalized PageRank is the slow step; only these read it
 SEARCH_METHODS = ("bm25_embedding", "embedding", "bm25", "tfidf", "pagerank")
 RRF_K = 60
-RESTART = 0.25  # chance that the walk returns to the saved papers after each round, chosen by scripts/evaluate_walks.py
+HALF_LIFE = 2  # years after which a citing paper counts half as much in the walk, chosen by scripts/evaluate_walks.py
 DEPTH = 100  # search by embedding keeps this many papers closest to the query; the merged search, this many per list
 
 
@@ -274,19 +274,16 @@ class MiningEngine:
                 cociting.setdefault(candidate, []).append({"paper_id": source, "seed_id": shared_seed})
         return cociting
 
-    def walk_scores(self, seeds, restart=RESTART, rounds=20):
-        """Personalized SALSA. A round is two uniform random steps: from a paper to one that cites it, then to one
-        that this paper cites. The walk starts at the saved papers and goes on after each round with probability
-        1 - restart. A paper scores the sum of its probabilities over the rounds."""
-        mass, total = np.zeros(len(self.ids)), np.zeros(len(self.ids))
-        mass[[self.pos[s] for s in seeds]] = 1
+    def walk_scores(self, seeds, half_life=HALF_LIFE):
+        """P3 with a time weight. Two uniform random steps: from a saved paper to a paper that cites it, then to a
+        paper that this one cites. A citing paper counts half as much for every half_life years before the newest
+        paper of the corpus, so recent citing papers count most."""
+        start = np.zeros(len(self.ids))
+        start[[self.pos[s] for s in seeds]] = 1
         cited_by = np.maximum(np.asarray(self.links.sum(axis=0)).ravel(), 1)
         references = np.maximum(np.asarray(self.links.sum(axis=1)).ravel(), 1)
-        for _ in range(rounds):
-            mass = self.links.T @ ((self.links @ (mass / cited_by)) / references)
-            total += mass
-            mass = (1 - restart) * mass
-        return total
+        citing = (self.links @ (start / cited_by)) * 0.5 ** ((self.years.max() - self.years) / half_life)
+        return self.links.T @ (citing / references)
 
     def content_scores(self, seeds, eligible):
         """TF-IDF cosine to the mean of the saved papers, scaled so the best candidate that is not saved scores 1."""
@@ -386,15 +383,14 @@ class MiningEngine:
             evidence = cociting.get(pid, [])
             shared = set(tokens(self.texts[i])) & seed_terms
             words = [x["term"] for x in self.keywords(pid, 20) if x["term"] in shared][:4]
-            walk_path = (f"through {plural(len(evidence), 'paper')} citing it together with a saved paper" if evidence
-                         else "reached in a later round, through papers cited together with a saved paper")
             reason = {
                 "popular": f"Global PageRank {self.pr[i]:.5f}.",
                 "content": f"Content similarity {content[i]:.3f}.",
                 "ppr": f"Personalized PageRank {ppr[i]:.3f}.",
                 "hybrid": f"0.7 × content {content[i]:.3f} + 0.3 × personalized PageRank {ppr[i]:.3f}.",
                 "cocitation": f"Cited together with a saved paper by {plural(len(evidence), 'paper')}.",
-                "walk": f"Walk score {walk[i]:.4f}, {walk_path}.",
+                "walk": f"Walk score {walk[i]:.4f}, through {plural(len(evidence), 'paper')} citing it together with "
+                        "a saved paper.",
             }.get(method)
             if method == "fusion":
                 cocited = f"cocitation rank {cocitation_rank[i]}" if i in cocitation_rank else "no cocitation"

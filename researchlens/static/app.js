@@ -205,7 +205,7 @@ document.addEventListener('click', async event => {
 
 const METHODS = {
   ltr: 'Learning to rank (default)',
-  walk: 'Random walk (SALSA)',
+  walk: 'Random walk (P3, time weighted)',
   cocitation: 'Cocitation',
   fusion: 'Rank fusion',
   hybrid: 'Hybrid (content + PPR)',
@@ -214,11 +214,18 @@ const METHODS = {
   popular: 'Popularity (PageRank)',
 };
 
+function labelCounts(labels) {
+  return Object.entries(labels || {}).map(([label, n]) => `${n} <span class="label ${label}">${label}</span>`).join(', ');
+}
+
 function reviewLine(item) {
-  const labels = Object.entries(item.review_labels || {});
-  if (!labels.length) return '';
-  const counts = labels.map(([label, n]) => `${n} <span class="label ${label}">${label}</span>`).join(', ');
-  return `<p class="meta">Peer reviews: ${counts}. <a href="${href('paper', { id: item.id })}">Read them</a></p>`;
+  if (!Object.keys(item.review_labels || {}).length) return '';
+  const read = item.predicted_labels ? `, and the classifier reads ${labelCounts(item.predicted_labels)} from the text` : '';
+  return `<p class="meta">Peer reviews: ${labelCounts(item.review_labels)} by the reviewers' scores${read}. <a href="${href('paper', { id: item.id })}">Read them</a></p>`;
+}
+
+function titleNote(item) {
+  return item.same_title_as_saved ? '<p class="meta">Same title as a saved paper, so it may be another version of it or a review of it.</p>' : '';
 }
 
 function evidence(item) {
@@ -263,7 +270,7 @@ async function showLibrary(params, isCurrent) {
     const result = await api('/recommendations', { method: 'POST', body: JSON.stringify(body) });
     if (!isCurrent()) return;
     box.innerHTML = result.items.length
-      ? result.items.map(p => paperItem(p, `<p class="reason">${esc(p.reason)}</p>${evidence(p)}${reviewLine(p)}`)).join('')
+      ? result.items.map(p => paperItem(p, `${titleNote(p)}<p class="reason">${esc(p.reason)}</p>${evidence(p)}${reviewLine(p)}`)).join('')
       : '<p class="muted">This method found no paper linked to your library. Try another method.</p>';
   }
   if (form) form.onchange = recommend;
@@ -277,8 +284,9 @@ function reviewBlock(r) {
     && `Reviewer score ${r.rating} of 10, <span class="label ${r.observed_label}">${r.observed_label}</span>`;
   const prediction = r.prediction
     && `predicted <span class="label ${r.prediction.label}">${r.prediction.label}</span>, score ${r.prediction.rating}`;
+  // Only the aspect: the sign of a sentence does not follow PeerRead's aspect scores (artifacts/results.json).
   const aspects = r.analysis.evidence.map(e =>
-    `<li><span class="label ${e.polarity}">${e.aspects.join(', ')}</span> ${esc(short(e.text, 240))}</li>`).join('');
+    `<li><span class="label">${e.aspects.join(', ')}</span> ${esc(short(e.text, 240))}</li>`).join('');
   return `<article class="review">
     <p class="meta">${meta(score, prediction, r.split === 'train' && 'a training review')}</p>
     ${aspects ? `<ul class="aspects">${aspects}</ul>` : ''}

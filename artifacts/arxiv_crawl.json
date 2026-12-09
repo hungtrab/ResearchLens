@@ -1,8 +1,8 @@
 {
-  "crawled_at": "2026-12-08T12:27:45+00:00",
+  "crawled_at": "2026-12-09T14:18:56+00:00",
   "api": "https://export.arxiv.org/api/query",
-  "searched": 1200,
-  "unique_titles": 1072,
+  "searched": 1155,
+  "unique_titles": 1060,
   "matched": 471,
   "check_set": {
     "papers": 377,
@@ -12,12 +12,12 @@
     "recall": 0.9893899204244032
   },
   "without_abstract": {
-    "papers": 823,
+    "papers": 778,
     "abstracts_filled": 98,
     "matched": 98,
-    "no_result": 474,
-    "other_titles": 203,
-    "same_title_other_authors": 48
+    "no_result": 461,
+    "other_titles": 178,
+    "same_title_other_authors": 41
   },
   "primary_categories": {
     "cs.LG": 198,

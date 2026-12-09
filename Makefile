@@ -18,9 +18,14 @@ arxiv:
 	uv run python scripts/crawl_arxiv.py
 
 # Offline evaluation. Every number in the report and slides comes from a file these steps write to artifacts/.
+# The three tests run twice: the walk choice reads their tasks and the training their walk results, and the second
+# run scores the trained model. If evaluate_walks chooses another setting, set it in researchlens/mining.py first.
 evaluate:
 	uv run python -m scripts.embed_corpus
 	uv run python scripts/evaluate.py
+	uv run python -m scripts.evaluate_random_split
+	uv run python -m scripts.evaluate_temporal
+	uv run python -m scripts.evaluate_author_next
 	uv run python -m scripts.evaluate_walks
 	uv run python -m scripts.train_ltr
 	uv run python -m scripts.evaluate_random_split

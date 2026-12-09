@@ -11,7 +11,7 @@ from researchlens.catalog import title_key
 from researchlens.embedding import digest, paper_text
 from researchlens.evaluation import TEST_FILES
 from researchlens.ltr import SIGNALS
-from researchlens.mining import RESTART
+from researchlens.mining import HALF_LIFE
 from researchlens.reviews import deduplicate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -81,11 +81,15 @@ def check_means(results):
 
 
 def check_models():
-    """The walk was chosen on validation tasks only, and the learning to rank model reads the signals the app has."""
+    """The walk was chosen on the selection tasks of older cut years, and the learning to rank model reads the signals
+    the app has."""
     walks = load("artifacts/walk_selection.json")
-    best = max(walks["settings"][1:], key=lambda s: s["validation"])  # the first row is cocitation, for reference
+    assert walks["selection_tasks"] == sum(walks["tasks_by_year"].values())
+    assert walks["selection_units"] < walks["selection_tasks"], "Tasks of one paper or author must be resampled together"
+    assert max(map(int, walks["tasks_by_year"])) < 2020, "The walk was chosen with tasks from the test years"
+    best = max(walks["settings"][1:], key=lambda s: s["selection"])  # the first row is cocitation, for reference
     assert walks["chosen"] == {"method": best["method"], "options": best["options"]}, "The walk is not the best one"
-    assert walks["chosen"] == {"method": "salsa", "options": {"restart": RESTART}}, "The app runs another walk"
+    assert walks["chosen"] == {"method": "p3", "options": {"half_life": HALF_LIFE}}, "The app runs another walk"
     assert tuple(load("artifacts/ltr_model.json")["signals"]) == SIGNALS
 
 

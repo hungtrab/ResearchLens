@@ -226,5 +226,17 @@ def test_opinion_predicts_a_reviewer_score(client):
 
 def test_a_suggestion_with_peer_reviews_counts_their_labels(client):
     result = client.post("/api/recommendations", json={"seeds": ["P1"], "method": "popular", "limit": 10}).json()
-    labels = {p["id"]: p["review_labels"] for p in result["items"]}
-    assert labels["P3"] == {"critical": 1} and labels["P2"] == {"positive": 1} and labels["P6"] == {}
+    items = {p["id"]: p for p in result["items"]}
+    assert items["P3"]["review_labels"] == {"critical": 1} and items["P2"]["review_labels"] == {"positive": 1}
+    assert items["P6"]["review_labels"] == {} and "predicted_labels" not in items["P6"]
+    # The classifier reads each review too, so both counts cover the same reviews.
+    assert sum(items["P3"]["predicted_labels"].values()) == 1 and sum(items["P2"]["predicted_labels"].values()) == 1
+
+
+def test_a_suggestion_with_the_title_of_a_saved_paper_says_so(app_config, papers):
+    papers[2]["title"] = "Graph Neural Networks."  # P3, cited by the saved paper, now shares the title of P1
+    (app_config["data_dir"] / "papers.jsonl").write_text("".join(json.dumps(p) + "\n" for p in papers))
+    with TestClient(create_app(**app_config)) as client:
+        result = client.post("/api/recommendations", json={"seeds": ["P1"], "method": "popular", "limit": 10}).json()
+        notes = {p["id"]: p["same_title_as_saved"] for p in result["items"]}
+        assert notes["P3"] and not notes["P2"]

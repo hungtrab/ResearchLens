@@ -1,5 +1,6 @@
-"""The harvester merges the records of one paper, and the catalog crawler removes LaTeX from titles."""
-from scripts.collect import merge_duplicates, person, same_paper
+"""The harvester merges the records of one paper and drops records without authors, and the catalog crawler
+removes LaTeX from titles."""
+from scripts.collect import drop_authorless, merge_duplicates, person, same_paper
 from scripts.crawl_conferences import plain_title
 
 
@@ -29,6 +30,15 @@ def test_records_of_one_paper_are_merged_with_all_their_links():
 
 def test_records_without_authors_are_never_merged():
     assert not same_paper(record("A", "Deep Learning", [], 2015), record("B", "Deep Learning", [], 2016))
+
+
+def test_records_without_authors_leave_with_the_links_to_them():
+    papers = [record("V", "Advances in Information Retrieval", [], 2019, 3, ["P"]),
+              record("P", "A Paper", ["Ann Lee"], 2018, 1, ["Q", "OUT"]),
+              record("Q", "Another Paper", ["Bo Ng"], 2020, 0, ["V", "P"])]
+    kept = {p["id"]: p for p in drop_authorless(papers)}
+    assert set(kept) == {"P", "Q"}
+    assert kept["Q"]["references"] == ["P"] and kept["P"]["references"] == ["Q", "OUT"]
 
 
 def test_catalog_titles_lose_their_latex():

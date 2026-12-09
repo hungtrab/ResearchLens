@@ -16,7 +16,7 @@ METHODS = {
     "content": "Content (TF-IDF)",
     "ppr": "Personalized PageRank",
     "cocitation": "Cocitation",
-    "walk": "Random walk (SALSA)",
+    "walk": "Random walk (P3, time weighted)",
     "hybrid": "Hybrid (content + PPR)",
     "fusion": "Rank fusion",
     "ltr": "Learning to rank",
@@ -66,13 +66,22 @@ def ranking_metrics(ranked, relevant, k=10):
     }
 
 
-def bootstrap_mean(values, seed=42, samples=2000):
-    """95% percentile interval of the mean over resampled observations."""
+def bootstrap_mean(values, seed=42, samples=2000, groups=None):
+    """95% percentile interval of the mean over resampled observations. With groups, whole groups are resampled, for
+    observations that are not independent, such as several tasks of one paper."""
     a = np.asarray(values, dtype=float)
     if not len(a):
         raise ValueError("No observations")
     rng = np.random.default_rng(seed)
-    means = a[rng.integers(0, len(a), (samples, len(a)))].mean(axis=1)
+    if groups is None:
+        means = a[rng.integers(0, len(a), (samples, len(a)))].mean(axis=1)
+    else:
+        members = {}
+        for value, group in zip(a, groups):
+            members.setdefault(group, []).append(value)
+        sums, sizes = np.array([sum(m) for m in members.values()]), np.array([len(m) for m in members.values()])
+        pick = rng.integers(0, len(sums), (samples, len(sums)))
+        means = sums[pick].sum(axis=1) / sizes[pick].sum(axis=1)
     return [float(x) for x in np.quantile(means, [0.025, 0.975])]
 
 

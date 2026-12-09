@@ -30,6 +30,8 @@ FIELDS = ("id,doi,title,publication_year,authorships,primary_location,abstract_i
           "cited_by_count,topics,open_access")
 PAGE = 200  # the largest page OpenAlex serves
 PEERREAD = "https://github.com/allenai/PeerRead/blob"
+# Scores from 1 to 5 that some PeerRead reviews give three aspects which our aspect rules also look for.
+ASPECT_SCORES = ("ORIGINALITY", "SOUNDNESS_CORRECTNESS", "CLARITY")
 AUTOCOMPLETE = "https://api.openalex.org/autocomplete/works"  # title lookups that cost no API credit
 
 
@@ -119,6 +121,13 @@ def merge_duplicates(papers):
     return records, kept
 
 
+def drop_authorless(papers):
+    """Records without authors are proceedings volumes, book reviews or entries with missing metadata, not papers
+    to read. They leave, with the citation links to them."""
+    dropped = {p["id"] for p in papers if not p["authors"]}
+    return [dict(p, references=[r for r in p["references"] if r not in dropped]) for p in papers if p["authors"]]
+
+
 def harvest(per_topic):
     """The first per_topic works of each query, in the order of OpenAlex. A work found twice keeps its first topic."""
     papers = {}
@@ -194,6 +203,7 @@ def peerread(papers):
                 except (TypeError, ValueError):
                     continue
                 reviews.append({"id": f"{pid}-r{i}", "paper_id": pid, "text": body, "rating": score,
+                                "aspect_scores": {k.lower(): int(r[k]) for k in ASPECT_SCORES if k in r},
                                 "split": path.split("/")[2], "source": "PeerRead ICLR 2017", "source_url": url})
     found = {wid for p in added for wid in openalex_matches(p)} - set(papers)
     for w in openalex_works(found):
@@ -222,13 +232,16 @@ def main():
     papers = harvest(args.per_topic)
     reviews, sha = ([], None) if args.skip_reviews else peerread(papers)
     records, kept = merge_duplicates(list(papers.values()))
+    authored = drop_authorless(records)
     reviews = [dict(r, paper_id=kept[r["paper_id"]]) for r in reviews]
-    files = {"papers": write_jsonl("papers", records), "reviews": write_jsonl("reviews", reviews)}
-    provenance = {"collected_at": datetime.now(timezone.utc).isoformat(), "papers": len(records),
+    files = {"papers": write_jsonl("papers", authored), "reviews": write_jsonl("reviews", reviews)}
+    provenance = {"collected_at": datetime.now(timezone.utc).isoformat(), "papers": len(authored),
+                  "dropped_without_authors": len(records) - len(authored),
                   "reviews": len(reviews), "topics": TOPICS,
                   "selection": f"First {args.per_topic} relevance-ranked OpenAlex works per query, English, "
                                "publication date <= 2025-12-31; union with PeerRead ICLR 2017 and the OpenAlex "
-                               "works of its papers; records with the same title and first author merged.",
+                               "works of its papers; records with the same title and first author merged; records "
+                               "without authors dropped.",
                   "openalex": "https://api.openalex.org/works", "peerread_commit": sha, "files": files}
     (ROOT / "data/provenance.json").write_text(json.dumps(provenance, indent=2))
     print(json.dumps(provenance, indent=2))

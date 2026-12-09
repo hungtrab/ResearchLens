@@ -5,6 +5,7 @@ The catalog has no relevance labels, so this measures only how fast a search ret
 """
 import hashlib
 import json
+import os
 import platform
 import sqlite3
 import tempfile
@@ -42,7 +43,7 @@ def main():
         assert stats["papers"] == manifest["papers"]
         for query in QUERIES:  # one warm up round
             catalog.search(query)
-        measurements = []
+        measurements, load = [], [os.getloadavg()[0]]  # the load average before and after, to judge the timings
         for repeat in range(5):
             for i, query in enumerate(QUERIES):
                 conference = CONFERENCES[i % len(CONFERENCES)] if repeat % 2 else None
@@ -50,13 +51,15 @@ def main():
                 result = catalog.search(query, conference=conference, limit=20)
                 measurements.append(dict(query=query, conference=conference, repeat=repeat,
                                          elapsed_ms=1000 * (time.perf_counter() - start), total=result["total"]))
+        load.append(os.getloadavg()[0])
         index_bytes = catalog.path.stat().st_size
     latency = [m["elapsed_ms"] for m in measurements]
     result = dict(generated_at=datetime.now(timezone.utc).isoformat(), source_sha256=sha, papers=stats["papers"],
                   coverage=manifest["coverage"], abstracts=sum(x["abstracts"] for x in stats["coverage"]),
                   index_build_s=build_seconds, index_bytes=index_bytes, source_bytes=source.stat().st_size,
                   latency=dict(queries=len(measurements), p50_ms=float(np.percentile(latency, 50)),
-                               p95_ms=float(np.percentile(latency, 95)), max_ms=max(latency)),
+                               p95_ms=float(np.percentile(latency, 95)), max_ms=max(latency),
+                               load_average_1min=load),
                   measurements=measurements,
                   environment=dict(python=platform.python_version(), sqlite=sqlite3.sqlite_version,
                                    platform=platform.platform(), cpu=platform.machine()),

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from researchlens.evaluation import METHODS, TEST_FILES, results_table
+from researchlens.mining import RRF_K
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = ("test1", "test2", "test3")
@@ -51,12 +52,16 @@ def main_results():
     header = ["Method", "Test 1 nDCG@10", "Hit@10", "Test 2 nDCG@10", "Hit@10", "Test 3 nDCG@10", "Hit@10",
               "Median ms"]
     precision = [[r["label"], *(f3(v) for pair in zip(r["precision"], r["map"]) for v in pair)] for r in table_rows]
+    test1, test2, test3 = (load(name) for name in TEST_FILES)
+    load_average = load("latency_recommend.json")["load_average_1min"]
     return [
         "## Main results",
-        "Test 1 keeps the papers up to 2020 and hides a third of the references of 219 later papers (826 hidden). "
-        "Test 2 predicts the papers 250 authors cite for the first time after 2020 (1,899 targets). Test 3 hides "
-        "442 random citation links of 120 papers. Every method ranks through the recommend() function of the app. "
-        "The time is the median per request, warm, in the server process.",
+        f"Test 1 keeps the papers up to 2020 and hides a third of the references of {test1['tasks']} later papers "
+        f"({test1['hidden_edges']:,} hidden). Test 2 predicts the papers {test2['authors']} authors cite for the first "
+        f"time after 2020 ({test2['targets']:,} targets). Test 3 hides {test3['hidden_links']} random citation links "
+        f"of {test3['tasks']} papers. Every method ranks through the recommend() function of the app. "
+        f"The time is the median per request, warm, in the server process, at a one minute load average of "
+        f"{load_average:.1f}.",
         table(header, rows),
         "Precision@10 is the share of the ten suggestions that are hidden papers. MAP@10 averages, over tasks, the "
         "precision at each hit in the top ten divided by the number of hidden papers.",
@@ -75,11 +80,19 @@ def paired():
               ("Learning to rank \u2212 random walk", "ltr_minus_walk"),
               ("Learning to rank \u2212 rank fusion", "ltr_minus_fusion"))
     rows = [[label, *(span(t[key]) for t in tests)] for label, key in labels]
+    periods = load("random_split.json")["by_period"]
+    period_rows = [[name, part["tasks"], *(f3(part["ndcg"][m]) for m in ("cocitation", "walk", "ltr")),
+                    span(part["walk_minus_cocitation"]), span(part["ltr_minus_cocitation"])]
+                   for name, part in (("Paper up to 2020", periods["up_to_2020"]),
+                                      ("Paper after 2020", periods["after_2020"]))]
     return [
         "## Paired differences",
         "Differences in nDCG@10 on the same tasks, with 95% paired bootstrap intervals (2,000 samples, seed 42). "
         "Bold intervals exclude zero.",
         table(["Comparison", "Test 1", "Test 2", "Test 3"], rows),
+        "Test 3 split by the publication year of the paper whose links are hidden, nDCG@10.",
+        table(["Tasks of Test 3", "Tasks", "Cocitation", "Random walk", "Learning to rank",
+               "Walk \u2212 cocitation", "Learning to rank \u2212 cocitation"], period_rows),
         source(*TEST_FILES),
     ]
 
@@ -102,19 +115,25 @@ def cut_years():
 
 
 def learners():
-    labels = {"logistic": "Logistic regression", "hgb_no_ranks": "Gradient boosting, raw signals",
-              "hgb_embedding": "Gradient boosting, with two embedding signals",
-              "hgb": "Gradient boosting, raw signals and ranks (app)", "xgb": "XGBoost classifier",
-              "xgb_rank": "XGBoost, ranking objective"}
+    labels = {"hgb": "Gradient boosting (app)", "logistic": "Logistic regression", "xgb": "XGBoost classifier",
+              "xgb_rank": "XGBoost, ranking objective", "hgb_no_ranks": "Gradient boosting, without the ranks",
+              "hgb_embedding": "Gradient boosting, with two embedding signals"}
     data = load("ltr_learners.json")
     result, tasks = data["learners"], data["tasks_per_cutoff"]
     rows = [[label, f3(result[k]["validation_ndcg"]), *(f3(result[k]["test"][s]["ndcg"]) for s in SUITES)]
             for k, label in labels.items()]
-    rows += [[f"{labels[k]} \u2212 app model", "", *(span(result[k]["test"][s]["minus_hgb"]) for s in SUITES)]
-             for k in ("hgb_embedding", "xgb", "xgb_rank", "logistic")]
+    rows += [["Walk score alone", f3(data["walk_alone"]["validation_ndcg"]), "", "", ""]]
+    rows += [[f"{labels[k]} \u2212 app model", span(result[k]["validation_minus_app"]),
+              *(span(result[k]["test"][s]["minus_app"]) for s in SUITES)]
+             for k in labels if k != data["app_learner"]]
+    rows += [["Walk score alone \u2212 app model", span(data["walk_alone"]["validation_minus_app"]), "", "", ""]]
+    first, last = data["validation_training_cutoffs"][0], data["validation_training_cutoffs"][-1]
     return ["## Learners for the learning to rank model",
             f"Same candidates, signals and {sum(tasks.values()):,} training tasks. Validation uses the "
-            f"{tasks[str(data['validation_cutoff'])]} tasks of cut year {data['validation_cutoff']}.",
+            f"{tasks[str(data['validation_cutoff'])]} tasks of cut year {data['validation_cutoff']}, scored by models "
+            f"trained on the cut years {first} to {last}, so that no citing paper is on both sides. The learner of the "
+            "progress report, gradient boosting, is replaced only by one ahead of it beyond noise on validation. Every "
+            "model is then refit on all cut years for the tests.",
             table(["Learner", "Validation", "Test 1", "Test 2", "Test 3"], rows), source("ltr_learners.json")]
 
 
@@ -129,15 +148,21 @@ def walks():
         extra = ", ".join(f"{options[k]} {v}" for k, v in setting["options"].items())
         return names[setting["method"]] + (f", {extra}" if extra else "")
 
-    rows = [[label(s), f3(s["validation"]), *(f3(s[t]) for t in SUITES)] for s in result["settings"]]
+    rows = [[label(s), f3(s["selection"]), span(s["minus_chosen"]), *(f3(s[t]) for t in SUITES)]
+            for s in result["settings"]]
     gains = [["Chosen walk \u2212 cocitation", *(span(result["chosen_minus_cocitation"][t]) for t in SUITES)]]
+    years = result["tasks_by_year"]
     return ["## Choosing the walk",
-            "Random walks (P3, RP3beta, personalized SALSA), a linear item model (EASE), matrix factorization (iALS) "
-            "and a graph filter (GF-CF) on the citation graph, where a citing paper is a user and the papers it cites "
-            "are its items. Each setting ranks every candidate it scores above zero. The choice uses only the "
-            f"{result['validation_tasks']} validation tasks of cut year 2018. iALS and GF-CF show the best of their "
-            f"{len(result['grids']['ials'])} and {len(result['grids']['gfcf'])} settings on validation.",
-            table(["Setting", "Validation", "Test 1", "Test 2", "Test 3"], rows),
+            "Random walks (P3, RP3beta, personalized SALSA, P3 with a time weight), a linear item model (EASE), matrix "
+            "factorization (iALS) and a graph filter (GF-CF) on the citation graph, where a citing paper is a user and "
+            "the papers it cites are its items. Each setting ranks every candidate it scores above zero. The choice "
+            f"uses only the {result['selection_tasks']:,} tasks of the cut years {min(years)} to {max(years)}, "
+            f"{min(years.values())} to {max(years.values())} per year, built like the training tasks of learning to "
+            f"rank, from {result['selection_units']:,} citing papers and authors. Selection is the mean nDCG@10 over "
+            f"them, and the difference is from the chosen {label(result['chosen'])}, with a paired bootstrap that "
+            "resamples whole citing papers and authors. iALS and GF-CF show the best of their {len(result['grids']['ials'])} and "
+            f"{len(result['grids']['gfcf'])} settings by selection.",
+            table(["Setting", "Selection", "Difference", "Test 1", "Test 2", "Test 3"], rows),
             table(["Difference in nDCG@10", "Test 1", "Test 2", "Test 3"], gains), source("walk_selection.json")]
 
 
@@ -160,10 +185,11 @@ def rankers():
             row("LLM GLM 5.3 Flash, with citation evidence", llm["suites"], seconds(llm))]
     gaps = [["SLM \u2212 learning to rank", *(span(slm["suites"][s]["minus_ltr_pool"]) for s in SUITES)],
             ["LLM \u2212 learning to rank", *(span(llm["suites"][s]["minus_ltr_pool"]) for s in SUITES)]]
+    winners = [name for name, m in (("the SLM", slm), ("the LLM", llm)) if m["beats_ltr"]["ltr_pool"]]
     return ["## Language models as rankers",
             "Every ranker reorders the same candidates, the first 100 papers of rank fusion. The rule, fixed before "
             "the runs: a language model wins if its gain over learning to rank has an interval above zero in at least "
-            "two of the three tests. None did.",
+            f"two of the three tests. {' and '.join(winners).capitalize() + ' won' if winners else 'None did'}.",
             table(["Ranker", "Test 1", "Test 2", "Test 3", "Median time"], rows),
             table(["Difference in nDCG@10", "Test 1", "Test 2", "Test 3"], gaps),
             source("slm_ranker_pool100.json", "llm_ranker_graph_pool100.json")]
@@ -190,6 +216,10 @@ def opinion_and_search():
     sizes = results["opinion"]["split_sizes"]
     rating = results["opinion"]["rating"]
     by = {s["method"]: s for s in rating["summary"]}
+    scored = results["opinion"]["aspect_scores"]
+    aspect_rows = [[aspect, a["peerread_aspect"].replace("_", " "), a["reviews"], a["with_sentence"],
+                    f"{a['low']} / {a['high']}", f3(a["balanced_accuracy"]), f3(a["spearman_with_rating"])]
+                   for aspect, a in scored["aspects"].items()]
     rating_rows = [[label, f3(by[k]["rmse"]), "[{:.3f}, {:.3f}]".format(*by[k]["rmse_ci95"]), f3(by[k]["mae"])]
                    for k, label in (("train_mean", "Mean training score"),
                                     ("tfidf_ridge", f"TF-IDF + ridge regression, penalty {rating['alpha']:g}"))]
@@ -200,6 +230,13 @@ def opinion_and_search():
             f"{f3(results['opinion']['dev_macro_f1'])}; of the aspect rules, {f3(lexicons['ours'])} with our lexicon "
             f"and {f3(lexicons['hu_liu'])} with the lexicon of Hu and Liu (2004).",
             table(["Method", "Macro F1", "95% interval", "Accuracy"], rows),
+            "## Aspect rules against PeerRead's aspect scores",
+            f"PeerRead scores aspects from 1 to 5 in {scored['reviews']} of the reviews, all splits. A score of 1 or 2 is "
+            "low and 4 or 5 high. Balanced accuracy of the sign of the aspect sentences, over the low and high reviews "
+            "where the rules give a sign; chance is 0.5. The last column is the Spearman correlation between the aspect "
+            "score and the reviewer's overall score.",
+            table(["Our aspect", "PeerRead aspect", "Reviews with a score", "With a sentence on it",
+                   "Low / high with a sign", "Balanced accuracy", "Spearman with overall score"], aspect_rows),
             "## Reviewer score from the review text",
             "The RMSE of the proposal, on the reviewer's score from 1 to 10. The penalty was chosen on the development "
             f"reviews, where it reached RMSE {f3(rating['dev_rmse'][str(rating['alpha'])])}. Ridge minus mean, RMSE: "
@@ -210,13 +247,15 @@ def opinion_and_search():
             "list, and coverage the share of the corpus in at least one top ten.",
             table(["Ranker", "MMR weight", "nDCG@10", "Change from no MMR", "Diversity", "Corpus coverage"], diversity),
             "## Search check on SciFact",
-            "300 test claims over 5,183 abstracts. The embedding is bge-small-en-v1.5 on the title and abstract; the "
-            "merged search fuses its 100 closest documents with the 100 best by BM25 (reciprocal rank fusion, k = 60). "
+            f"{results['retrieval']['queries']} test claims over {results['retrieval']['documents']:,} abstracts. The "
+            "embedding is bge-small-en-v1.5 on the title and abstract; the merged search fuses its 100 closest "
+            f"documents with the 100 best by BM25 (reciprocal rank fusion, k = {RRF_K}). "
             f"Embedding minus BM25: {span(paired_search['embedding_minus_bm25'])}. Merged minus BM25: "
             f"{span(paired_search['merged_minus_bm25'])}. Merged minus embedding: "
             f"{span(paired_search['merged_minus_embedding'])}. Queries are embedded as they are: on the "
             f"{prefix['claims']} train claims, nDCG@10 is {f3(prefix['none'])} without the prefix of the model card "
-            f"and {f3(prefix['model_card'])} with it.",
+            f"and {f3(prefix['model_card'])} with it. The times were measured at a one minute load average of "
+            f"{max(results['latency']['load_average_1min']):.1f} or less.",
             table(["Scoring", "nDCG@10", "95% interval", "MAP", "ms per query"], search_rows),
             source("results.json", "review_predictions.jsonl", "retrieval_per_query.jsonl", "random_split.json")]
 
@@ -231,8 +270,9 @@ def collection():
             ["Spearman, PageRank and citations inside the corpus", f3(g["pagerank_indegree_spearman"])],
             ["Spearman, PageRank and OpenAlex citation counts", f3(g["pagerank_external_citations_spearman"])],
             ["Conference catalog papers, with an abstract", f"{catalog['papers']:,}, {catalog['abstracts']:,}"],
-            ["Catalog search, median and 95th percentile ms",
-             f"{catalog['latency']['p50_ms']:.1f}, {catalog['latency']['p95_ms']:.1f}"],
+            ["Catalog search, median and 95th percentile ms, one minute load average",
+             f"{catalog['latency']['p50_ms']:.1f}, {catalog['latency']['p95_ms']:.1f}, "
+             f"{max(catalog['latency']['load_average_1min']):.1f}"],
             ["Catalog URLs checked against robots.txt, disallowed", f"{robots['urls']}, {len(robots['disallowed'])}"]]
     communities = [[c["size"], ", ".join(c["terms"]), c["central"]["title"].replace(" - ", ": ")]
                    for c in g["community_summaries"]]

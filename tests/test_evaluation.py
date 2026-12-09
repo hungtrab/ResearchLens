@@ -44,6 +44,14 @@ def test_bootstrap_is_reproducible_and_bounds_observed_values():
         bootstrap_mean([])
 
 
+def test_a_grouped_bootstrap_resamples_whole_groups():
+    values = [0.0, 0.2, 0.5, 0.9, 1.0, 0.3]
+    assert bootstrap_mean(values, groups=range(6)) == bootstrap_mean(values)  # groups of one: the plain bootstrap
+    twice = values + values  # every observation counted twice is still six independent ones
+    alone, grouped = bootstrap_mean(twice), bootstrap_mean(twice, groups=list(range(6)) * 2)
+    assert grouped[1] - grouped[0] > alone[1] - alone[0]
+
+
 def test_summary_keeps_methods_separate():
     rows = [{"method": "bm25", "map": 0.2}, {"method": "tfidf", "map": 0.9}, {"method": "bm25", "map": 0.6}]
     result = {row["method"]: row for row in summarize(rows, ["map"])}

@@ -6,7 +6,8 @@ its links out.
 
 The test also measures the diversity slider of the app: the top ten of the walk and of learning to rank with MMR at
 two weights, by nDCG@10, by diversity (one minus the mean TF-IDF cosine between the ten papers) and by the share of
-the corpus that appears in at least one top ten.
+the corpus that appears in at least one top ten. Last, it compares the tasks whose paper is from 2020 or before with
+the newer ones, to see where the walk and learning to rank lose to cocitation.
 
 Run: uv run python -m scripts.evaluate_random_split"""
 import hashlib
@@ -62,6 +63,21 @@ def diversity(engine, tasks, ltr):
     return [{k: v for k, v in row.items() if k != "per_task"} for row in rows]
 
 
+def by_period(papers, observations, last=2020):
+    """nDCG@10 of cocitation, the walk and learning to rank on the tasks whose paper is from 2020 or before and on the
+    newer ones, with the paired differences from cocitation."""
+    year = {p["id"]: p["year"] for p in papers}
+    out = {}
+    for name, keep in (("up_to_2020", lambda y: y <= last), ("after_2020", lambda y: y > last)):
+        part = [o for o in observations if keep(year[o["source"]])]
+        ndcg = {m: np.array([o["methods"][m]["ndcg"] for o in part]) for m in ("cocitation", "walk", "ltr")}
+        out[name] = dict(tasks=len(part), ndcg={m: float(v.mean()) for m, v in ndcg.items()})
+        for m in ("walk", "ltr"):
+            gain = ndcg[m] - ndcg["cocitation"]
+            out[name][f"{m}_minus_cocitation"] = dict(mean=float(gain.mean()), ci95=bootstrap_mean(gain))
+    return out
+
+
 def main():
     papers = [json.loads(line) for line in (ROOT / "data/papers.jsonl").open() if line.strip()]
     if not SPLIT.exists():
@@ -77,7 +93,8 @@ def main():
                     for t in tasks]
     summary, paired = summarize_tasks(observations)
     result = dict(tasks=len(tasks), hidden_links=len(hidden), split_sha256=hashlib.sha256(SPLIT.read_bytes()).hexdigest(),
-                  summary=summary, paired=paired, diversity=diversity(engine, tasks, ltr), observations=observations)
+                  summary=summary, paired=paired, diversity=diversity(engine, tasks, ltr),
+                  by_period=by_period(papers, observations), observations=observations)
     (ROOT / "artifacts/random_split.json").write_text(json.dumps(result, indent=2))
     print(json.dumps({k: v for k, v in result.items() if k != "observations"}, indent=2))
 

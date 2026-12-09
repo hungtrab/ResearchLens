@@ -33,6 +33,7 @@ SCIFACT_URL = "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/dataset
 PREFIX = "Represent this sentence for searching relevant passages: "  # the bge model card suggests it for queries
 LEXICON = DATA / "opinion_lexicon"  # Hu and Liu (2004), CC BY 4.0
 STEPS = ["graph", "retrieval", "opinion", "latency"]
+ASPECT_SCORES = {"novelty": "originality", "soundness": "soundness_correctness", "clarity": "clarity"}  # ours: PeerRead
 
 
 def read_rows(path):
@@ -171,6 +172,30 @@ def hu_liu():
     return words("positive-words.txt"), words("negative-words.txt")
 
 
+def aspect_eval(rows):
+    """Whether the sign of the sentences about an aspect follows the score from 1 to 5 that PeerRead gives that
+    aspect in some reviews. A score of 1 or 2 is low and one of 4 or 5 high. Over the reviews where the rules give a
+    sign, the balanced accuracy is the mean of the share of low reviews called critical and the share of high reviews
+    called positive, so chance is 0.5. Every split is used, since the rules learn nothing from these scores."""
+    out = {}
+    for aspect, key in ASPECT_SCORES.items():
+        scored = [r for r in rows if key in r["aspect_scores"]]
+        found, low, high = 0, [], []
+        for r in scored:
+            sentences = [e["score"] for e in opinion(r["text"])["evidence"] if aspect in e["aspects"]]
+            found += bool(sentences)
+            sign = np.sign(sum(sentences))
+            if sign and r["aspect_scores"][key] <= 2:
+                low.append(sign < 0)
+            elif sign and r["aspect_scores"][key] >= 4:
+                high.append(sign > 0)
+        ratings, scores = [r["rating"] for r in scored], [r["aspect_scores"][key] for r in scored]
+        out[aspect] = dict(peerread_aspect=key, reviews=len(scored), with_sentence=found, low=len(low), high=len(high),
+                           balanced_accuracy=float((np.mean(low) + np.mean(high)) / 2),
+                           spearman_with_rating=float(spearmanr(ratings, scores).correlation))
+    return dict(reviews=sum(bool(r["aspect_scores"]) for r in rows), aspects=out)
+
+
 def review_eval(reviews):
     """Critical, mixed or positive from the review text, on PeerRead's paper disjoint split."""
     rows = deduplicate(reviews)
@@ -220,8 +245,9 @@ def review_eval(reviews):
                                  "hu_liu": dev_f1([opinion(r["text"], positive, negative)["label"] for r in dev])},
         "summary": summary,
         "rating": rating_eval(rows, train, dev, test),
-        "limitations": "Labels come from reviewer scores, not from annotated sentences. The aspect rules have no "
-                       "labeled aspect benchmark.",
+        "aspect_scores": aspect_eval(rows),
+        "limitations": "Labels come from reviewer scores, not from annotated sentences. PeerRead's aspect scores "
+                       "are given per review, not per sentence.",
     }
 
 
@@ -243,7 +269,7 @@ def graph_eval(engine):
 def latency(engine):
     queries = ["graph neural networks", "recommender systems", "sentiment analysis", "knowledge graphs",
                "reinforcement learning", "information retrieval", "deep learning", "large language models"]
-    result = []
+    result, load = [], [os.getloadavg()[0]]
     for method in ("bm25", "tfidf", "embedding", "bm25_embedding"):
         for q in queries:
             engine.search(q, method)
@@ -255,9 +281,10 @@ def latency(engine):
                 elapsed.append((time.perf_counter() - start) * 1000)
         result.append({"method": method, "runs": len(elapsed), "p50_ms": float(np.median(elapsed)),
                        "p95_ms": float(np.percentile(elapsed, 95))})
+    load.append(os.getloadavg()[0])
     return {"scope": "Warm in-process search with filtering, ranking and top 20 serialization; no HTTP. Eight "
                      "queries, ten repetitions, one process. The searches by embedding include embedding the query "
-                     "on the CPU.", "summary": result}
+                     "on the CPU.", "load_average_1min": load, "summary": result}
 
 
 def main():

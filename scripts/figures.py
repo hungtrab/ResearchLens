@@ -89,24 +89,18 @@ def results():
     panels("results", [(test, {r["method"]: r["ndcg"][i] for r in rows}) for i, test in enumerate(TESTS)])
 
 
-def retrieval_and_reviews(results):
-    search = {r["method"]: r for r in results["retrieval"]["summary"]}
-    order = ("tfidf", "bm25", "embedding", "bm25_embedding")
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.4), gridspec_kw={"width_ratios": [1.3, 1.5]})
-    bars(axes[0], ["TF-IDF", "BM25", "Embedding", "BM25 +\nembedding"], [search[m]["ndcg_at_10"] for m in order],
-         [PALETTE["red_2"], PALETTE["red_strong"], PALETTE["teal"], PALETTE["blue_main"]],
-         errors=[search[m]["ndcg_at_10_ci95"] for m in order], fontsize=11)
-    axes[0].set_ylabel("nDCG@10")
-    axes[0].set_xlabel("SciFact, 300 test queries", labelpad=8)
+def reviews(results):
+    """Macro F1 of the review classifiers, and the confusion matrix of the best one."""
     opinion = {r["method"]: r for r in results["opinion"]["summary"]}
     order = ("majority", "aspect_lexicon", "aspect_lexicon_hu_liu", "tfidf_logreg")
-    bars(axes[1], ["Majority\nlabel", "Aspect rules,\nour words", "Aspect rules,\nHu and Liu", "TF-IDF +\nlogistic\nregression"],
+    fig, ax = plt.subplots(figsize=(6.6, 5))
+    bars(ax, ["Majority\nlabel", "Aspect rules,\nour words", "Aspect rules,\nHu and Liu", "TF-IDF +\nlogistic\nregression"],
          [opinion[m]["macro_f1"] for m in order],
          [PALETTE["neutral"], PALETTE["red_2"], PALETTE["red_strong"], PALETTE["blue_main"]],
          errors=[opinion[m]["macro_f1_ci95"] for m in order])
-    axes[1].set_ylabel("Macro F1")
-    axes[1].set_xlabel("PeerRead ICLR 2017, 115 test reviews", labelpad=8)
-    save(fig, "retrieval_reviews")
+    ax.set_ylabel("Macro F1")
+    ax.set_xlabel(f"PeerRead ICLR 2017, {results['opinion']['split_sizes']['test']} test reviews", labelpad=8)
+    save(fig, "review_classifiers")
     fig, ax = plt.subplots(figsize=(6.4, 5))
     matrix = np.array(opinion["tfidf_logreg"]["confusion_matrix"])
     image = ax.imshow(matrix, cmap=BLUES, vmin=0)
@@ -214,7 +208,7 @@ def catalog():
 if __name__ == "__main__":
     metrics = load("results.json")
     results()
-    retrieval_and_reviews(metrics)
+    reviews(metrics)
     corpus(metrics)
     architecture()
     catalog()

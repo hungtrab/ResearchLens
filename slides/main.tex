@@ -74,31 +74,31 @@ M2 IR and query & BM25, TF-IDF, search & BM25 merged with embedding search, SQLi
 M3 Graph mining & PageRank, HITS, communities & PageRank, personalized PageRank, HITS, cocitation, random walks, Louvain\\
 M4 Recommendation & Recommender, dashboard & Eight recommenders in one web app with a dashboard\\
 Evaluation & Precision@K, MAP, RMSE & P@10, MAP@10, nDCG@10, Hit@10; RMSE of the reviewer's score\\
-Scope & 2,000 to 5,000 papers & 3,502 papers, and 132,097 in the conference catalog\\\bottomrule
+Scope & 2,000 to 5,000 papers & 3,439 papers, and 132,097 in the conference catalog\\\bottomrule
 \end{tabular}
 \par\vspace{.15cm}
-\takeaway{Changed: reviews come from PeerRead, RMSE is on the reviewer's score, no user study.}
+\takeaway{Unlike the proposal: reviews from PeerRead, RMSE on the reviewer's score, no user study.}
 \end{frame}
 
 \begin{frame}{Where the data comes from}
 \par\vspace{.2cm}
 \begin{columns}[T,onlytextwidth]
-\column{.24\textwidth}\bigmetric{3,078}{papers}\par\vspace{.2cm}\footnotesize\textbf{Crawled: OpenAlex API.} Eight topic queries. Each paper comes with its references.
-\column{.24\textwidth}\bigmetric{98}{abstracts}\par\vspace{.2cm}\footnotesize\textbf{Crawled: arXiv API.} Title search for the 823 papers without an abstract.
+\column{.24\textwidth}\bigmetric{3,015}{papers}\par\vspace{.2cm}\footnotesize\textbf{Crawled: OpenAlex API.} Eight topic queries. Each paper comes with its references.
+\column{.24\textwidth}\bigmetric{98}{abstracts}\par\vspace{.2cm}\footnotesize\textbf{Crawled: arXiv API.} Title search for the 778 papers without an abstract.
 \column{.24\textwidth}\bigmetric{1,320}{peer reviews}\par\vspace{.2cm}\footnotesize\textbf{Downloaded: PeerRead.} 427 ICLR 2017 papers. 391 found on OpenAlex by title, 232 linked to the graph.
 \column{.26\textwidth}\bigmetric{132,097}{catalog papers}\par\vspace{.2cm}\footnotesize\textbf{Crawled: conference lists.} 31 HTML pages and 24 ACL Anthology XML files. AAAI from 336 OpenAlex pages.
 \end{columns}
-\source{The corpus: 3,502 papers and 13,557 citation links. The robots.txt files allow each of the 391 pages fetched for the catalog.}
+\source{The corpus: 3,439 papers and 13,358 citation links, without the 63 records that have no authors. The robots.txt files allow each of the 391 pages fetched for the catalog.}
 \end{frame}
 
 \begin{frame}{Citations work like hyperlinks, so we use link analysis}
 \begin{columns}[T,onlytextwidth]
-\column{.55\textwidth}\par\vspace{.1cm}\includegraphics[width=\linewidth,height=4.9cm,keepaspectratio]{network}
+\column{.55\textwidth}\par\vspace{.1cm}\includegraphics[width=\linewidth,height=4.3cm,keepaspectratio]{network}
 \column{.41\textwidth}\small\par\vspace{.1cm}
-\textbf{PageRank} agrees with citation counts inside the corpus (Spearman 0.948).\par
+\textbf{PageRank} agrees with citation counts inside the corpus (Spearman 0.950).\par
 \textbf{Personalized PageRank} restarts at the saved papers.\par
 \textbf{HITS} ranks five knowledge graph surveys as the best hubs.\par
-\textbf{Louvain} finds 544 communities, modularity 0.761.\par
+\textbf{Louvain} finds 530 communities, modularity 0.773.\par
 \textbf{Cocitation} counts the papers that cite a candidate and a saved paper.
 \end{columns}
 \source{Highest PageRank: 1 Temporal credit assignment in RL, 2 Human-level control through deep RL, 3 Sentiment analysis.}
@@ -107,16 +107,16 @@ Scope & 2,000 to 5,000 papers & 3,502 papers, and 132,097 in the conference cata
 \begin{frame}{No reader logs, so three tests hide real citations}
 \par\vspace{.3cm}
 \begin{columns}[T,onlytextwidth]
-\column{.31\textwidth}\bigmetric{217}{papers after 2020}\par\vspace{.2cm}\small\textbf{Test 1, temporal split.} The graph keeps papers up to 2020. Hide a third of each later paper's references.
-\column{.31\textwidth}\bigmetric{246}{authors}\par\vspace{.2cm}\small\textbf{Test 2, author history.} From what an author cited up to 2020, predict what the author cites first after 2020.
-\column{.31\textwidth}\bigmetric{444}{random links}\par\vspace{.2cm}\small\textbf{Test 3, random split.} Hide links of 120 papers. Newer papers stay in the graph.
+\column{.31\textwidth}\bigmetric{214}{papers after 2020}\par\vspace{.2cm}\small\textbf{Test 1, temporal split.} The graph keeps papers up to 2020. Hide a third of each later paper's references.
+\column{.31\textwidth}\bigmetric{245}{authors}\par\vspace{.2cm}\small\textbf{Test 2, author history.} From what an author cited up to 2020, predict what the author cites first after 2020.
+\column{.31\textwidth}\bigmetric{434}{random links}\par\vspace{.2cm}\small\textbf{Test 3, random split.} Hide links of 120 papers. Newer papers stay in the graph.
 \end{columns}
 \par\vspace{.3cm}
-\takeaway{The walk and the learner are chosen on a validation year, with the graph cut at 2018.}
+\takeaway{Choices use tasks from older snapshots of the graph, cut from 2010 to 2018.}
 \source{Metrics: nDCG@10, Hit@10, P@10, MAP@10. Paired bootstrap, 95\% intervals.}
 \end{frame}
 
-\begin{frame}{RQ1: a random walk improves on cocitation}
+\begin{frame}{RQ1: the walk wins on Tests 1 and 2, not on Test 3}
 \begin{columns}[T,onlytextwidth]
 \column{.39\textwidth}\par\vspace{.05cm}
 \centering
@@ -126,27 +126,27 @@ Scope & 2,000 to 5,000 papers & 3,502 papers, and 132,097 in the conference cata
 \node[key=1.45cm,align=center,inner sep=3pt,right=of q] (c) {candidate $c$};
 \draw[arrow] (q) -- (s); \draw[arrow] (q) -- (c);
 \end{tikzpicture}
-\par\vspace{.15cm}
-{\footnotesize $\displaystyle \mathrm{walk}(\cdot, S) = \sum_{k=1}^{20} (1-r)^{k - 1}\, e_S\, T^k$\par}
-\par\vspace{.1cm}\raggedright\footnotesize
-\textbf{One round $T$:} to a random paper $q$ citing it, then to a random paper $c$ that $q$ cites. The first round alone is \textbf{P3}.
-\textbf{Personalized SALSA} starts at the saved papers and goes on with probability $1-r$.
+\par\vspace{.3cm}\raggedright\footnotesize
+\textbf{P3:} from a saved paper to a random paper $q$ citing it, then to a random paper $c$ that $q$ cites.
+\textbf{Time weight:} $w_q = 2^{-(t_{\max} - t_q)/2}$, so a citing paper counts half for every two years of age.
 \column{.58\textwidth}\par\vspace{.05cm}
-\footnotesize\setlength{\tabcolsep}{3pt}
+\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{0.92}
 \begin{tabular}{@{}lrrrr@{}}\toprule
-nDCG@10 & Validation & Test 1 & Test 2 & Test 3\\\midrule
-Cocitation & 0.190 & 0.213 & 0.110 & 0.255\\
-P3 & 0.201 & 0.256 & 0.118 & 0.332\\
-P3, half life 2 & 0.208 & 0.254 & 0.136 & 0.274\\
-EASE, $\lambda = 100$ & 0.203 & 0.240 & 0.112 & 0.313\\
-iALS, 64 factors & 0.203 & 0.229 & 0.120 & 0.303\\
-GF-CF, 16 vectors & 0.198 & 0.237 & 0.123 & 0.289\\
-\textbf{SALSA, restart 0.25} & 0.211 & 0.235 & 0.132 & 0.283\\\bottomrule
+nDCG@10 & Selection & Test 1 & Test 2 & Test 3\\\midrule
+Cocitation & 0.222 & 0.212 & 0.110 & 0.289 \\
+P3 & 0.236 & 0.257 & 0.118 & 0.320 \\
+Personalized SALSA & 0.240 & 0.235 & 0.133 & 0.315 \\
+EASE, linear item model & 0.235 & 0.239 & 0.112 & 0.322 \\
+iALS, matrix factorization & 0.234 & 0.236 & 0.101 & 0.335 \\
+GF-CF, graph filter & 0.238 & 0.237 & 0.123 & 0.308 \\
+P3, half life 1 & 0.248 & 0.252 & 0.140 & 0.191 \\
+P3, half life 4 & 0.248 & 0.253 & 0.131 & 0.289 \\
+\textbf{P3, half life 2} & 0.251 & 0.256 & 0.135 & 0.236 \\\bottomrule
 \end{tabular}
 \end{columns}
-\par\vspace{.15cm}
-\takeaway{Chosen on validation, the walk beats cocitation by +0.023, +0.022 and +0.028.}
-\source{Bold: the walk chosen on validation. All three gains have intervals above zero, but no single test ranks it first. EASE is a linear item model, iALS matrix factorization, GF-CF a graph filter.}
+\par\vspace{.02cm}
+\takeaway{Chosen on older tasks, the walk beats cocitation by +0.044 and +0.025, and loses by 0.053 on Test 3.}
+\source{Selection: mean over 1,216 tasks from the cut years 2010 to 2018, best setting per family.}
 \end{frame}
 
 \begin{frame}{RQ2: learning to rank without manual labels}
@@ -154,33 +154,34 @@ GF-CF, 16 vectors & 0.198 & 0.237 & 0.123 & 0.289\\
 \begin{tikzpicture}[node distance=.6cm]
 \node[box=3.9cm] (cand) {\textbf{Candidates}\\[2pt] Top 300 of the hybrid\\ Papers cited together with a saved paper\\ References and citing papers of the saved papers};
 \node[box=3.9cm,right=of cand] (sig) {\textbf{Nine signals and their ranks}\\[2pt] Cocitation, walk, content, PPR, links with the saved papers, shared references, citation count, age};
-\node[key=4.6cm,right=of sig] (model) {\textbf{Gradient boosting}\\[2pt] Trained on 2,038 tasks that hide real citations in older snapshots, cut years 2010 to 2018\\ Ranks by the predicted probability};
+\node[key=4.6cm,right=of sig] (model) {\textbf{Gradient boosting}\\[2pt] Trained on 2,006 tasks that hide real citations in older snapshots, cut years 2010 to 2018\\ Ranks by the predicted probability};
 \draw[arrow] (cand) -- (sig); \draw[arrow] (sig) -- (model);
 \end{tikzpicture}
 \par\vspace{.4cm}
-\takeaway{The citation graph labels its own training data, so no one has to annotate a single paper.}
+\takeaway{On the 233 tasks of the cut year 2018 it reaches 0.252, against 0.227 for the walk alone.}
 \source{Baselines: hybrid, 0.7 content + 0.3 PPR; rank fusion of cocitation and the hybrid.}
 \end{frame}
 
 \begin{frame}{Results on the three tests}
 \begin{columns}[T,onlytextwidth]
-\column{.55\textwidth}\par\vspace{.1cm}
-\small\setlength{\tabcolsep}{5pt}
+\column{.57\textwidth}\par\vspace{.1cm}
+\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.15}
 \begin{tabular}{@{}lrrr@{}}\toprule
 nDCG@10 & Test 1 & Test 2 & Test 3\\\midrule
-Popularity (PageRank) & 0.030 & 0.046 & 0.032 \\
-Content (TF-IDF) & 0.088 & 0.048 & 0.063 \\
-Personalized PageRank & 0.142 & 0.051 & 0.137 \\
-Cocitation & 0.213 & 0.110 & 0.255 \\
-Random walk (SALSA) & 0.235 & 0.132 & \textbf{0.283} \\\midrule
-Hybrid (content + PPR) & 0.135 & 0.051 & 0.090 \\
-Rank fusion & 0.229 & 0.112 & 0.224 \\\midrule
-Learning to rank & \textbf{0.265} & \textbf{0.153} & 0.253 \\\bottomrule
+Popularity (PageRank) & 0.030 & 0.046 & 0.042 \\
+Content (TF-IDF) & 0.089 & 0.047 & 0.046 \\
+Personalized PageRank & 0.141 & 0.050 & 0.171 \\
+Cocitation & 0.212 & 0.110 & \textbf{0.289} \\
+Random walk (P3, time weighted) & 0.256 & 0.135 & 0.236 \\\midrule
+Hybrid (content + PPR) & 0.138 & 0.050 & 0.068 \\
+Rank fusion & 0.230 & 0.115 & 0.262 \\\midrule
+Learning to rank & \textbf{0.263} & \textbf{0.149} & 0.231 \\\bottomrule
 \end{tabular}
-\column{.41\textwidth}\small\par\vspace{.1cm}
-\textbf{RQ1.} Cocitation is the best classic signal. The walk improves on it in every test.\par\vspace{.15cm}
-\textbf{RQ2.} Learning to rank is the best on Tests 1 and 2, with Hit@10 of 0.677 and 0.476.\par\vspace{.15cm}
-\textbf{P@10, MAP@10.} The same method wins each test as with nDCG@10. A perfect list has P@10 of only 0.360, 0.518 and 0.360.
+\column{.40\textwidth}\small\par\vspace{.1cm}
+\textbf{RQ1.} Cocitation is the best classic signal. The walk improves on it on Tests 1 and 2.\par\vspace{.15cm}
+\textbf{RQ2.} Learning to rank scores highest on Tests 1 and 2, but within noise of the walk.\par\vspace{.15cm}
+\textbf{Test 3.} Cocitation is the best. The walk and learning to rank lose on its tasks from papers up to 2020.\par\vspace{.15cm}
+\textbf{P@10, MAP@10.} The same method wins each test as with nDCG@10. A perfect list has P@10 of only 0.357, 0.516 and 0.356.
 \end{columns}
 \end{frame}
 
@@ -188,18 +189,18 @@ Learning to rank & \textbf{0.265} & \textbf{0.153} & 0.253 \\\bottomrule
 \centering\small
 \begin{tabular}{@{}lccc@{}}\toprule
 Paired difference in nDCG@10 & Test 1 & Test 2 & Test 3\\\midrule
-Random walk $-$ cocitation & \textbf{+0.023} & \textbf{+0.022} & \textbf{+0.028} \\
- & \ci{0.006, 0.038} & \ci{0.011, 0.035} & \ci{0.006, 0.051}\\[1pt]
-Rank fusion $-$ hybrid & \textbf{+0.094} & \textbf{+0.061} & \textbf{+0.134} \\
- & \ci{0.070, 0.118} & \ci{0.041, 0.081} & \ci{0.097, 0.172}\\[1pt]
-Learning to rank $-$ random walk & \textbf{+0.030} & \textbf{+0.021} & \textbf{$-$0.030} \\
- & \ci{0.006, 0.053} & \ci{0.004, 0.039} & \ci{$-$0.056, $-$0.002}\\[1pt]
-Learning to rank $-$ rank fusion & \textbf{+0.036} & \textbf{+0.041} & +0.029 \\
- & \ci{0.010, 0.063} & \ci{0.023, 0.061} & \ci{$-$0.007, 0.065}\\\bottomrule
+Random walk $-$ cocitation & \textbf{+0.044} & \textbf{+0.025} & \textbf{$-$0.053} \\
+ & \ci{0.019, 0.070} & \ci{0.009, 0.042} & \ci{$-$0.084, $-$0.025}\\[1pt]
+Rank fusion $-$ hybrid & \textbf{+0.092} & \textbf{+0.065} & \textbf{+0.194} \\
+ & \ci{0.067, 0.118} & \ci{0.044, 0.087} & \ci{0.163, 0.227}\\[1pt]
+Learning to rank $-$ random walk & +0.007 & +0.013 & $-$0.005 \\
+ & \ci{$-$0.016, 0.030} & \ci{$-$0.002, 0.029} & \ci{$-$0.033, 0.024}\\[1pt]
+Learning to rank $-$ rank fusion & \textbf{+0.033} & \textbf{+0.033} & $-$0.031 \\
+ & \ci{0.009, 0.056} & \ci{0.017, 0.052} & \ci{$-$0.065, 0.002}\\\bottomrule
 \end{tabular}
 \par\vspace{.05cm}\raggedright
-\takeaway{Learning to rank wins on later citations. The walk wins on random links.}
-\source{Bold: the interval excludes zero. At the cut years 2021 and 2022, with 156 and 96 test papers, learning to rank stays ahead, but only one of its four intervals excludes zero.}
+\takeaway{Learning to rank beats rank fusion on Tests 1 and 2, but not the walk.}
+\source{Bold: the interval excludes zero.}
 \end{frame}
 
 \begin{frame}{A language model does not beat the learned ranking}
@@ -207,13 +208,13 @@ Learning to rank $-$ rank fusion & \textbf{+0.036} & \textbf{+0.041} & +0.029 \\
 \small\setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lrrrr@{}}\toprule
 100 candidates from rank fusion & Test 1 & Test 2 & Test 3 & Time\\\midrule
-Rank fusion order & 0.229 & 0.112 & 0.224 & 24 ms \\
-Learning to rank & 0.265 & 0.152 & 0.267 & 41 ms \\
+Rank fusion order & 0.230 & 0.115 & 0.262 & 28 ms \\
+Learning to rank & 0.266 & 0.147 & 0.253 & 50 ms \\
 SLM, Qwen2.5 1.5B, one paper at a time & 0.120 & 0.059 & 0.102 & 29.31 s \\
-LLM, GLM 5.3 Flash, with citation evidence & 0.277 & 0.130 & 0.302 & 130.83 s \\\bottomrule
+LLM, GLM 5.3 Flash, with citation evidence & 0.280 & 0.128 & 0.330 & 122.21 s \\\bottomrule
 \end{tabular}
 \par\vspace{.3cm}
-The LLM sees each candidate with the papers that cite it together with a saved paper. Its differences from learning to rank are +0.012, $-$0.022 and +0.035. It wins on Test 3 and loses on Test 2.
+The LLM sees each candidate with the papers that cite it together with a saved paper. Its differences from learning to rank are +0.014, $-$0.019 and +0.078. It wins on Test 3 and loses on Test 2.
 \par\vspace{.2cm}
 \takeaway{To win, a model had to beat learning to rank in two of three tests. None did.}
 \source{nDCG@10 on the same candidates and the median time per request. Only the LLM ran remotely.}
@@ -221,37 +222,43 @@ The LLM sees each candidate with the papers that cite it together with a saved p
 
 \begin{frame}{Opinion mining of peer reviews}
 \par\vspace{.05cm}\centering
-\includegraphics[width=.86\linewidth]{review}
+\includegraphics[width=.72\linewidth]{review}
 \par\vspace{.15cm}\raggedright
 \begin{columns}[T,onlytextwidth]
 \column{.36\textwidth}\small The reviewer's score gives the label: critical up to 4, mixed at 5 or 6, positive from 7.
 \column{.29\textwidth}\bigmetric{0.469}{macro F1 of the label}\par\vspace{.1cm}\footnotesize Aspect rules 0.443, with the Hu and Liu lexicon 0.382.
 \column{.29\textwidth}\bigmetric{1.409}{RMSE of the score}\par\vspace{.1cm}\footnotesize Mean score: RMSE 1.609.
 \end{columns}
-\source{TF-IDF with logistic or ridge regression. 232 of the 427 reviewed papers have citation links.}
+\source{TF-IDF with logistic or ridge regression. Keyword rules tag aspects; their sign is at chance level.}
 \end{frame}
 
 \begin{frame}{The demo: a suggestion and its evidence}
-\par\vspace{.05cm}\centering
-\includegraphics[width=\linewidth,height=5.3cm,keepaspectratio]{suggestion}
-\par\vspace{.15cm}\small
-Learning to rank orders the suggestions, and each one shows its evidence.
+\begin{columns}[T,onlytextwidth]
+\column{.5\textwidth}\par\vspace{.05cm}
+\includegraphics[width=\linewidth,height=5.6cm,keepaspectratio]{suggestion}
+\column{.46\textwidth}\par\vspace{.3cm}\small
+Learning to rank orders the suggestions. Each one shows
+\begin{itemize}
+\item its score and the signals behind it,
+\item the papers that cite it together with a saved paper,
+\item the labels of its peer reviews, from the reviewers' scores and from the classifier,
+\item a note when its title matches a saved paper.
+\end{itemize}
+\end{columns}
 \end{frame}
 
 \begin{frame}{What we learned}
 \vspace*{-.3cm}
 \begin{columns}[T,onlytextwidth]
 \column{.585\textwidth}
-\takeaway{RQ1}\small Cocitation is the best classic link signal, and a random walk from the recommender literature improves on it in every test.\par\vspace{.12cm}
-\takeaway{RQ2}\small Learning to rank beats the walk and rank fusion on Tests 1 and 2, which predict later citations, in 41 ms. A language model does not beat it, even with the citation evidence.\par\vspace{.12cm}
-\takeaway{Opinion mining}\small A classifier labels reviews with macro F1 0.469. Reviews now appear next to a suggestion, but only for ICLR 2017 papers.
+\takeaway{RQ1}\small Cocitation is the best classic link signal. P3 with a time weight beats it on Tests 1 and 2 and loses on Test 3.\par\vspace{.12cm}
+\takeaway{RQ2}\small Learning to rank beats rank fusion on Tests 1 and 2 in 50 ms, but is level with the walk. The LLM wins only on Test 3 and needs 122 s per request.\par\vspace{.12cm}
+\takeaway{Opinion mining}\small A classifier labels reviews with macro F1 0.469. Only ICLR 2017 papers have reviews to show next to a suggestion.
 \column{.385\textwidth}
-\takeaway{Limits}\small Citations stand in for reading, and no reader has used the app in a study. The tests were read many times during development, and one validation year separates close settings poorly. All reviews come from one venue and one year.\par\vspace{.25cm}
-\takeaway{Next}\small OpenReview reviews through an account, a larger corpus from the catalog and a small user study.
+\takeaway{Limits}\small Citations stand in for reading, and no reader has used the app in a study. The tests were read many times during development. All reviews come from one venue and one year.\par\vspace{.2cm}
+\takeaway{Next}\small OpenReview reviews through an account, a larger corpus from the catalog and a small user study.\par\vspace{.2cm}
+\takeaway{Code and results}\small\href{\RepoURL}{github.com/hungtrab/ResearchLens}, with the results in its \href{\ResultsURL}{RESULTS.md}
 \end{columns}
-\par\vspace{.1cm}
-\small\textbf{Code} \url{\RepoURL}\par
-\textbf{Results} \url{\ResultsURL}
 \end{frame}
 
 {\setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{hust-red-169-end.png}}\setbeamertemplate{headline}{}\setbeamertemplate{footline}{}
