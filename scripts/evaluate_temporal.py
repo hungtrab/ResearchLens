@@ -4,6 +4,7 @@ references in that graph, a third of its references are hidden and the rest are 
     uv run python scripts/evaluate_temporal.py                # cut year 2020, the main test
     uv run python scripts/evaluate_temporal.py --cutoff 2021  # the same test with another cut year
     uv run python scripts/evaluate_temporal.py --with-arxiv   # missing abstracts filled from the arXiv crawl
+    uv run python scripts/evaluate_temporal.py --cutoff 2025 --later data/fresh_2026.jsonl  # papers of 2026
 
 The learning to rank models were trained on graphs cut at 2010-2018 with tasks from papers up to 2020, so cut years
 from 2020 on never test on a paper seen in training."""
@@ -27,6 +28,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cutoff", type=int, default=2020)
     parser.add_argument("--with-arxiv", action="store_true", help="fill missing abstracts from data/arxiv.jsonl")
+    parser.add_argument("--later", type=Path, help="test on the papers of this file, such as data/fresh_2026.jsonl "
+                                                   "from scripts/collect_fresh.py, instead of the later corpus papers")
     args = parser.parse_args()
     cutoff = args.cutoff
     path = ROOT / "data/papers.jsonl"
@@ -40,8 +43,9 @@ def main():
     engine = cut_engine(papers, cutoff)
     candidates = set(engine.ids)
     ltr = load_ltr()
+    later = papers if args.later is None else [json.loads(line) for line in args.later.open() if line.strip()]
     observations = []
-    for paper in sorted(papers, key=lambda p: p["id"]):
+    for paper in sorted(later, key=lambda p: p["id"]):
         if year(paper) <= cutoff:
             continue
         references = sorted(candidates.intersection(paper.get("references", [])))
@@ -60,7 +64,12 @@ def main():
                   historical_papers=len(engine.ids), historical_edges=engine.graph.number_of_edges(),
                   tasks=len(observations), hidden_edges=sum(len(t["targets"]) for t in observations),
                   summary=summary, paired=paired, observations=observations)
-    name = "temporal_recovery" if cutoff == 2020 else f"temporal_recovery_{cutoff}"
+    if args.later is not None:
+        result["later_papers"] = dict(file=args.later.name, papers=len(later),
+                                      sha256=hashlib.sha256(args.later.read_bytes()).hexdigest())
+        name = f"temporal_recovery_{args.later.stem}"
+    else:
+        name = "temporal_recovery" if cutoff == 2020 else f"temporal_recovery_{cutoff}"
     if args.with_arxiv:  # paired against the run on the snapshot alone, which must exist
         base = json.loads((ROOT / f"artifacts/{name}.json").read_text())["observations"]
         assert [t["source"] for t in base] == [t["source"] for t in observations]
