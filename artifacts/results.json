@@ -1649,37 +1649,37 @@
   "latency": {
     "scope": "Warm in-process search with filtering, ranking and top 20 serialization; no HTTP. Eight queries, ten repetitions, one process. The searches by embedding include embedding the query on the CPU.",
     "load_average_1min": [
-      8.76171875,
-      10.2529296875
+      1.43798828125,
+      3.2451171875
     ],
     "summary": [
       {
         "method": "bm25",
         "runs": 80,
-        "p50_ms": 7.888132007792592,
-        "p95_ms": 10.78705749241635
+        "p50_ms": 5.106881988467649,
+        "p95_ms": 5.804485961562023
       },
       {
         "method": "tfidf",
         "runs": 80,
-        "p50_ms": 8.349799492862076,
-        "p95_ms": 10.784215744934045
+        "p50_ms": 5.492900498211384,
+        "p95_ms": 6.2514741148334
       },
       {
         "method": "embedding",
         "runs": 80,
-        "p50_ms": 33.814963506301865,
-        "p95_ms": 46.45327947218902
+        "p50_ms": 31.874370499281213,
+        "p95_ms": 42.11956890358124
       },
       {
         "method": "bm25_embedding",
         "runs": 80,
-        "p50_ms": 24.973244522698224,
-        "p95_ms": 48.55874251807108
+        "p50_ms": 38.095305528258905,
+        "p95_ms": 47.527497963164926
       }
     ]
   },
-  "generated_at": "2026-12-09T19:05:28.463814+00:00",
+  "generated_at": "2026-12-09T23:24:28.294392+00:00",
   "seed": 42,
   "environment": {
     "python": "3.11.16",

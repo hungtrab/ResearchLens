@@ -115,9 +115,9 @@ def cut_years():
 
 
 def learners():
-    labels = {"hgb": "Gradient boosting (app)", "logistic": "Logistic regression", "xgb": "XGBoost classifier",
-              "xgb_rank": "XGBoost, ranking objective", "hgb_no_ranks": "Gradient boosting, without the ranks",
-              "hgb_embedding": "Gradient boosting, with two embedding signals"}
+    labels = {"logistic": "Logistic regression (app)", "hgb": "Gradient boosting", "xgb": "XGBoost classifier",
+              "xgb_rank": "XGBoost, ranking objective", "logistic_no_ranks": "Logistic regression, without the ranks",
+              "logistic_embedding": "Logistic regression, with two embedding signals"}
     data = load("ltr_learners.json")
     result, tasks = data["learners"], data["tasks_per_cutoff"]
     rows = [[label, f3(result[k]["validation_ndcg"]), *(f3(result[k]["test"][s]["ndcg"]) for s in SUITES)]
@@ -131,9 +131,10 @@ def learners():
     return ["## Learners for the learning to rank model",
             f"Same candidates, signals and {sum(tasks.values()):,} training tasks. Validation uses the "
             f"{tasks[str(data['validation_cutoff'])]} tasks of cut year {data['validation_cutoff']}, scored by models "
-            f"trained on the cut years {first} to {last}, so that no citing paper is on both sides. The learner of the "
-            "progress report, gradient boosting, is replaced only by one ahead of it beyond noise on validation. Every "
-            "model is then refit on all cut years for the tests.",
+            f"trained on the cut years {first} to {last}, so that no citing paper is on both sides, and a hidden paper "
+            "outside the candidates counts as missed, as in the tests. Gradient boosting and both XGBoost models are "
+            "within noise of logistic regression there, so the app takes the simplest, logistic regression. The last "
+            "two rows change its inputs. Every model is then refit on all cut years for the tests.",
             table(["Learner", "Validation", "Test 1", "Test 2", "Test 3"], rows), source("ltr_learners.json")]
 
 

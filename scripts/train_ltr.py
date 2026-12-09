@@ -1,12 +1,13 @@
-"""Train the learning to rank model: a gradient boosting classifier that scores how likely a candidate is read next.
+"""Train the learning to rank model: a logistic regression that scores how likely a candidate is read next.
 
 It learns from tasks we build ourselves on older snapshots of the citation graph, so it needs no manual labels.
 For each cut year 2010-2018 the graph keeps only the papers up to that year, and the papers of the next two years
 give the tasks: hide a third of a paper's references, or predict what an author cites for the first time. Cut year
 2018 is the validation set. Its tasks cite from 2019 and 2020, so the models scored on it learn only from the cut years
-2010-2016, whose tasks end in 2018, and no citing paper is on both sides. No other learner beats gradient boosting there
-beyond noise, so the app keeps it, as in the progress report. It is then refit on 2010-2018 and scored on the frozen
-tasks of Tests 1 to 3. Links hidden by Test 3 are removed from every training graph.
+2010-2016, whose tasks end in 2018, and no citing paper is on both sides. Gradient boosting, the learner of our
+progress report, and XGBoost score no better there than logistic regression, so the app takes the simplest learner.
+It is then refit on 2010-2018 and scored on the frozen tasks of Tests 1 to 3. Links hidden by Test 3 are removed from
+every training graph.
 
     uv run python -m scripts.train_ltr                     # the model of the app
     uv run --with xgboost-cpu python -m scripts.train_ltr --compare-learners   # other learners and two ablations
@@ -34,9 +35,9 @@ TRAIN_CUTOFFS = range(2010, 2019)
 VALIDATION_CUTOFF = 2018
 WINDOW = 2
 MASKS = ("a", "b", "c")
-PARAMS = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=100, l2_regularization=1.0)
-APP_LEARNER = "hgb"  # replaced only by a learner ahead beyond noise on validation, see artifacts/ltr_learners.json
-LEARNERS = ("hgb", "logistic", "xgb", "xgb_rank", "hgb_no_ranks", "hgb_embedding")  # the last two: ablations
+HGB = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=100, l2_regularization=1.0)
+APP_LEARNER = "logistic"  # the simplest learner within noise of the best on validation, see artifacts/ltr_learners.json
+LEARNERS = ("logistic", "hgb", "xgb", "xgb_rank", "logistic_no_ranks", "logistic_embedding")  # the last two: ablations
 
 
 def masked_tasks(papers, engine, cutoff, last, masks):
@@ -73,10 +74,11 @@ def author_tasks(papers, engine, cutoff, last):
 
 def learner(name):
     """A model that maps one row of signals and their ranks to a score; higher means read next."""
-    if name.startswith("hgb"):
-        return HistGradientBoostingClassifier(**PARAMS, random_state=42)
-    if name == "logistic":
+    if name.startswith("logistic"):
+        # Inputs scaled to unit variance, so that the weights compare; balanced classes, since few candidates are hits.
         return make_pipeline(StandardScaler(), LogisticRegression(max_iter=3000, class_weight="balanced"))
+    if name == "hgb":
+        return HistGradientBoostingClassifier(**HGB, random_state=42)
     from xgboost import XGBClassifier, XGBRanker
     xgb = dict(n_estimators=300, learning_rate=0.05, max_leaves=31, grow_policy="lossguide", tree_method="hist",
                min_child_weight=10, reg_lambda=1.0, random_state=42, n_jobs=8)
@@ -99,11 +101,13 @@ def inputs(name, x):
     return x if name.endswith("_no_ranks") else with_ranks(x)
 
 
-def fit(name, xs, ys):
+def fit(name, tasks):
+    """Train on (candidate ids, signals, targets) tasks: a candidate is a positive example when it is a target."""
     model = learner(name)
-    x, y = np.vstack([inputs(name, x) for x in xs]), np.concatenate(ys)
+    x = np.vstack([inputs(name, x) for _, x, _ in tasks])
+    y = np.concatenate([[pid in targets for pid in ids] for ids, _, targets in tasks])
     if name == "xgb_rank":  # one group per task
-        return model.fit(x, y, qid=np.repeat(np.arange(len(xs)), [len(x) for x in xs]))
+        return model.fit(x, y, qid=np.repeat(np.arange(len(tasks)), [len(ids) for ids, _, _ in tasks]))
     return model.fit(x, y)
 
 
@@ -112,37 +116,34 @@ def scores(name, model, x):
     return model.predict_proba(x)[:, 1] if hasattr(model, "predict_proba") else model.predict(x)
 
 
-def ranked_ndcg(score_lists, ys):
-    """nDCG@10 of every task when its candidates are ranked by these scores."""
-    out = []
-    for s, y in zip(score_lists, ys):
-        order = np.argsort(-s, kind="stable")[:10]
-        hits = set(np.flatnonzero(y))  # a task whose answers all miss the candidates scores 0
-        out.append(ranking_metrics(list(order), hits)["ndcg_at_10"] if hits else 0.0)
-    return out
+def weights(model):
+    """What the logistic regression learned: the weight of each input, on inputs scaled to unit variance."""
+    names = [*SIGNALS, *(f"rank:{s}" for s in SIGNALS)]
+    return dict(zip(names, (round(float(w), 3) for w in model[-1].coef_[0])))
 
 
-def validation_ndcg(name, model, xs, ys):
-    return ranked_ndcg([scores(name, model, x) for x in xs], ys)
+def top_ten(ids, score, source=None):
+    """The ten candidates with the best scores, without the paper whose references the task hides."""
+    return [ids[i] for i in np.argsort(-score, kind="stable") if ids[i] != source][:10]
+
+
+def validation_ndcg(score_of, tasks):
+    """nDCG@10 of every validation task, computed as in the tests: a target outside the candidates is a miss."""
+    return [ranking_metrics(top_ten(ids, score_of(x)), targets)["ndcg_at_10"] for ids, x, targets in tasks]
 
 
 def training_tables(papers):
-    """Signals and labels of every training task, per cut year."""
-    tables, counts = {}, {}
+    """Every training task per cut year: its candidate ids, their signals and its targets."""
+    tables = {}
     start = time.time()
     for cutoff in TRAIN_CUTOFFS:
         engine = cut_engine(papers, cutoff, vectors=True)
         last = min(cutoff + WINDOW, 2020)
         masks = MASKS if cutoff != VALIDATION_CUTOFF else MASKS[:1]
         tasks = list(masked_tasks(papers, engine, cutoff, last, masks)) + list(author_tasks(papers, engine, cutoff, last))
-        xs, ys = [], []
-        for _, seeds, targets in tasks:
-            ids, x = signals(engine, seeds)
-            xs.append(x)
-            ys.append(np.array([pid in targets for pid in ids]))
-        tables[cutoff], counts[cutoff] = (xs, ys), len(tasks)
+        tables[cutoff] = [(*signals(engine, seeds), set(targets)) for _, seeds, targets in tasks]
         print(f"cut {cutoff}: {len(tasks)} tasks, {time.time() - start:.0f}s", flush=True)
-    return tables, counts
+    return tables
 
 
 def test_tasks(papers, without_test3, split):
@@ -160,7 +161,7 @@ def test_tasks(papers, without_test3, split):
               "test2": (cut, [(t["seeds"], t["targets"], *baselines(t), None) for t in test2]),
               "test3": (full, [(t["seeds"], t["relevant"], *baselines(test3[t["paper_id"]]), t["paper_id"])
                                for t in split])}
-    return {name: [(signals(engine, seeds), set(targets), fusion, walk, source)
+    return {name: [(*signals(engine, seeds), set(targets), fusion, walk, source)
                    for seeds, targets, fusion, walk, source in tasks]
             for name, (engine, tasks) in suites.items()}
 
@@ -174,8 +175,8 @@ def score(name, model, tasks):
     """Mean nDCG@10 and Hit@10 on the frozen tasks of one test, and the paired differences from rank fusion and the
     walk."""
     rows = []
-    for (ids, x), targets, fusion, walk, source in tasks:
-        order = [ids[i] for i in np.argsort(-scores(name, model, x), kind="stable") if ids[i] != source][:10]
+    for ids, x, targets, fusion, walk, source in tasks:
+        order = top_ten(ids, scores(name, model, x), source)
         rows.append((ranking_metrics(order, targets)["ndcg_at_10"], float(bool(set(order) & targets)), fusion, walk))
     a = np.array(rows)
     return dict(tasks=len(rows), ndcg=float(a[:, 0].mean()), hit=float(a[:, 1].mean()), fusion_ndcg=float(a[:, 2].mean()),
@@ -194,17 +195,19 @@ def main():
     without_test3 = [dict(p, references=[r for r in p.get("references", []) if (p["id"], r) not in hidden])
                      for p in papers]
 
-    tables, counts = training_tables(without_test3)
+    tables = training_tables(without_test3)
+    counts = {cutoff: len(tasks) for cutoff, tasks in tables.items()}
     early = [c for c in TRAIN_CUTOFFS if c + WINDOW <= VALIDATION_CUTOFF]  # their tasks end before validation starts
-    early_x, early_y = sum((tables[c][0] for c in early), []), sum((tables[c][1] for c in early), [])
-    all_x, all_y = sum((tables[c][0] for c in TRAIN_CUTOFFS), []), sum((tables[c][1] for c in TRAIN_CUTOFFS), [])
-    val_x, val_y = tables[VALIDATION_CUTOFF]
+    early_tasks = [task for c in early for task in tables[c]]
+    all_tasks = [task for c in TRAIN_CUTOFFS for task in tables[c]]
+    validation_tasks = tables[VALIDATION_CUTOFF]
     frozen = test_tasks(papers, without_test3, split)
 
     results = {}
     for name in LEARNERS if args.compare_learners else (APP_LEARNER,):
-        validation = validation_ndcg(name, fit(name, early_x, early_y), val_x, val_y)
-        model = fit(name, all_x, all_y)
+        early_model = fit(name, early_tasks)
+        validation = validation_ndcg(lambda x: scores(name, early_model, x), validation_tasks)
+        model = fit(name, all_tasks)
         test = {suite: score(name, model, tasks) for suite, tasks in frozen.items()}
         results[name] = dict(validation_ndcg=float(np.mean(validation)), validation_per_task=validation, test=test,
                              model=model)
@@ -217,7 +220,7 @@ def main():
 
     if args.compare_learners:
         app = results[APP_LEARNER]
-        walk = ranked_ndcg([x[:, SIGNALS.index("walk")] for x in val_x], val_y)  # the walk score alone
+        walk = validation_ndcg(lambda x: x[:, SIGNALS.index("walk")], validation_tasks)  # the walk score alone
         out = dict(signals=SIGNALS, app_learner=APP_LEARNER, tasks_per_cutoff=counts,
                    validation_cutoff=VALIDATION_CUTOFF, validation_training_cutoffs=early,
                    learners={n: public(r) for n, r in results.items()},
@@ -229,8 +232,9 @@ def main():
                 out["learners"][n]["test"][s]["minus_app"] = paired(t["per_task"], app["test"][s]["per_task"])
         (ROOT / "artifacts/ltr_learners.json").write_text(json.dumps(out, indent=2))
     else:
-        out = dict(signals=SIGNALS, learner=APP_LEARNER, params=PARAMS, tasks_per_cutoff=counts,
-                   validation_cutoff=VALIDATION_CUTOFF, validation_training_cutoffs=early, **public(results[APP_LEARNER]))
+        out = dict(signals=SIGNALS, learner=APP_LEARNER, weights=weights(results[APP_LEARNER]["model"]),
+                   tasks_per_cutoff=counts, validation_cutoff=VALIDATION_CUTOFF, validation_training_cutoffs=early,
+                   **public(results[APP_LEARNER]))
         (ROOT / "artifacts/ltr_model.json").write_text(json.dumps(out, indent=2))
         with (ROOT / "artifacts/ltr_model.pkl").open("wb") as handle:
             pickle.dump(dict(model=results[APP_LEARNER]["model"], signals=SIGNALS), handle)

@@ -4,18 +4,18 @@ Every number below is read from a result file in [artifacts/](artifacts/) by `sc
 
 ## Main results
 
-Test 1 keeps the papers up to 2020 and hides a third of the references of 214 later papers (782 hidden). Test 2 predicts the papers 245 authors cite for the first time after 2020 (1,804 targets). Test 3 hides 434 random citation links of 120 papers. Every method ranks through the recommend() function of the app. The time is the median per request, warm, in the server process, at a one minute load average of 9.0.
+Test 1 keeps the papers up to 2020 and hides a third of the references of 214 later papers (782 hidden). Test 2 predicts the papers 245 authors cite for the first time after 2020 (1,804 targets). Test 3 hides 434 random citation links of 120 papers. Every method ranks through the recommend() function of the app. The time is the median per request, warm, in the server process, at a one minute load average of 2.7.
 
 | Method | Test 1 nDCG@10 | Hit@10 | Test 2 nDCG@10 | Hit@10 | Test 3 nDCG@10 | Hit@10 | Median ms |
 |---|---|---|---|---|---|---|---|
-| Popularity (PageRank) | 0.030 | 0.154 | 0.046 | 0.282 | 0.042 | 0.200 | 5.4 |
-| Content (TF-IDF) | 0.089 | 0.304 | 0.047 | 0.204 | 0.046 | 0.167 | 5.2 |
-| Personalized PageRank | 0.141 | 0.453 | 0.050 | 0.224 | 0.171 | 0.542 | 25.5 |
-| Cocitation | 0.212 | 0.593 | 0.110 | 0.420 | 0.289 | 0.717 | 5.1 |
-| Random walk (P3, time weighted) | 0.256 | 0.682 | 0.135 | 0.449 | 0.236 | 0.658 | 5.4 |
-| Hybrid (content + PPR) | 0.138 | 0.411 | 0.050 | 0.196 | 0.068 | 0.242 | 25.3 |
-| Rank fusion | 0.230 | 0.645 | 0.115 | 0.416 | 0.262 | 0.733 | 28.3 |
-| Learning to rank | 0.263 | 0.710 | 0.149 | 0.486 | 0.231 | 0.625 | 50.0 |
+| Popularity (PageRank) | 0.030 | 0.154 | 0.046 | 0.282 | 0.042 | 0.200 | 3.4 |
+| Content (TF-IDF) | 0.089 | 0.304 | 0.047 | 0.204 | 0.046 | 0.167 | 3.2 |
+| Personalized PageRank | 0.141 | 0.453 | 0.050 | 0.224 | 0.171 | 0.542 | 17.0 |
+| Cocitation | 0.212 | 0.593 | 0.110 | 0.420 | 0.289 | 0.717 | 3.3 |
+| Random walk (P3, time weighted) | 0.256 | 0.682 | 0.135 | 0.449 | 0.236 | 0.658 | 3.5 |
+| Hybrid (content + PPR) | 0.138 | 0.411 | 0.050 | 0.196 | 0.068 | 0.242 | 16.8 |
+| Rank fusion | 0.230 | 0.645 | 0.115 | 0.416 | 0.262 | 0.733 | 18.8 |
+| Learning to rank | 0.272 | 0.715 | 0.154 | 0.469 | 0.244 | 0.658 | 23.6 |
 
 Precision@10 is the share of the ten suggestions that are hidden papers. MAP@10 averages, over tasks, the precision at each hit in the top ten divided by the number of hidden papers.
 
@@ -28,7 +28,7 @@ Precision@10 is the share of the ten suggestions that are hidden papers. MAP@10 
 | Random walk (P3, time weighted) | 0.106 | 0.162 | 0.083 | 0.066 | 0.098 | 0.146 |
 | Hybrid (content + PPR) | 0.056 | 0.085 | 0.029 | 0.027 | 0.031 | 0.039 |
 | Rank fusion | 0.090 | 0.144 | 0.069 | 0.058 | 0.110 | 0.162 |
-| Learning to rank | 0.107 | 0.165 | 0.086 | 0.078 | 0.098 | 0.141 |
+| Learning to rank | 0.106 | 0.175 | 0.093 | 0.080 | 0.100 | 0.155 |
 
 Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [author_next.json](artifacts/author_next.json), [random_split.json](artifacts/random_split.json), [latency_recommend.json](artifacts/latency_recommend.json).
 
@@ -43,15 +43,15 @@ Differences in nDCG@10 on the same tasks, with 95% paired bootstrap intervals (2
 | Cocitation − content | **+0.122 [0.090, 0.153]** | **+0.064 [0.040, 0.088]** | **+0.243 [0.199, 0.288]** |
 | Rank fusion − hybrid | **+0.092 [0.067, 0.118]** | **+0.065 [0.044, 0.087]** | **+0.194 [0.163, 0.227]** |
 | Rank fusion − cocitation | +0.018 [−0.003, 0.040] | +0.005 [−0.008, 0.017] | −0.027 [−0.060, 0.007] |
-| Learning to rank − random walk | +0.007 [−0.016, 0.030] | +0.013 [−0.002, 0.029] | −0.005 [−0.033, 0.024] |
-| Learning to rank − rank fusion | **+0.033 [0.009, 0.056]** | **+0.033 [0.017, 0.052]** | −0.031 [−0.065, 0.002] |
+| Learning to rank − random walk | +0.016 [−0.006, 0.039] | **+0.018 [0.005, 0.033]** | +0.008 [−0.025, 0.042] |
+| Learning to rank − rank fusion | **+0.042 [0.022, 0.063]** | **+0.038 [0.025, 0.053]** | −0.018 [−0.053, 0.017] |
 
 Test 3 split by the publication year of the paper whose links are hidden, nDCG@10.
 
 | Tasks of Test 3 | Tasks | Cocitation | Random walk | Learning to rank | Walk − cocitation | Learning to rank − cocitation |
 |---|---|---|---|---|---|---|
-| Paper up to 2020 | 64 | 0.330 | 0.227 | 0.235 | **−0.103 [−0.146, −0.064]** | **−0.095 [−0.151, −0.040]** |
-| Paper after 2020 | 56 | 0.243 | 0.247 | 0.227 | +0.004 [−0.034, 0.040] | −0.016 [−0.062, 0.029] |
+| Paper up to 2020 | 64 | 0.330 | 0.227 | 0.249 | **−0.103 [−0.146, −0.064]** | **−0.081 [−0.126, −0.034]** |
+| Paper after 2020 | 56 | 0.243 | 0.247 | 0.238 | +0.004 [−0.034, 0.040] | −0.005 [−0.053, 0.043] |
 
 Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [author_next.json](artifacts/author_next.json), [random_split.json](artifacts/random_split.json).
 
@@ -97,32 +97,32 @@ nDCG@10 and paired differences.
 | Cocitation | 0.212 | 0.233 | 0.163 |
 | Random walk (P3, time weighted) | 0.256 | 0.241 | 0.196 |
 | Rank fusion | 0.230 | 0.238 | 0.162 |
-| Learning to rank | 0.263 | 0.275 | 0.208 |
+| Learning to rank | 0.272 | 0.273 | 0.221 |
 | Random walk − cocitation | **+0.044 [0.019, 0.070]** | +0.007 [−0.018, 0.034] | **+0.033 [0.003, 0.066]** |
-| Learning to rank − random walk | +0.007 [−0.016, 0.030] | **+0.034 [0.006, 0.061]** | +0.012 [−0.020, 0.042] |
-| Learning to rank − rank fusion | **+0.033 [0.009, 0.056]** | **+0.037 [0.009, 0.066]** | **+0.046 [0.012, 0.079]** |
+| Learning to rank − random walk | +0.016 [−0.006, 0.039] | **+0.033 [0.005, 0.063]** | +0.024 [−0.008, 0.056] |
+| Learning to rank − rank fusion | **+0.042 [0.022, 0.063]** | **+0.035 [0.008, 0.064]** | **+0.058 [0.027, 0.091]** |
 
 Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [temporal_recovery_2021.json](artifacts/temporal_recovery_2021.json), [temporal_recovery_2022.json](artifacts/temporal_recovery_2022.json).
 
 ## Learners for the learning to rank model
 
-Same candidates, signals and 2,006 training tasks. Validation uses the 233 tasks of cut year 2018, scored by models trained on the cut years 2010 to 2016, so that no citing paper is on both sides. The learner of the progress report, gradient boosting, is replaced only by one ahead of it beyond noise on validation. Every model is then refit on all cut years for the tests.
+Same candidates, signals and 2,006 training tasks. Validation uses the 233 tasks of cut year 2018, scored by models trained on the cut years 2010 to 2016, so that no citing paper is on both sides, and a hidden paper outside the candidates counts as missed, as in the tests. Gradient boosting and both XGBoost models are within noise of logistic regression there, so the app takes the simplest, logistic regression. The last two rows change its inputs. Every model is then refit on all cut years for the tests.
 
 | Learner | Validation | Test 1 | Test 2 | Test 3 |
 |---|---|---|---|---|
-| Gradient boosting (app) | 0.252 | 0.263 | 0.149 | 0.231 |
-| Logistic regression | 0.252 | 0.272 | 0.154 | 0.244 |
-| XGBoost classifier | 0.245 | 0.262 | 0.146 | 0.226 |
-| XGBoost, ranking objective | 0.247 | 0.276 | 0.145 | 0.254 |
-| Gradient boosting, without the ranks | 0.226 | 0.251 | 0.139 | 0.256 |
-| Gradient boosting, with two embedding signals | 0.247 | 0.276 | 0.160 | 0.223 |
-| Walk score alone | 0.227 |  |  |  |
-| Logistic regression − app model | 0.000 [−0.014, 0.014] | +0.009 [−0.007, 0.026] | +0.005 [−0.007, 0.016] | +0.013 [−0.010, 0.038] |
-| XGBoost classifier − app model | −0.006 [−0.019, 0.006] | −0.001 [−0.015, 0.012] | −0.003 [−0.012, 0.006] | −0.005 [−0.024, 0.013] |
-| XGBoost, ranking objective − app model | −0.004 [−0.020, 0.011] | +0.013 [−0.002, 0.028] | −0.003 [−0.015, 0.008] | +0.023 [−0.002, 0.047] |
-| Gradient boosting, without the ranks − app model | **−0.026 [−0.046, −0.007]** | −0.012 [−0.030, 0.006] | −0.010 [−0.024, 0.004] | +0.024 [−0.002, 0.049] |
-| Gradient boosting, with two embedding signals − app model | −0.005 [−0.018, 0.008] | +0.013 [−0.003, 0.029] | **+0.012 [0.000, 0.024]** | −0.009 [−0.029, 0.012] |
-| Walk score alone − app model | **−0.024 [−0.046, −0.004]** |  |  |  |
+| Logistic regression (app) | 0.238 | 0.272 | 0.154 | 0.244 |
+| Gradient boosting | 0.237 | 0.263 | 0.149 | 0.231 |
+| XGBoost classifier | 0.231 | 0.262 | 0.146 | 0.226 |
+| XGBoost, ranking objective | 0.233 | 0.276 | 0.145 | 0.254 |
+| Logistic regression, without the ranks | 0.227 | 0.272 | 0.139 | 0.291 |
+| Logistic regression, with two embedding signals | 0.240 | 0.272 | 0.171 | 0.242 |
+| Walk score alone | 0.212 |  |  |  |
+| Gradient boosting − app model | 0.000 [−0.014, 0.014] | −0.009 [−0.026, 0.007] | −0.005 [−0.016, 0.007] | −0.013 [−0.038, 0.010] |
+| XGBoost classifier − app model | −0.007 [−0.021, 0.008] | −0.010 [−0.029, 0.008] | −0.008 [−0.019, 0.004] | −0.018 [−0.044, 0.007] |
+| XGBoost, ranking objective − app model | −0.004 [−0.016, 0.008] | +0.004 [−0.013, 0.021] | −0.009 [−0.019, 0.002] | +0.010 [−0.015, 0.035] |
+| Logistic regression, without the ranks − app model | **−0.011 [−0.021, −0.001]** | 0.000 [−0.013, 0.014] | **−0.015 [−0.024, −0.006]** | **+0.047 [0.025, 0.071]** |
+| Logistic regression, with two embedding signals − app model | +0.002 [−0.009, 0.013] | 0.000 [−0.010, 0.010] | **+0.017 [0.008, 0.027]** | −0.002 [−0.020, 0.017] |
+| Walk score alone − app model | **−0.025 [−0.045, −0.006]** |  |  |  |
 
 Source: [ltr_learners.json](artifacts/ltr_learners.json).
 
@@ -132,15 +132,15 @@ Every ranker reorders the same candidates, the first 100 papers of rank fusion. 
 
 | Ranker | Test 1 | Test 2 | Test 3 | Median time |
 |---|---|---|---|---|
-| Rank fusion order | 0.230 | 0.115 | 0.262 | 28 ms |
-| Learning to rank | 0.266 | 0.147 | 0.253 | 50 ms |
-| SLM Qwen2.5 1.5B, one paper at a time | 0.120 | 0.059 | 0.102 | 29.31 s |
+| Rank fusion order | 0.230 | 0.115 | 0.262 | 19 ms |
+| Learning to rank | 0.273 | 0.153 | 0.252 | 24 ms |
+| SLM Qwen2.5 1.5B, one paper at a time | 0.119 | 0.059 | 0.078 | 25.84 s |
 | LLM GLM 5.3 Flash, with citation evidence | 0.280 | 0.128 | 0.330 | 122.21 s |
 
 | Difference in nDCG@10 | Test 1 | Test 2 | Test 3 |
 |---|---|---|---|
-| SLM − learning to rank | **−0.145 [−0.180, −0.109]** | **−0.092 [−0.119, −0.065]** | **−0.165 [−0.220, −0.112]** |
-| LLM − learning to rank | +0.014 [−0.007, 0.036] | **−0.019 [−0.038, −0.001]** | **+0.078 [0.044, 0.113]** |
+| SLM − learning to rank | **−0.153 [−0.190, −0.116]** | **−0.094 [−0.121, −0.068]** | **−0.174 [−0.219, −0.131]** |
+| LLM − learning to rank | +0.008 [−0.016, 0.031] | **−0.025 [−0.043, −0.008]** | **+0.078 [0.045, 0.111]** |
 
 Source: [slm_ranker_pool100.json](artifacts/slm_ranker_pool100.json), [llm_ranker_graph_pool100.json](artifacts/llm_ranker_graph_pool100.json).
 
@@ -183,13 +183,13 @@ MMR reranks the best 150 papers; diversity is one minus the mean TF-IDF cosine b
 | Random walk (P3, time weighted) | 0 | 0.236 |  | 0.890 | 11.81% |
 | Random walk (P3, time weighted) | 0.15 | 0.238 | +0.002 [−0.001, 0.005] | 0.905 | 11.98% |
 | Random walk (P3, time weighted) | 0.3 | 0.234 | −0.002 [−0.008, 0.004] | 0.913 | 12.21% |
-| Learning to rank | 0 | 0.231 |  | 0.859 | 9.42% |
-| Learning to rank | 0.15 | 0.231 | 0.000 [−0.007, 0.008] | 0.876 | 9.45% |
-| Learning to rank | 0.3 | 0.230 | −0.002 [−0.012, 0.008] | 0.889 | 9.54% |
+| Learning to rank | 0 | 0.244 |  | 0.836 | 7.82% |
+| Learning to rank | 0.15 | 0.247 | +0.003 [−0.009, 0.015] | 0.871 | 8.05% |
+| Learning to rank | 0.3 | 0.244 | 0.000 [−0.018, 0.017] | 0.892 | 8.20% |
 
 ## Search check on SciFact
 
-300 test claims over 5,183 abstracts. The embedding is bge-small-en-v1.5 on the title and abstract; the merged search fuses its 100 closest documents with the 100 best by BM25 (reciprocal rank fusion, k = 60). Embedding minus BM25: **+0.070 [0.031, 0.111]**. Merged minus BM25: **+0.046 [0.022, 0.070]**. Merged minus embedding: −0.024 [−0.055, 0.004]. Queries are embedded as they are: on the 809 train claims, nDCG@10 is 0.756 without the prefix of the model card and 0.748 with it. The times were measured at a one minute load average of 10.3 or less.
+300 test claims over 5,183 abstracts. The embedding is bge-small-en-v1.5 on the title and abstract; the merged search fuses its 100 closest documents with the 100 best by BM25 (reciprocal rank fusion, k = 60). Embedding minus BM25: **+0.070 [0.031, 0.111]**. Merged minus BM25: **+0.046 [0.022, 0.070]**. Merged minus embedding: −0.024 [−0.055, 0.004]. Queries are embedded as they are: on the 809 train claims, nDCG@10 is 0.756 without the prefix of the model card and 0.748 with it. The times were measured at a one minute load average of 3.2 or less.
 
 | Scoring | nDCG@10 | 95% interval | MAP | ms per query |
 |---|---|---|---|---|
@@ -214,7 +214,7 @@ Source: [results.json](artifacts/results.json), [review_predictions.jsonl](artif
 | Spearman, PageRank and citations inside the corpus | 0.950 |
 | Spearman, PageRank and OpenAlex citation counts | 0.559 |
 | Conference catalog papers, with an abstract | 132,097, 74,513 |
-| Catalog search, median and 95th percentile ms, one minute load average | 57.0, 193.3, 9.0 |
+| Catalog search, median and 95th percentile ms, one minute load average | 41.7, 145.1, 2.5 |
 | Catalog URLs checked against robots.txt, disallowed | 391, 0 |
 
 ## Largest communities
@@ -268,6 +268,6 @@ Test 1 again with the arXiv abstracts filled in (98 papers), nDCG@10. The embedd
 | Random walk (P3, time weighted) | 0.256 | 0.256 | 0.000 [0.000, 0.000] |
 | Hybrid (content + PPR) | 0.138 | 0.137 | 0.000 [−0.004, 0.003] |
 | Rank fusion | 0.230 | 0.231 | +0.001 [−0.002, 0.004] |
-| Learning to rank | 0.263 | 0.263 | 0.000 [−0.004, 0.003] |
+| Learning to rank | 0.272 | 0.275 | +0.002 [−0.001, 0.006] |
 
 Source: [arxiv_crawl.json](artifacts/arxiv_crawl.json), [temporal_recovery_arxiv.json](artifacts/temporal_recovery_arxiv.json).

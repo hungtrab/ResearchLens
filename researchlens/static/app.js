@@ -163,7 +163,7 @@ async function showSearch(params, isCurrent) {
     if (!isCurrent()) return;
     if (offset === 0) results.innerHTML = `<p class="muted">${fmt(page.total)} papers, ${page.elapsed_ms} ms</p>`;
     results.querySelector('.more')?.remove();
-    results.insertAdjacentHTML('beforeend', page.items.map(source === 'catalog' ? catalogItem : p => paperItem(p)).join(''));
+    results.insertAdjacentHTML('beforeend', page.items.map(source === 'catalog' ? catalogItem : p => paperItem(p, sameTitle(p))).join(''));
     offset += page.items.length;
     if (offset < page.total) {
       results.insertAdjacentHTML('beforeend', '<button class="more secondary">Show more</button>');
@@ -173,13 +173,18 @@ async function showSearch(params, isCurrent) {
   await more();
 }
 
+function sameTitle(p) {
+  const n = p.same_title;
+  return n ? `<p class="meta">${fmt(n)} other ${n > 1 ? 'records in the corpus have' : 'record in the corpus has'} this title and ${n > 1 ? 'are' : 'is'} not listed.</p>` : '';
+}
+
 function catalogItem(p) {
   const action = p.workspace_id
     ? `<a class="button secondary" href="${href('paper', { id: p.workspace_id })}">Open in corpus</a>`
     : `<button class="secondary" data-import="${esc(p.id)}">Import into corpus</button>`;
   return `<article class="paper">
     <div class="paper-head"><h3>${esc(p.title)}</h3>${action}</div>
-    <p class="meta">${meta(esc(authors(p)), esc(p.venue), p.year,
+    <p class="meta">${meta(esc(authors(p)), esc(p.venue), String(p.venue).includes(p.year) ? '' : p.year,
       `<a href="${esc(p.official_url || p.url)}" target="_blank" rel="noopener">official page</a>`)}</p>
     ${p.abstract ? `<p class="abstract">${esc(short(p.abstract, 300))}</p>` : '<p class="meta">No abstract on the official list.</p>'}
   </article>`;

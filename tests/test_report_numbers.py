@@ -343,13 +343,17 @@ def test_cut_year_claims():
     assert [cut for cut, p in paired.items() if p["walk_minus_cocitation"]["ci95"][0] < 0] == [2021]
     assert "The walk stays above cocitation at every cut, with a gain within noise at 2021" in REPORT
     assert "improves on cocitation on Tests 1 and 2 and at the cut year 2022, and is level with it at the cut year 2021" in REPORT
-    assert "Its gain over the walk is clear on the validation year and at the cut year 2021" in REPORT
+    lead = negated(load("ltr_learners.json")["walk_alone"]["validation_minus_app"])
+    tests = PAIRED["Learning to rank $-$ random walk"]
+    assert lead["ci95"][0] > 0 and tests[1]["ci95"][0] > 0 and within_noise(tests[0]) and within_noise(tests[2])
+    assert ("Its gain over the walk has an interval above zero on the validation year, on Test 2 and at the cut year "
+            "2021, and is within noise on Tests 1 and 3 and at the cut year 2022") in REPORT
     assert f"Later cuts leave fewer test papers, {CUTS[2021]['tasks']} and {CUTS[2022]['tasks']}" in REPORT
 
 
-LEARNER_LABELS = {"hgb": "Gradient boosting (app)", "logistic": "Logistic regression", "xgb": "XGBoost classifier",
-                  "xgb_rank": "XGBoost, ranking objective", "hgb_no_ranks": "Gradient boosting, without the ranks",
-                  "hgb_embedding": "Gradient boosting, with two embedding signals"}
+LEARNER_LABELS = {"logistic": "Logistic regression (app)", "hgb": "Gradient boosting", "xgb": "XGBoost classifier",
+                  "xgb_rank": "XGBoost, ranking objective", "logistic_no_ranks": "Logistic regression, without the ranks",
+                  "logistic_embedding": "Logistic regression, with two embedding signals"}
 
 
 @pytest.mark.parametrize("key", LEARNER_LABELS)
@@ -360,9 +364,9 @@ def test_learner_table_row(key):
 
 
 def test_app_learner_is_the_shipped_model():
-    """The learner of the progress report stays, since no other is ahead of it beyond noise on validation."""
+    """The app takes the simplest learner, since no other is ahead of logistic regression beyond noise on validation."""
     app = LEARNERS[LTR["learner"]]
-    assert LTR["learner"] == "hgb" and not any(LEARNERS[k]["validation_minus_app"]["ci95"][0] > 0 for k in LEARNERS)
+    assert LTR["learner"] == "logistic" and not any(LEARNERS[k]["validation_minus_app"]["ci95"][0] > 0 for k in LEARNERS)
     assert app["validation_ndcg"] == LTR["validation_ndcg"]
     assert all(app["test"][s]["ndcg"] == LTR["test"][s]["ndcg"] for s in SUITES)
 
@@ -374,26 +378,35 @@ def within_noise(d):
 
 def test_learner_claims():
     """No learner or set of signals is ahead of the app model on validation; without the ranks it is behind."""
-    app, raw, embedding, logistic = (LEARNERS[k] for k in ("hgb", "hgb_no_ranks", "hgb_embedding", "logistic"))
-    gap = {k: LEARNERS[k]["validation_minus_app"] for k in LEARNERS if k != "hgb"}
-    assert {k for k, d in gap.items() if within_noise(d)} == {"logistic", "xgb", "xgb_rank", "hgb_embedding"}
-    assert gap["hgb_no_ranks"]["ci95"][1] < 0
-    assert f"Gradient boosting with the percentile ranks scores {f3(app['validation_ndcg'])} on validation" in REPORT
-    assert f"Without the ranks it drops to {f3(raw['validation_ndcg'])}, a difference of {span(gap['hgb_no_ranks'])}" in REPORT
-    assert f3(logistic["validation_ndcg"]) == f3(app["validation_ndcg"])
-    assert (f"Logistic regression scores the same {f3(logistic['validation_ndcg'])}, with an interval of "
-            f"[{bound(gap['logistic']['ci95'][0])}, {bound(gap['logistic']['ci95'][1])}] for the difference") in REPORT
+    app, raw, embedding, hgb = (LEARNERS[k] for k in ("logistic", "logistic_no_ranks", "logistic_embedding", "hgb"))
+    gap = {k: LEARNERS[k]["validation_minus_app"] for k in LEARNERS if k != "logistic"}
+    assert {k for k, d in gap.items() if within_noise(d)} == {"hgb", "xgb", "xgb_rank", "logistic_embedding"}
+    assert gap["logistic_no_ranks"]["ci95"][1] < 0
+    assert f"Logistic regression scores {f3(app['validation_ndcg'])} on validation" in REPORT
+    assert (f"Gradient boosting, the learner of our progress report, scores {f3(hgb['validation_ndcg'])}, a difference "
+            f"of {span(gap['hgb'])}") in REPORT
     assert (f"scores {f3(LEARNERS['xgb']['validation_ndcg'])} as a classifier and "
             f"{f3(LEARNERS['xgb_rank']['validation_ndcg'])} with its ranking objective") in REPORT
-    assert (f"With them the model scores {f3(embedding['validation_ndcg'])} on validation, a difference of "
-            f"{span(gap['hgb_embedding'])}") in REPORT
-    over = [logistic["test"][s]["minus_app"] for s in SUITES]
-    assert all(d["mean"] > 0 and within_noise(d) for d in over)
-    assert f"on the tests it is higher by {', '.join(signed(d['mean']) for d in over[:2])} and {signed(over[2]['mean'])}, each within noise" in REPORT
-    beyond = [(k, s) for k in gap for s in SUITES if not within_noise(LEARNERS[k]["test"][s]["minus_app"])]
-    assert beyond == [("hgb_embedding", "test2")] and embedding["test"]["test2"]["minus_app"]["ci95"][0] > 0
-    assert (f"except that the embedding signals raise Test 2 by "
-            f"{span(embedding['test']['test2']['minus_app'])}, with a lower bound just above zero") in REPORT
+    assert (f"Without the percentile ranks the model drops to {f3(raw['validation_ndcg'])}, a difference of "
+            f"{span(gap['logistic_no_ranks'])}") in REPORT
+    assert (f"With them the model scores {f3(embedding['validation_ndcg'])}, a difference of "
+            f"{span(gap['logistic_embedding'])}, so we leave them out") in REPORT
+    beyond = sorted((k, s) for k in gap for s in SUITES if not within_noise(LEARNERS[k]["test"][s]["minus_app"]))
+    assert beyond == [("logistic_embedding", "test2"), ("logistic_no_ranks", "test2"), ("logistic_no_ranks", "test3")]
+    emb2, raw2, raw3 = (LEARNERS[k]["test"][s]["minus_app"] for k, s in beyond)
+    assert "On the tests, no other learner differs from logistic regression beyond noise" in REPORT
+    assert emb2["ci95"][0] > 0 and f"The embedding signals raise Test 2 by {span(emb2)}" in REPORT
+    assert f"Without the ranks, the difference is {span(raw2)} on Test 2 and {span(raw3)} on Test 3" in REPORT
+
+
+def test_the_weights_of_the_model_are_quoted():
+    """The four largest weights of the logistic regression, as the report gives them."""
+    top = sorted(LTR["weights"].items(), key=lambda kv: -abs(kv[1]))[:4]
+    assert [k for k, _ in top] == ["rank:age", "rank:content", "citation_count", "rank:walk"]
+    w = {k: ("+" if v >= 0 else "$-$") + f"{abs(v):.2f}" for k, v in top}
+    assert (f"the largest weights are those of the rank of the age, {w['rank:age']}, which puts the newest candidates "
+            f"of a library first, the rank of the content similarity, {w['rank:content']}, the citation count, "
+            f"{w['citation_count']}, and the rank of the walk score, {w['rank:walk']}") in REPORT
 
 
 def test_training_setup_is_described():
@@ -401,18 +414,21 @@ def test_training_setup_is_described():
     assert len(SIGNALS) == 9 and "nine signals" in REPORT and "Nine signals" in SLIDES
     assert f"The candidates are the {POOL} best papers of the hybrid" in REPORT
     assert f"This gives {sum(per_cut.values()):,} tasks" in REPORT
-    p = LTR["params"]
-    assert (f"with {p['max_iter']} iterations, learning rate {p['learning_rate']}, at most {p['max_leaf_nodes']} leaves "
-            f"per tree, at least {p['min_samples_leaf']} samples per leaf and an L2 penalty of "
-            f"{p['l2_regularization']}") in REPORT
+    from scripts.train_ltr import learner
+    logistic = learner("logistic")[-1]
+    assert logistic.C == 1 and logistic.class_weight == "balanced"
+    assert ("The model is a logistic regression of scikit-learn \\citep{pedregosa2011} with balanced class weights and "
+            "$C = 1$, on the signals and their ranks scaled to zero mean and unit variance") in REPORT
     assert load("ltr_learners.json")["validation_training_cutoffs"] == list(range(2010, 2017))
     assert "we trained on the cut years 2010 to 2016 and scored on the 233 tasks of the cut year 2018" in REPORT
     assert f"Trained on {sum(per_cut.values()):,} tasks" in SLIDES
     walk = load("ltr_learners.json")["walk_alone"]
     assert (f"On the {per_cut[str(LTR['validation_cutoff'])]} validation tasks of the cut year 2018 it beats the walk "
             f"alone by {span(negated(walk['validation_minus_app'])).lstrip('+')}") in REPORT
-    assert (f"On the {per_cut[str(LTR['validation_cutoff'])]} tasks of the cut year 2018 it reaches "
-            f"{f3(LTR['validation_ndcg'])}, against {f3(walk['validation_ndcg'])} for the walk alone") in SLIDES
+    assert (f"Validation: the same learner, trained only on the cut years 2010 to 2016, reaches "
+            f"{f3(LTR['validation_ndcg'])} on the "
+            f"{per_cut[str(LTR['validation_cutoff'])]} tasks of the cut year 2018, against "
+            f"{f3(walk['validation_ndcg'])} for the walk alone") in SLIDES
 
 
 # ---------- language models ----------
@@ -498,7 +514,8 @@ def result_claims():
     walk_ndcg, ltr_ndcg = TABLE["walk"]["ndcg"], TABLE["ltr"]["ndcg"]
     yield f"beats cocitation on Tests 1 and 2, with nDCG@10 of {f3(walk_ndcg[0])} and {f3(walk_ndcg[1])}"
     yield f"A learning to rank model trained on {sum(LTR['tasks_per_cutoff'].values()):,} tasks from the same snapshots"
-    yield f"reaches {three(ltr_ndcg)}. It beats rank fusion on Tests 1 and 2, but its differences from the walk"
+    yield (f"reaches {three(ltr_ndcg)}. It beats rank fusion on Tests 1 and 2 and the walk on Test 2, and its other "
+           "differences from the walk are within noise")
     yield f"we chose a walk on {WALKS['selection_tasks']:,} tasks from nine older snapshots of the graph"
     yield "It beats personalized PageRank by " + three([d["mean"] for d in PAIRED["Cocitation $-$ PPR"]])
     yield "content similarity by " + three([d["mean"] for d in PAIRED["Cocitation $-$ content"]])
@@ -522,9 +539,11 @@ def result_claims():
     gains = f"{gains[0]} on both Tests 1 and 2" if gains[0] == gains[1] else f"{gains[0]} and {gains[1]} on Tests 1 and 2"
     yield (f"Learning to rank beats rank fusion by {gains}, and is lower by {f3(-ltr_fusion[2]['mean'])} on Test 3, where "
            "the interval includes zero")
-    assert all(within_noise(d) for d in ltr_walk)
-    yield (f"Its differences from the walk, the best single signal of the app on Tests 1 and 2, are "
-           f"{', '.join(signed(d['mean']) for d in ltr_walk[:2])} and {signed(ltr_walk[2]['mean'])}, all within noise")
+    assert [within_noise(d) for d in ltr_walk] == [True, False, True] and ltr_walk[1]["ci95"][0] > 0
+    assert all(d["mean"] > 0 for d in ltr_walk)
+    yield (f"Against the walk, the best single signal of the app on Tests 1 and 2, it gains "
+           f"{', '.join(signed(d['mean']) for d in ltr_walk[:2])} and {signed(ltr_walk[2]['mean'])}, and only the gain "
+           "on Test 2 has an interval above zero")
     hits = [f"{round(100 * h)}\\%" for h in TABLE["ltr"]["hit"]]
     walk = [f"{round(100 * h)}\\%" for h in TABLE["walk"]["hit"]]
     yield f"{hits[0]}, {hits[1]} and {hits[2]} of the tasks, against {walk[0]}, {walk[1]} and {walk[2]} for the walk"
@@ -554,7 +573,7 @@ def test_signal_order_claims():
     assert "falls below personalized PageRank alone on Tests 1 and 3 and only matches it on Test 2" in REPORT
     assert all(d["ci95"][0] < 0 < d["ci95"][1] for d in PAIRED["Rank fusion $-$ cocitation"])
     assert "Against cocitation it is within noise in all three tests" in REPORT
-    assert ndcg["walk"][2] > ndcg["ltr"][2] and all(ndcg["ltr"][t] > ndcg["walk"][t] for t in range(2))
+    assert all(ndcg["ltr"][t] > ndcg["walk"][t] for t in range(3))
     assert [max(METHODS, key=lambda m: ndcg[m][t]) for t in range(3)] == ["ltr", "ltr", "cocitation"]
 
 
@@ -656,6 +675,7 @@ def data_and_graph_claims():
     yield f"and {MERGED} OpenAlex records were merged this way"
     yield f"We drop the {DROPPED} records without authors"
     yield f"{SHARED_TITLES} titles belong to two or more records, {SHARED_RECORDS} records in all"
+    yield "shows only the best match of each title in a search, with the number of records it hides"
     yield f"rebuilt from the API's word index & {RESULTS['graph']['sources']['OpenAlex']:,} papers"
     sources = RESULTS["graph"]["sources"]
     already = len(REVIEWED) - sources["PeerRead"]
@@ -791,12 +811,14 @@ def test_hits_leaders_sit_in_one_community():
 def slide_claims():
     ndcg = TABLE["ltr"]["ndcg"]
     assert all(ndcg[t] == max(TABLE[m]["ndcg"][t] for m in METHODS) for t in range(2))
-    assert all(within_noise(d) for d in PAIRED["Learning to rank $-$ random walk"][:2])
-    yield "Learning to rank scores highest on Tests 1 and 2, but within noise of the walk"
+    ltr_walk = PAIRED["Learning to rank $-$ random walk"]
+    assert [within_noise(d) for d in ltr_walk] == [True, False, True] and ltr_walk[1]["ci95"][0] > 0
+    yield "Learning to rank scores highest on Tests 1 and 2 and beats the walk beyond noise only on Test 2"
+    yield "Learning to rank beats rank fusion on Tests 1 and 2, and the walk only on Test 2."
     walk = PAIRED["Random walk $-$ cocitation"]
     yield (f"the walk beats cocitation by {signed(walk[0]['mean'])} and {signed(walk[1]['mean'])}, and loses by "
            f"{f3(-walk[2]['mean'])} on Test 3")
-    yield f"Learning to rank beats rank fusion on Tests 1 and 2 in {LATENCY['ltr']['p50_ms']:.0f} ms, but is level with the walk"
+    yield f"Learning to rank beats rank fusion on Tests 1 and 2 in {LATENCY['ltr']['p50_ms']:.0f} ms, and the walk only on Test 2"
     by = {s["method"]: s for s in RESULTS["opinion"]["summary"]}
     yield f"\\bigmetric{{{f3(by['tfidf_logreg']['macro_f1'])}}}"
     yield f"Aspect rules {f3(by['aspect_lexicon']['macro_f1'])}, with the Hu and Liu lexicon {f3(by['aspect_lexicon_hu_liu']['macro_f1'])}"

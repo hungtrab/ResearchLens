@@ -13,6 +13,7 @@ from sklearn.feature_extraction.text import CountVectorizer, TfidfTransformer, E
 from sklearn.preprocessing import normalize
 
 from researchlens import embedding
+from researchlens.catalog import title_key
 from researchlens.ltr import SIGNALS
 
 TOKEN = re.compile(r"(?u)\b[a-zA-Z][a-zA-Z0-9_-]+\b")
@@ -187,11 +188,14 @@ class MiningEngine:
         return (self.idf[columns] * tf * 2.5 / (tf + norm[:, None])).sum(axis=1)
 
     def search(self, query="", method="bm25", year_min=None, year_max=None, topic=None, venue=None,
-               open_access=False, offset=0, limit=20, author=None, syntax=True):
+               open_access=False, offset=0, limit=20, author=None, syntax=True, one_per_title=False):
         """Papers for the query, best first. With syntax, quotes mark a phrase, a leading minus excludes a word and AND
         asks for every word; a question in plain words is searched with syntax=False. The words of the query must
         occur in a paper, except in the search by embedding, which keeps the papers closest to the query in meaning.
-        The merged search fuses that list with the BM25 list by reciprocal rank fusion."""
+        The merged search fuses that list with the BM25 list by reciprocal rank fusion. With one_per_title, a paper
+        whose title a better ranked paper already has is left out and counted in that paper's same_title, since
+        the corpus holds books, chapters and encyclopedia entries that share short titles such as Information
+        Retrieval."""
         if method not in SEARCH_METHODS:
             raise ValueError("Unknown ranking method")
         if "embedding" in method and self.vectors is None:
@@ -236,7 +240,18 @@ class MiningEngine:
                 closest = sorted(set(lists[0]) | set(lists[1]))
             indices = closest
         indices.sort(key=lambda i: (-score[i], self.ids[i]))
-        items = [self.summary(i, float(score[i]), float(lexical[i])) for i in indices[offset:offset + limit]]
+        same_title = dict.fromkeys(indices, 0)
+        if one_per_title:
+            best = {}
+            for i in indices:
+                key = title_key(self.papers[i]["title"])
+                if key in best:
+                    same_title[best[key]] += 1
+                else:
+                    best[key] = i
+            indices = list(best.values())
+        items = [dict(self.summary(i, float(score[i]), float(lexical[i])), same_title=same_title[i])
+                 for i in indices[offset:offset + limit]]
         return {"total": len(indices), "items": items}
 
     def summary(self, i, score=None, lexical=None):

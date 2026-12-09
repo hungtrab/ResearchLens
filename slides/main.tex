@@ -154,11 +154,11 @@ P3, half life 4 & 0.248 & 0.253 & 0.131 & 0.289 \\
 \begin{tikzpicture}[node distance=.6cm]
 \node[box=3.9cm] (cand) {\textbf{Candidates}\\[2pt] Top 300 of the hybrid\\ Papers cited together with a saved paper\\ References and citing papers of the saved papers};
 \node[box=3.9cm,right=of cand] (sig) {\textbf{Nine signals and their ranks}\\[2pt] Cocitation, walk, content, PPR, links with the saved papers, shared references, citation count, age};
-\node[key=4.6cm,right=of sig] (model) {\textbf{Gradient boosting}\\[2pt] Trained on 2,006 tasks that hide real citations in older snapshots, cut years 2010 to 2018\\ Ranks by the predicted probability};
+\node[key=4.6cm,right=of sig] (model) {\textbf{Logistic regression}\\[2pt] Trained on 2,006 tasks that hide real citations in older snapshots, cut years 2010 to 2018\\ Ranks by the predicted probability};
 \draw[arrow] (cand) -- (sig); \draw[arrow] (sig) -- (model);
 \end{tikzpicture}
 \par\vspace{.4cm}
-\takeaway{On the 233 tasks of the cut year 2018 it reaches 0.252, against 0.227 for the walk alone.}
+\takeaway{Validation: the same learner, trained only on the cut years 2010 to 2016, reaches 0.238 on the 233 tasks of the cut year 2018, against 0.212 for the walk alone.}
 \source{Baselines: hybrid, 0.7 content + 0.3 PPR; rank fusion of cocitation and the hybrid.}
 \end{frame}
 
@@ -175,11 +175,11 @@ Cocitation & 0.212 & 0.110 & \textbf{0.289} \\
 Random walk (P3, time weighted) & 0.256 & 0.135 & 0.236 \\\midrule
 Hybrid (content + PPR) & 0.138 & 0.050 & 0.068 \\
 Rank fusion & 0.230 & 0.115 & 0.262 \\\midrule
-Learning to rank & \textbf{0.263} & \textbf{0.149} & 0.231 \\\bottomrule
+Learning to rank & \textbf{0.272} & \textbf{0.154} & 0.244 \\\bottomrule
 \end{tabular}
 \column{.40\textwidth}\small\par\vspace{.1cm}
 \textbf{RQ1.} Cocitation is the best classic signal. The walk improves on it on Tests 1 and 2.\par\vspace{.15cm}
-\textbf{RQ2.} Learning to rank scores highest on Tests 1 and 2, but within noise of the walk.\par\vspace{.15cm}
+\textbf{RQ2.} Learning to rank scores highest on Tests 1 and 2 and beats the walk beyond noise only on Test 2.\par\vspace{.15cm}
 \textbf{Test 3.} Cocitation is the best. The walk and learning to rank lose on its tasks from papers up to 2020.\par\vspace{.15cm}
 \textbf{P@10, MAP@10.} The same method wins each test as with nDCG@10. A perfect list has P@10 of only 0.357, 0.516 and 0.356.
 \end{columns}
@@ -193,13 +193,13 @@ Random walk $-$ cocitation & \textbf{+0.044} & \textbf{+0.025} & \textbf{$-$0.05
  & \ci{0.019, 0.070} & \ci{0.009, 0.042} & \ci{$-$0.084, $-$0.025}\\[1pt]
 Rank fusion $-$ hybrid & \textbf{+0.092} & \textbf{+0.065} & \textbf{+0.194} \\
  & \ci{0.067, 0.118} & \ci{0.044, 0.087} & \ci{0.163, 0.227}\\[1pt]
-Learning to rank $-$ random walk & +0.007 & +0.013 & $-$0.005 \\
- & \ci{$-$0.016, 0.030} & \ci{$-$0.002, 0.029} & \ci{$-$0.033, 0.024}\\[1pt]
-Learning to rank $-$ rank fusion & \textbf{+0.033} & \textbf{+0.033} & $-$0.031 \\
- & \ci{0.009, 0.056} & \ci{0.017, 0.052} & \ci{$-$0.065, 0.002}\\\bottomrule
+Learning to rank $-$ random walk & +0.016 & \textbf{+0.018} & +0.008 \\
+ & \ci{$-$0.006, 0.039} & \ci{0.005, 0.033} & \ci{$-$0.025, 0.042}\\[1pt]
+Learning to rank $-$ rank fusion & \textbf{+0.042} & \textbf{+0.038} & $-$0.018 \\
+ & \ci{0.022, 0.063} & \ci{0.025, 0.053} & \ci{$-$0.053, 0.017}\\\bottomrule
 \end{tabular}
 \par\vspace{.05cm}\raggedright
-\takeaway{Learning to rank beats rank fusion on Tests 1 and 2, but not the walk.}
+\takeaway{Learning to rank beats rank fusion on Tests 1 and 2, and the walk only on Test 2.}
 \source{Bold: the interval excludes zero.}
 \end{frame}
 
@@ -208,13 +208,13 @@ Learning to rank $-$ rank fusion & \textbf{+0.033} & \textbf{+0.033} & $-$0.031 
 \small\setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lrrrr@{}}\toprule
 100 candidates from rank fusion & Test 1 & Test 2 & Test 3 & Time\\\midrule
-Rank fusion order & 0.230 & 0.115 & 0.262 & 28 ms \\
-Learning to rank & 0.266 & 0.147 & 0.253 & 50 ms \\
-SLM, Qwen2.5 1.5B, one paper at a time & 0.120 & 0.059 & 0.102 & 29.31 s \\
+Rank fusion order & 0.230 & 0.115 & 0.262 & 19 ms \\
+Learning to rank & 0.273 & 0.153 & 0.252 & 24 ms \\
+SLM, Qwen2.5 1.5B, one paper at a time & 0.119 & 0.059 & 0.078 & 25.84 s \\
 LLM, GLM 5.3 Flash, with citation evidence & 0.280 & 0.128 & 0.330 & 122.21 s \\\bottomrule
 \end{tabular}
 \par\vspace{.3cm}
-The LLM sees each candidate with the papers that cite it together with a saved paper. Its differences from learning to rank are +0.014, $-$0.019 and +0.078. It wins on Test 3 and loses on Test 2.
+The LLM sees each candidate with the papers that cite it together with a saved paper. Its differences from learning to rank are +0.008, $-$0.025 and +0.078. It wins on Test 3 and loses on Test 2.
 \par\vspace{.2cm}
 \takeaway{To win, a model had to beat learning to rank in two of three tests. None did.}
 \source{nDCG@10 on the same candidates and the median time per request. Only the LLM ran remotely.}
@@ -252,7 +252,7 @@ Learning to rank orders the suggestions. Each one shows
 \begin{columns}[T,onlytextwidth]
 \column{.585\textwidth}
 \takeaway{RQ1}\small Cocitation is the best classic link signal. P3 with a time weight beats it on Tests 1 and 2 and loses on Test 3.\par\vspace{.12cm}
-\takeaway{RQ2}\small Learning to rank beats rank fusion on Tests 1 and 2 in 50 ms, but is level with the walk. The LLM wins only on Test 3 and needs 122 s per request.\par\vspace{.12cm}
+\takeaway{RQ2}\small Learning to rank beats rank fusion on Tests 1 and 2 in 24 ms, and the walk only on Test 2. The LLM wins only on Test 3 and needs 122 s per request.\par\vspace{.12cm}
 \takeaway{Opinion mining}\small A classifier labels reviews with macro F1 0.469. Only ICLR 2017 papers have reviews to show next to a suggestion.
 \column{.385\textwidth}
 \takeaway{Limits}\small Citations stand in for reading, and no reader has used the app in a study. The tests were read many times during development. All reviews come from one venue and one year.\par\vspace{.2cm}

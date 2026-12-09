@@ -1,4 +1,4 @@
-"""Learning to rank: a gradient boosting model scores how likely each candidate is the next paper to read.
+"""Learning to rank: a logistic regression scores how likely each candidate is the next paper to read.
 
 The candidates are the 300 best papers of the hybrid score and every paper linked to a saved paper by a citation
 or by a paper that cites both. Each candidate gets nine signals from the citation graph and the text.
@@ -9,7 +9,6 @@ from functools import lru_cache
 
 import numpy as np
 from scipy.stats import rankdata
-from threadpoolctl import threadpool_limits
 
 SIGNALS = ("cocitation", "walk", "content", "personalized_pagerank", "cited_by_saved", "cites_saved",
            "shared_references", "citation_count", "age")
@@ -79,8 +78,4 @@ class LTRModel:
     def rank(self, engine, seeds, scores=None):
         """Candidate ids, the model's score and the signals behind each score."""
         ids, x = candidates(engine, seeds, scores)
-        # One OpenMP thread: a few hundred rows gain little from more, and right after the PageRank step the
-        # OpenMP and BLAS pools spin against each other (p50 145 ms with all threads, 78 ms with one).
-        with threadpool_limits(1, user_api="openmp"):
-            score = self.model.predict_proba(with_ranks(x))[:, 1]
-        return ids, score, x
+        return ids, self.model.predict_proba(with_ranks(x))[:, 1], x

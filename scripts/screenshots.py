@@ -16,9 +16,10 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "artifacts/screenshots"
 BASE = os.environ.get("RESEARCHLENS_BASE_URL", "http://127.0.0.1:8765").rstrip("/")
-# Three ICLR 2017 papers on reading comprehension and language models, which the search below returns among its first
-# ten results. Their first suggestions are ICLR 2017 papers too, so they show the labels of their peer reviews.
-LIBRARY = ("W2516930406", "W2548872772", "W2525332836")
+# Three papers on graph neural networks from 2018 and 2019, which the search below returns among its first ten
+# results. All three cite the paper of the paper view, whose ICLR 2017 reviews then show in the first suggestion.
+LIBRARY = ("W2965857891", "W2788512147", "W2787740662")
+QUERY = "graph neural network attention heterogeneous link prediction semi-supervised"
 REVIEWED_PAPER = "W2519887557"  # Semi-Supervised Classification with Graph Convolutional Networks, three test reviews
 NARROW, WIDE = 480, 780  # window widths in CSS pixels: a half page and a full page of the report
 
@@ -53,7 +54,7 @@ def main():
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
 
-        page.goto(f"{BASE}/#search?q=pointer%20networks%20reading%20comprehension%20language%20model")
+        page.goto(f"{BASE}/#search?q={QUERY.replace(' ', '%20')}")
         page.locator("#results .paper").first.wait_for()
         for pid in LIBRARY:
             page.locator(f'#results [data-save="{pid}"]').click()
@@ -81,7 +82,7 @@ def main():
         page.goto(f"{BASE}/#library")
         page.locator("#recommendations .evidence").first.wait_for(timeout=60000)
         region(page, page.locator(".section-head h2", has_text="What to read next"),
-               page.locator("#recommendations .paper").nth(1), "recommendations")
+               page.locator("#recommendations .paper").nth(1).locator(".evidence"), "recommendations")
         browser.close()
     if errors:
         raise SystemExit("Browser errors: " + "; ".join(errors))

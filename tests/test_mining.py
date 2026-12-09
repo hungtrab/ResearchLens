@@ -34,6 +34,19 @@ def test_phrase_and_boolean_and_exclusion(engine):
     assert engine.search("qzxunknown") == {"total": 0, "items": []}
 
 
+def test_papers_with_one_title_give_one_result(papers):
+    """A book and its chapters often share a short title: the search shows the best ranked one and counts the rest."""
+    copies = [dict(papers[2], id=f"C{k}", title=title, abstract="", references=[])
+              for k, title in enumerate(["Neural Information Retrieval", "Neural information retrieval."])]
+    engine = MiningEngine(papers + copies)
+    every = engine.search("neural information retrieval", "bm25")
+    one = engine.search("neural information retrieval", "bm25", one_per_title=True)
+    assert {"P3", "C0", "C1"} <= set(ids(every)) and all(p["same_title"] == 0 for p in every["items"])
+    first = next(p for p in every["items"] if p["id"] in {"P3", "C0", "C1"})
+    assert [p for p in one["items"] if p["id"] in {"P3", "C0", "C1"}] == [dict(first, same_title=2)]
+    assert one["total"] == every["total"] - 2
+
+
 def test_empty_query_popularity_and_pagination(engine):
     result = engine.search("")
     assert result["total"] == 6

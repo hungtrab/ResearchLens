@@ -195,7 +195,8 @@ def create_app(data_dir=None, db_path=None):
         start = time.perf_counter()
         method = method or ("bm25_embedding" if engine().vectors is not None else "bm25")
         try:
-            result = engine().search(q, method, year_min, year_max, topic, venue, open_access, offset, limit, author)
+            result = engine().search(q, method, year_min, year_max, topic, venue, open_access, offset, limit, author,
+                                     one_per_title=True)
         except ValueError as e:
             raise HTTPException(422, str(e))
         result.update(elapsed_ms=round((time.perf_counter() - start) * 1000, 2), method=method, offset=offset)
