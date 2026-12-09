@@ -425,9 +425,8 @@ def test_training_setup_is_described():
     walk = load("ltr_learners.json")["walk_alone"]
     assert (f"On the {per_cut[str(LTR['validation_cutoff'])]} validation tasks of the cut year 2018 it beats the walk "
             f"alone by {span(negated(walk['validation_minus_app'])).lstrip('+')}") in REPORT
-    assert (f"Validation: the same learner, trained only on the cut years 2010 to 2016, reaches "
-            f"{f3(LTR['validation_ndcg'])} on the "
-            f"{per_cut[str(LTR['validation_cutoff'])]} tasks of the cut year 2018, against "
+    assert (f"Validation, trained up to 2016: {f3(LTR['validation_ndcg'])} on the "
+            f"{per_cut[str(LTR['validation_cutoff'])]} tasks of 2018, against "
             f"{f3(walk['validation_ndcg'])} for the walk alone") in SLIDES
 
 
