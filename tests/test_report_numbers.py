@@ -4,6 +4,7 @@ Each table row is rebuilt from artifacts/ and must appear whole, so a wrong cell
 quoted elsewhere. When a script is rerun and a number moves, these tests name the text that needs updating. The last
 tests check the writing rules of the documents."""
 import json
+import math
 import re
 from collections import Counter
 from pathlib import Path
@@ -222,7 +223,17 @@ def test_the_app_walk_is_the_setting_chosen_on_older_tasks():
     assert (f"This gives {WALKS['selection_tasks']:,} tasks, from {min(years.values())} to {max(years.values())} per "
             "cut year") in REPORT
     grid = WALKS["grids"]
-    assert f"We tried {len(grid['ials'])} settings of iALS" in REPORT and f"and {len(grid['gfcf'])} of GF-CF" in REPORT
+
+    def either(method, option):
+        values = sorted({s["options"][option] for s in grid[method]})
+        return ", ".join(f"{v:g}" for v in values[:-1]) + f" or {values[-1]:g}"
+    for method in grid:  # every combination of the values was tried
+        options = grid[method][0]["options"]
+        assert len(grid[method]) == math.prod(len({s["options"][k] for s in grid[method]}) for k in options)
+    assert (f"We tried {len(grid['ials'])} settings of iALS, with $f$ of {either('ials', 'factors')}, $\\lambda$ of "
+            f"{either('ials', 'reg')} and $\\alpha$ of {either('ials', 'alpha')}, and {len(grid['gfcf'])} of GF-CF, with "
+            f"$k$ of {either('gfcf', 'vectors')} and $w$ of {either('gfcf', 'weight')}, and list the best of each"
+            ) in REPORT
     assert (f"Selection is the mean nDCG@10 over the {WALKS['selection_tasks']:,} tasks of the cut years 2010 to 2018, "
             f"and Difference the paired difference from the chosen walk on the same tasks") in REPORT
     assert (f"The table gives the best setting of each recommender by selection, with iALS and GF-CF chosen among "
@@ -779,24 +790,17 @@ def review_label_check_claims():
     def interval(s, key):
         return f"{f3(s[key])} [{f3(s[key + '_ci95'][0])}, {f3(s[key + '_ci95'][1])}]"
 
-    def row(source):
-        found = [aspects[a][source] for a in ("novelty", "soundness", "clarity")]
-        assert all(lo <= 0.5 <= hi for lo, hi in (f["balanced_accuracy_ci95"] for f in found))
-        return [interval(f, "balanced_accuracy") for f in found], [f["low"] + f["high"] for f in found]
-
-    labels, given = row("classifier")
-    yield (f"reaches balanced accuracies of {labels[0]} for novelty, {labels[1]} for soundness and {labels[2]} for "
-           f"clarity, over the {given[0]}, {given[1]} and {given[2]} reviews where it is not zero")
-    rules, given = row("word_rules")
-    yield (f"The word rules reach {rules[0]}, {rules[1]} and {rules[2]} over {given[0]}, {given[1]} and {given[2]}, so "
-           "every interval includes chance, 0.5")
-    yield (f"Over all {overall['reviews']:,} reviews with aspect sentences, the share of positive minus negative ones "
-           f"follows the reviewer's overall score with a Spearman correlation of "
-           f"{interval(overall['classifier'], 'spearman')} for the labels and "
-           f"{interval(overall['word_rules'], 'spearman')} for the word rules")
+    found = [aspects[a][source] for a in ("novelty", "soundness", "clarity") for source in ("classifier", "word_rules")]
+    assert all(lo <= 0.5 <= hi for lo, hi in (f["balanced_accuracy_ci95"] for f in found))
+    yield (f"Only reviews whose sum is not zero count, at most {max(f['low'] + f['high'] for f in found)} per aspect, "
+           "and every balanced accuracy has an interval that includes chance, 0.5, for these labels and for the word "
+           "rules alike")
     assert within_noise(overall["classifier_minus_word_rules"])
-    yield (f"the labels are thus within noise of the word rules, {span(overall['classifier_minus_word_rules'])} in "
-           "correlation, so the transfer is not confirmed")
+    yield (f"Over all {overall['reviews']:,} reviews with aspect sentences, the share of positive minus negative ones "
+           f"follows the reviewer's overall score, with a Spearman correlation of {f3(overall['classifier']['spearman'])} "
+           f"for the labels and {f3(overall['word_rules']['spearman'])} for the word rules, a difference of "
+           f"{span(overall['classifier_minus_word_rules'])}. On ICLR 2017 reviews the labels are thus within noise of "
+           "the word rules, so the transfer is not confirmed")
     share = {s: f"{100 * v:.1f}\\%" for s, v in asks["share_by_section"].items()}
     assert asks["test_sentences"] == SECTIONS["polarity"]["sentences"]["test"]
     yield (f"Under Weaknesses, {share['Weaknesses']} of the test sentences are questions, against {share['Strengths']} "

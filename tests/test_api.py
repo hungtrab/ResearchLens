@@ -288,9 +288,9 @@ def test_the_card_and_the_paper_view_show_sentences_in_one_order(app_config, pap
     assert item["citation_labels"] == paper["citation_labels"] == {"positive": 1, "objective": 3}
 
 
-def test_paper_view_lists_only_whole_review_sentences(app_config):
+def test_paper_view_leaves_out_review_sentences_the_splitter_cut(app_config):
     """The splitter of the review rules also splits after e.g. and at a line break inside a sentence. The paper view
-    lists only the whole sentences on an aspect, and the review text stays as it is."""
+    leaves out the pieces on both sides of such a split, and the review text stays as it is."""
     path = app_config["data_dir"] / "reviews.jsonl"
     text = ("The evaluation uses strong baselines, e.g. GCN and GAT on three graphs. The experiments are\n"
             "convincing on every graph. The evaluation is clear and convincing.")

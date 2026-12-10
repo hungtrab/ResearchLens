@@ -101,10 +101,10 @@ def sentences_of(text):
 CUT_AFTER = ("et al.", "e.g.", "i.e.", "cf.", "vs.", "w.r.t.", "Fig.", "fig.", "Eq.", "eq.", "Sec.", "sec.")
 
 
-def whole_sentences(text):
-    """The pieces of sentences_of that are whole sentences. The splitter also splits inside a sentence, after an
-    abbreviation such as e.g. or at a line break before a word in lower case, and the pieces on both sides of such a
-    split are not whole."""
+def uncut_sentences(text):
+    """The pieces of sentences_of that the splitter did not cut out of a longer sentence. It also splits inside a
+    sentence, after an abbreviation such as e.g. or at a line break before a word in lower case, and the pieces on both
+    sides of such a split are left out."""
     pieces = sentences_of(text)
     inside = {i for i, (piece, after) in enumerate(zip(pieces, pieces[1:] + [""]))
               if piece.endswith(CUT_AFTER) or after[:1].islower()}

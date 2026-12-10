@@ -198,9 +198,15 @@ def walks():
         extra = ", ".join(f"{options[k]} {v}" for k, v in setting["options"].items())
         return names[setting["method"]] + (f", {extra}" if extra else "")
 
+    def either(method, option):
+        values = sorted({s["options"][option] for s in result["grids"][method]})
+        return ", ".join(f"{v:g}" for v in values[:-1]) + f" or {values[-1]:g}"
+
     rows = [[label(s), f3(s["selection"]), span(s["minus_chosen"]), *(f3(s[t]) for t in SUITES)]
             for s in result["settings"]]
     gains = [["Chosen walk \u2212 cocitation", *(span(result["chosen_minus_cocitation"][t]) for t in SUITES)]]
+    grids = [[label(s), f3(s["selection"])] for method in ("ials", "gfcf")
+             for s in sorted(result["grids"][method], key=lambda s: -s["selection"])]
     years = result["tasks_by_year"]
     return ["## Choosing the walk",
             "Random walks (P3, RP3beta, personalized SALSA, P3 with a time weight), a linear item model (EASE), matrix "
@@ -211,9 +217,14 @@ def walks():
             f"rank, from {result['selection_units']:,} citing papers and authors. Selection is the mean nDCG@10 over "
             f"them, and the difference is from the chosen {label(result['chosen'])}, with a paired bootstrap that "
             f"resamples whole citing papers and authors. iALS and GF-CF show the best of their {len(result['grids']['ials'])} and "
-            f"{len(result['grids']['gfcf'])} settings by selection.",
+            f"{len(result['grids']['gfcf'])} settings by selection. iALS tried every combination of factors "
+            f"{either('ials', 'factors')}, lambda {either('ials', 'reg')} and alpha {either('ials', 'alpha')}, and "
+            f"GF-CF every combination of vectors {either('gfcf', 'vectors')} and weight {either('gfcf', 'weight')}. "
+            "The list below gives the selection score of each.",
             table(["Setting", "Selection", "Difference", "Test 1", "Test 2", "Test 3"], rows),
-            table(["Difference in nDCG@10", "Test 1", "Test 2", "Test 3"], gains), source("walk_selection.json")]
+            table(["Difference in nDCG@10", "Test 1", "Test 2", "Test 3"], gains),
+            "<details><summary>Every setting of iALS and GF-CF</summary>",
+            table(["Setting", "Selection"], grids), "</details>", source("walk_selection.json")]
 
 
 def rankers():

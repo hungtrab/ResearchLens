@@ -57,7 +57,7 @@ Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [author_next
 
 ## Choosing the walk
 
-Random walks (P3, RP3beta, personalized SALSA, P3 with a time weight), a linear item model (EASE), matrix factorization (iALS) and a graph filter (GF-CF) on the citation graph, where a citing paper is a user and the papers it cites are its items. Each setting ranks every candidate it scores above zero. The choice uses only the 1,216 tasks of the cut years 2010 to 2018, 43 to 233 per year, built like the training tasks of learning to rank, from 651 citing papers and authors. Selection is the mean nDCG@10 over them, and the difference is from the chosen P3, half life 2, with a paired bootstrap that resamples whole citing papers and authors. iALS and GF-CF show the best of their 60 and 24 settings by selection.
+Random walks (P3, RP3beta, personalized SALSA, P3 with a time weight), a linear item model (EASE), matrix factorization (iALS) and a graph filter (GF-CF) on the citation graph, where a citing paper is a user and the papers it cites are its items. Each setting ranks every candidate it scores above zero. The choice uses only the 1,216 tasks of the cut years 2010 to 2018, 43 to 233 per year, built like the training tasks of learning to rank, from 651 citing papers and authors. Selection is the mean nDCG@10 over them, and the difference is from the chosen P3, half life 2, with a paired bootstrap that resamples whole citing papers and authors. iALS and GF-CF show the best of their 60 and 24 settings by selection. iALS tried every combination of factors 32, 64 or 128, lambda 1, 10, 100 or 1000 and alpha 1, 10, 40, 100 or 400, and GF-CF every combination of vectors 8, 16, 32, 64, 128 or 256 and weight 0.3, 1, 3 or 10. The list below gives the selection score of each.
 
 | Setting | Selection | Difference | Test 1 | Test 2 | Test 3 |
 |---|---|---|---|---|---|
@@ -82,6 +82,97 @@ Random walks (P3, RP3beta, personalized SALSA, P3 with a time weight), a linear 
 | Difference in nDCG@10 | Test 1 | Test 2 | Test 3 |
 |---|---|---|---|
 | Chosen walk − cocitation | **+0.044 [0.019, 0.070]** | **+0.025 [0.009, 0.042]** | **−0.053 [−0.084, −0.025]** |
+
+<details><summary>Every setting of iALS and GF-CF</summary>
+
+| Setting | Selection |
+|---|---|
+| iALS, factors 128, lambda 100, alpha 100 | 0.234 |
+| iALS, factors 32, lambda 100, alpha 100 | 0.233 |
+| iALS, factors 64, lambda 100, alpha 100 | 0.233 |
+| iALS, factors 128, lambda 100, alpha 40 | 0.229 |
+| iALS, factors 64, lambda 100, alpha 40 | 0.229 |
+| iALS, factors 32, lambda 100, alpha 40 | 0.228 |
+| iALS, factors 64, lambda 10, alpha 1 | 0.221 |
+| iALS, factors 128, lambda 10, alpha 1 | 0.221 |
+| iALS, factors 32, lambda 10, alpha 1 | 0.220 |
+| iALS, factors 128, lambda 1000, alpha 400 | 0.214 |
+| iALS, factors 32, lambda 10, alpha 10 | 0.214 |
+| iALS, factors 64, lambda 1000, alpha 400 | 0.212 |
+| iALS, factors 64, lambda 100, alpha 400 | 0.211 |
+| iALS, factors 32, lambda 1000, alpha 400 | 0.211 |
+| iALS, factors 32, lambda 100, alpha 400 | 0.210 |
+| iALS, factors 64, lambda 10, alpha 10 | 0.210 |
+| iALS, factors 128, lambda 100, alpha 400 | 0.210 |
+| iALS, factors 32, lambda 10, alpha 40 | 0.202 |
+| iALS, factors 128, lambda 10, alpha 10 | 0.201 |
+| iALS, factors 32, lambda 1, alpha 10 | 0.197 |
+| iALS, factors 64, lambda 10, alpha 40 | 0.191 |
+| iALS, factors 32, lambda 1, alpha 40 | 0.184 |
+| iALS, factors 32, lambda 10, alpha 100 | 0.184 |
+| iALS, factors 32, lambda 1, alpha 1 | 0.183 |
+| iALS, factors 128, lambda 10, alpha 40 | 0.180 |
+| iALS, factors 64, lambda 1, alpha 10 | 0.179 |
+| iALS, factors 64, lambda 10, alpha 100 | 0.175 |
+| iALS, factors 32, lambda 1, alpha 100 | 0.171 |
+| iALS, factors 64, lambda 1, alpha 1 | 0.170 |
+| iALS, factors 64, lambda 1, alpha 40 | 0.165 |
+| iALS, factors 128, lambda 10, alpha 100 | 0.161 |
+| iALS, factors 32, lambda 10, alpha 400 | 0.158 |
+| iALS, factors 64, lambda 1, alpha 100 | 0.154 |
+| iALS, factors 128, lambda 100, alpha 10 | 0.152 |
+| iALS, factors 64, lambda 100, alpha 10 | 0.151 |
+| iALS, factors 32, lambda 1, alpha 400 | 0.151 |
+| iALS, factors 32, lambda 100, alpha 10 | 0.150 |
+| iALS, factors 64, lambda 10, alpha 400 | 0.147 |
+| iALS, factors 128, lambda 1000, alpha 100 | 0.141 |
+| iALS, factors 128, lambda 1, alpha 1 | 0.140 |
+| iALS, factors 128, lambda 1, alpha 10 | 0.139 |
+| iALS, factors 32, lambda 1000, alpha 100 | 0.138 |
+| iALS, factors 64, lambda 1000, alpha 100 | 0.137 |
+| iALS, factors 64, lambda 1, alpha 400 | 0.136 |
+| iALS, factors 128, lambda 10, alpha 400 | 0.132 |
+| iALS, factors 128, lambda 1, alpha 40 | 0.128 |
+| iALS, factors 128, lambda 1, alpha 100 | 0.123 |
+| iALS, factors 128, lambda 1, alpha 400 | 0.118 |
+| iALS, factors 64, lambda 100, alpha 1 | 0.084 |
+| iALS, factors 64, lambda 1000, alpha 1 | 0.084 |
+| iALS, factors 64, lambda 1000, alpha 10 | 0.084 |
+| iALS, factors 64, lambda 1000, alpha 40 | 0.084 |
+| iALS, factors 128, lambda 100, alpha 1 | 0.084 |
+| iALS, factors 128, lambda 1000, alpha 1 | 0.084 |
+| iALS, factors 128, lambda 1000, alpha 10 | 0.084 |
+| iALS, factors 128, lambda 1000, alpha 40 | 0.084 |
+| iALS, factors 32, lambda 100, alpha 1 | 0.084 |
+| iALS, factors 32, lambda 1000, alpha 1 | 0.084 |
+| iALS, factors 32, lambda 1000, alpha 10 | 0.084 |
+| iALS, factors 32, lambda 1000, alpha 40 | 0.084 |
+| GF-CF, vectors 16, weight 1 | 0.238 |
+| GF-CF, vectors 32, weight 1 | 0.237 |
+| GF-CF, vectors 32, weight 3 | 0.236 |
+| GF-CF, vectors 32, weight 10 | 0.234 |
+| GF-CF, vectors 16, weight 0.3 | 0.233 |
+| GF-CF, vectors 32, weight 0.3 | 0.232 |
+| GF-CF, vectors 8, weight 1 | 0.232 |
+| GF-CF, vectors 64, weight 3 | 0.230 |
+| GF-CF, vectors 64, weight 1 | 0.230 |
+| GF-CF, vectors 16, weight 3 | 0.229 |
+| GF-CF, vectors 64, weight 10 | 0.228 |
+| GF-CF, vectors 8, weight 0.3 | 0.227 |
+| GF-CF, vectors 64, weight 0.3 | 0.225 |
+| GF-CF, vectors 16, weight 10 | 0.224 |
+| GF-CF, vectors 8, weight 3 | 0.221 |
+| GF-CF, vectors 8, weight 10 | 0.210 |
+| GF-CF, vectors 128, weight 0.3 | 0.208 |
+| GF-CF, vectors 128, weight 1 | 0.208 |
+| GF-CF, vectors 128, weight 3 | 0.204 |
+| GF-CF, vectors 128, weight 10 | 0.201 |
+| GF-CF, vectors 256, weight 0.3 | 0.188 |
+| GF-CF, vectors 256, weight 1 | 0.178 |
+| GF-CF, vectors 256, weight 3 | 0.167 |
+| GF-CF, vectors 256, weight 10 | 0.158 |
+
+</details>
 
 Source: [walk_selection.json](artifacts/walk_selection.json).
 
