@@ -78,45 +78,103 @@ def paper_vectors(papers):
         return None
 
 
+def load(state, data, db_path=None):
+    """Everything the routes read: the corpus and its graph, the saved papers, the rankers, the reviews, the
+    arXiv records and the citation sentences."""
+    path = data / "papers.jsonl"
+    if not path.exists():
+        raise RuntimeError("Missing corpus. Run: uv run python scripts/collect.py")
+    papers = read_jsonl(path)
+    state.store = Store(db_path or os.environ.get("RESEARCHLENS_DB", ROOT / "data/researchlens.db"))
+    state.store.ingest(papers)
+    state.benchmark_count = len(papers)
+    base_ids = {p["id"] for p in papers}
+    imported = [p for p in state.store.imported() if p["id"] not in base_ids]
+    workspace = resolve_references(papers + imported, state.store.aliases())
+    state.engine = MiningEngine(workspace, paper_vectors(workspace))
+    # The learning to rank model ranks by default. Without the trained model the walk does.
+    model = ROOT / "artifacts/ltr_model.pkl"
+    state.ltr = LTRModel.load(model) if model.exists() else None
+    state.import_lock = threading.Lock()
+    state.online = OpenAlex()
+    state.data_dir = data
+    state.catalog = Catalog(Path(state.store.path).with_name("conference-catalog.sqlite"))
+    state.catalog.sync(data / "conferences/papers.jsonl")
+    path = data / "reviews.jsonl"
+    reviews = deduplicate(read_jsonl(path)) if path.exists() else []
+    state.reviews = defaultdict(list)
+    for r in reviews:
+        state.reviews[r["paper_id"]].append(r)
+    # arXiv records found by scripts/crawl_arxiv.py; shown with a paper, never fed to the rankers.
+    path = data / "arxiv.jsonl"
+    state.arxiv = {r["id"]: r for r in read_jsonl(path)} if path.exists() else {}
+    crawl = ROOT / "artifacts/arxiv_crawl.json"
+    state.arxiv_crawl = json.loads(crawl.read_text()) if crawl.exists() else None
+    state.sentences = citations.load(data / "citation_contexts.jsonl", state.engine.by_id)
+    state.model = train_model(reviews)
+    state.rating_model = train_rating_model(reviews)
+    state.review_count = len(reviews)
+
+
+def with_arxiv(items, arxiv):
+    """Show the arXiv abstract when the snapshot has none. The rankers never see it."""
+    for item in items:
+        record = arxiv.get(item["id"])
+        if record and not item.get("abstract"):
+            item.update(abstract=record["abstract"], abstract_source="arXiv")
+    return items
+
+
+def with_reviews(items, reviews):
+    """How many reviews of each label a suggested paper has, from the reviewers' own scores. The classifier only
+    labels a text that has no score, a pasted review."""
+    for item in items:
+        by_score = [rating_label(r["rating"]) for r in reviews.get(item["id"], [])]
+        item["review_labels"] = {label: by_score.count(label) for label in LABELS if label in by_score}
+    return items
+
+
+def with_citations(items, sentences):
+    """Three papers of the evidence, each with its first whole sentence about the suggestion in the order of
+    citations.telling. Papers come in the order of their sentences, and those without one last. Also counts the
+    citation sentences of each label that the suggestion has."""
+    for item in items:
+        said = sentences.get(item["id"], [])
+        first = {}
+        for s in (s for s in said if s["readable"]):
+            first.setdefault(s["paper_id"], dict(text=s["text"], label=s["label"]))
+        place = {pid: i for i, pid in enumerate(first)}
+        evidence = sorted(item.get("cociting") or [], key=lambda c: place.get(c["paper_id"], len(place)))
+        item["cociting"] = [dict(c, sentence=first.get(c["paper_id"])) for c in evidence[:3]]
+        item["citation_labels"] = citation_labels(said)
+    return items
+
+
+def citation_labels(said):
+    labels = [s["label"] for s in said]
+    return {label: labels.count(label) for label in citations.LABELS if label in labels}
+
+
+def citation_sentences(said, papers):
+    """What the corpus papers that cite a paper say about it, in the order of citations.telling."""
+    return [dict(s, title=papers[s["paper_id"]]["title"], year=papers[s["paper_id"]].get("year"))
+            for s in said if s["paper_id"] in papers]
+
+
+def with_title_notes(items, seeds, engine):
+    """A suggestion with the title of a saved paper is often another edition or a review of it, so it says so."""
+    saved = {title_key(engine.papers[engine.pos[s]]["title"]) for s in seeds if s in engine.pos}
+    for item in items:
+        item["same_title_as_saved"] = title_key(item["title"]) in saved
+    return items
+
+
 def create_app(data_dir=None, db_path=None):
     data = Path(data_dir or os.environ.get("RESEARCHLENS_DATA", ROOT / "data"))
 
     @asynccontextmanager
     async def lifespan(app):
-        state = app.state
-        path = data / "papers.jsonl"
-        if not path.exists():
-            raise RuntimeError("Missing corpus. Run: uv run python scripts/collect.py")
-        papers = read_jsonl(path)
-        state.store = Store(db_path or os.environ.get("RESEARCHLENS_DB", ROOT / "data/researchlens.db"))
-        state.store.ingest(papers)
-        state.benchmark_count = len(papers)
-        base_ids = {p["id"] for p in papers}
-        imported = [p for p in state.store.imported() if p["id"] not in base_ids]
-        workspace = resolve_references(papers + imported, state.store.aliases())
-        state.engine = MiningEngine(workspace, paper_vectors(workspace))
-        # The learning to rank model ranks by default. Without the trained model the walk does.
-        model = ROOT / "artifacts/ltr_model.pkl"
-        state.ltr = LTRModel.load(model) if model.exists() else None
-        state.import_lock = threading.Lock()
-        state.online = OpenAlex()
-        state.data_dir = data
-        state.catalog = Catalog(Path(state.store.path).with_name("conference-catalog.sqlite"))
-        state.catalog.sync(data / "conferences/papers.jsonl")
-        path = data / "reviews.jsonl"
-        reviews = deduplicate(read_jsonl(path)) if path.exists() else []
-        state.reviews = defaultdict(list)
-        for r in reviews:
-            state.reviews[r["paper_id"]].append(r)
-        # arXiv records found by scripts/crawl_arxiv.py; shown with a paper, never fed to the rankers.
-        path = data / "arxiv.jsonl"
-        state.arxiv = {r["id"]: r for r in read_jsonl(path)} if path.exists() else {}
-        crawl = ROOT / "artifacts/arxiv_crawl.json"
-        state.arxiv_crawl = json.loads(crawl.read_text()) if crawl.exists() else None
-        state.sentences = citations.load(data / "citation_contexts.jsonl", state.engine.by_id)
-        state.model = train_model(reviews)
-        state.rating_model = train_rating_model(reviews)
-        state.review_count = len(reviews)
+        load(app.state, data, db_path)
         yield
 
     app = FastAPI(title="ResearchLens", version="2.0.0", lifespan=lifespan, docs_url=None, redoc_url=None,
@@ -148,54 +206,6 @@ def create_app(data_dir=None, db_path=None):
     def engine():
         return app.state.engine
 
-    def with_arxiv(items):
-        """Show the arXiv abstract when the snapshot has none. The rankers never see it."""
-        for item in items:
-            record = app.state.arxiv.get(item["id"])
-            if record and not item.get("abstract"):
-                item.update(abstract=record["abstract"], abstract_source="arXiv")
-        return items
-
-    def with_reviews(items):
-        """How many reviews of each label a suggested paper has, from the reviewers' own scores. The classifier only
-        labels a text that has no score, a pasted review."""
-        for item in items:
-            by_score = [rating_label(r["rating"]) for r in app.state.reviews.get(item["id"], [])]
-            item["review_labels"] = {label: by_score.count(label) for label in LABELS if label in by_score}
-        return items
-
-    def with_citations(items):
-        """Three papers of the evidence, each with its first sentence about the suggestion in the order of
-        citations.telling, never a list of references. Papers come in the order of their sentences, and those without
-        one last. Also counts the citation sentences of each label that the suggestion has in the corpus."""
-        for item in items:
-            said = app.state.sentences.get(item["id"], [])
-            first = {}
-            for s in (s for s in said if not s["listing"]):
-                first.setdefault(s["paper_id"], dict(text=s["text"], label=s["label"]))
-            place = {pid: i for i, pid in enumerate(first)}
-            evidence = sorted(item.get("cociting") or [], key=lambda c: place.get(c["paper_id"], len(place)))
-            item["cociting"] = [dict(c, sentence=first.get(c["paper_id"])) for c in evidence[:3]]
-            item["citation_labels"] = citation_labels(said)
-        return items
-
-    def citation_labels(said):
-        labels = [s["label"] for s in said]
-        return {label: labels.count(label) for label in citations.LABELS if label in labels}
-
-    def citation_sentences(pid):
-        """What the corpus papers that cite a paper say about it, in the order of citations.telling."""
-        e = engine()
-        return [dict(s, title=e.by_id[s["paper_id"]]["title"], year=e.by_id[s["paper_id"]].get("year"))
-                for s in app.state.sentences.get(pid, []) if s["paper_id"] in e.by_id]
-
-    def with_title_notes(items, seeds):
-        """A suggestion with the title of a saved paper is often another edition or a review of it, so it says so."""
-        saved = {title_key(engine().papers[engine().pos[s]]["title"]) for s in seeds if s in engine().pos}
-        for item in items:
-            item["same_title_as_saved"] = title_key(item["title"]) in saved
-        return items
-
     def known(pid):
         if pid not in engine().pos:
             raise HTTPException(404, "Paper not found")
@@ -222,7 +232,7 @@ def create_app(data_dir=None, db_path=None):
         except ValueError as e:
             raise HTTPException(422, str(e))
         result.update(elapsed_ms=round((time.perf_counter() - start) * 1000, 2), method=method, offset=offset)
-        with_arxiv(result["items"])
+        with_arxiv(result["items"], app.state.arxiv)
         return result
 
     @app.get("/api/papers/{pid}")
@@ -230,12 +240,13 @@ def create_app(data_dir=None, db_path=None):
         e = engine()
         p = e.by_id[known(pid)]
         arxiv = app.state.arxiv.get(pid)
+        said = app.state.sentences.get(pid, [])
         return dict(p, metrics=e.summary(e.pos[pid]), keywords=e.keywords(pid), arxiv=arxiv,
                     community=e.community_summary(e.communities[pid]),
                     references=[e.summary(e.pos[r]) for r in e.graph.successors(pid)],
                     cited_by=[e.summary(e.pos[r]) for r in e.graph.predecessors(pid)],
-                    review_count=len(app.state.reviews[pid]), citation_sentences=citation_sentences(pid),
-                    citation_labels=citation_labels(app.state.sentences.get(pid, [])))
+                    review_count=len(app.state.reviews[pid]), citation_sentences=citation_sentences(said, e.by_id),
+                    citation_labels=citation_labels(said))
 
     @app.get("/api/papers/{pid}/reviews")
     def paper_reviews(pid: str):
@@ -279,14 +290,15 @@ def create_app(data_dir=None, db_path=None):
             result = engine().recommend(body.seeds, body.limit, method, body.diversity, app.state.ltr)
         except ValueError as e:
             raise HTTPException(422, str(e))
-        items = with_citations(with_reviews(with_arxiv(result["items"])))
-        return dict(result, method=method, items=with_title_notes(items, body.seeds))
+        s = app.state
+        items = with_citations(with_reviews(with_arxiv(result["items"], s.arxiv), s.reviews), s.sentences)
+        return dict(result, method=method, items=with_title_notes(items, body.seeds, engine()))
 
     @app.get("/api/library")
     def library(request: Request):
         e = engine()
         ids = [p for p in app.state.store.saved(request.state.profile) if p in e.pos]
-        return {"ids": ids, "items": with_arxiv([e.summary(e.pos[p]) for p in ids])}
+        return {"ids": ids, "items": with_arxiv([e.summary(e.pos[p]) for p in ids], app.state.arxiv)}
 
     @app.post("/api/library/{pid}")
     def save(pid: str, request: Request):

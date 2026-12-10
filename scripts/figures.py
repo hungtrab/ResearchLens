@@ -43,7 +43,9 @@ def network():
     papers = [json.loads(x) for x in (ROOT / "data/papers.jsonl").open(encoding="utf8") if x.strip()]
     engine = MiningEngine(papers)
     ids = sorted(engine.ids, key=lambda p: -engine.pagerank[p])[:160]
-    graph = engine.graph.subgraph(ids)
+    graph = nx.DiGraph()  # nodes in the order of ids, since a subgraph view lists them in a different order each run
+    graph.add_nodes_from(ids)
+    graph.add_edges_from(sorted(engine.graph.subgraph(ids).edges))
     pos = nx.spring_layout(graph.to_undirected(), seed=42, iterations=180, k=0.65)
     colors = [PALETTE[c] for c in ("blue_main", "red_strong", "green_3", "teal", "violet", "gray")]
     fig, ax = plt.subplots(figsize=(10, 6))

@@ -421,23 +421,17 @@ def within_noise(d):
 
 def test_learner_claims():
     """No learner or set of signals is ahead of the app model on validation; without the ranks it is behind."""
-    app, raw, embedding, hgb = (LEARNERS[k] for k in ("logistic", "logistic_no_ranks", "logistic_embedding", "hgb"))
     gap = {k: LEARNERS[k]["validation_minus_app"] for k in LEARNERS if k != "logistic"}
     assert {k for k, d in gap.items() if within_noise(d)} == {"hgb", "xgb", "xgb_rank", "logistic_embedding",
                                                                 "logistic_sentiment"}
     assert gap["logistic_no_ranks"]["ci95"][1] < 0
-    assert f"Logistic regression scores {f3(app['validation_ndcg'])} on validation" in REPORT
-    assert (f"Gradient boosting, the learner of our progress report, scores {f3(hgb['validation_ndcg'])}, a difference "
-            f"of {span(gap['hgb'])}") in REPORT
-    assert (f"scores {f3(LEARNERS['xgb']['validation_ndcg'])} as a classifier and "
-            f"{f3(LEARNERS['xgb_rank']['validation_ndcg'])} with its ranking objective") in REPORT
-    assert (f"Without the percentile ranks the model drops to {f3(raw['validation_ndcg'])}, a difference of "
-            f"{span(gap['logistic_no_ranks'])}") in REPORT
-    assert (f"With them the model scores {f3(embedding['validation_ndcg'])}, a difference of "
-            f"{span(gap['logistic_embedding'])}, so we leave them out") in REPORT
-    assert (f"give {f3(LEARNERS['logistic_sentiment']['validation_ndcg'])}, a difference of "
-            f"{span(gap['logistic_sentiment'])}. We fixed this ablation before the sentences had labels, and it "
-            "changes no test beyond noise either") in REPORT
+    assert (f"On validation, gradient boosting, the learner of our progress report, differs from logistic regression "
+            f"by {span(gap['hgb'])}") in REPORT
+    assert "is within noise both as a classifier and with its ranking objective" in REPORT
+    assert f"Without the percentile ranks the difference is {span(gap['logistic_no_ranks'])}" in REPORT
+    assert f"With them the difference is {span(gap['logistic_embedding'])}, so we leave them out" in REPORT
+    assert (f"give a difference of {span(gap['logistic_sentiment'])}. We fixed this ablation before the sentences had "
+            "labels, and it changes no test beyond noise either") in REPORT
     beyond = sorted((k, s) for k in gap for s in SUITES if not within_noise(LEARNERS[k]["test"][s]["minus_app"]))
     assert beyond == [("logistic_embedding", "test2"), ("logistic_no_ranks", "test2"), ("logistic_no_ranks", "test3")]
     emb2, raw2, raw3 = (LEARNERS[k]["test"][s]["minus_app"] for k, s in beyond)

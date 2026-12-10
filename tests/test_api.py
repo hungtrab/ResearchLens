@@ -260,9 +260,9 @@ def test_a_suggestion_with_the_title_of_a_saved_paper_says_so(app_config, papers
 
 def test_the_card_and_the_paper_view_show_sentences_in_one_order(app_config, papers):
     """Sentences that name the first author of the cited paper come first, then those whose label the classifier is
-    surest of, whatever the label, and lists of references last, never quoted on a card. A sentence repeated by another
-    version of the citing paper shows once. The card shows first the papers of the evidence with a sentence about the
-    suggestion, even when a newer paper has none."""
+    surest of, whatever the label. Sentences that are not whole, such as lists of references, come last and a card never
+    quotes them. A sentence repeated by another version of the citing paper shows once. The card shows first the papers
+    of the evidence with a sentence about the suggestion, even when a newer paper has none."""
     for p in papers:
         if p["id"] in ("P4", "P6"):
             p["references"] = ["P3", "P1"]
@@ -270,11 +270,11 @@ def test_the_card_and_the_paper_view_show_sentences_in_one_order(app_config, pap
     named = "We compare with the ranking model of Nguyen et al. [3]."
     opinion = "BM25 [3] remains a strong baseline here."
     plain = "We index the documents with BM25 [3] in all runs."
-    listing = "BM25 [3], DPR [4], ColBERT [5] and SPLADE [6]."
+    references = "BM25 [3], DPR [4], ColBERT [5] and SPLADE [6]."
     again = "We index the documents with BM25 (Robertson, 2009) in all runs"  # another version of the citing paper
     rows = [dict(citing="P2", cited="P3", contexts=[opinion, named], labels=["positive", "objective"],
                  confidence=[0.5, 0.6]),
-            dict(citing="P4", cited="P3", contexts=[listing, plain, again], labels=["objective"] * 3,
+            dict(citing="P4", cited="P3", contexts=[references, plain, again], labels=["objective"] * 3,
                  confidence=[0.99, 0.7, 0.8])]
     (app_config["data_dir"] / "citation_contexts.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     with TestClient(create_app(**app_config)) as client:
@@ -284,5 +284,5 @@ def test_the_card_and_the_paper_view_show_sentences_in_one_order(app_config, pap
     assert item["cociting_count"] == 3
     assert [(c["paper_id"], c["sentence"]) for c in item["cociting"]] == [
         ("P2", {"text": named, "label": "objective"}), ("P4", {"text": plain, "label": "objective"}), ("P6", None)]
-    assert [s["text"] for s in paper["citation_sentences"]] == [named, plain, opinion, listing]
+    assert [s["text"] for s in paper["citation_sentences"]] == [named, plain, opinion, references]
     assert item["citation_labels"] == paper["citation_labels"] == {"positive": 1, "objective": 3}

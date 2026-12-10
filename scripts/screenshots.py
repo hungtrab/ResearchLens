@@ -68,8 +68,8 @@ def main():
                page.locator("aside a", has_text="Show its citations in the graph"), "paper")
         review = page.locator(".review").first
         region(page, review, review.locator(".aspects li").nth(1), "review", below=2)
-        region(page, page.locator("h2", has_text="What citing papers say"), page.locator("ul.said li").nth(2), "said",
-               below=4)
+        region(page, page.locator("h2", has_text="What citing papers say"), page.locator("ul.said li").nth(1), "said",
+               below=4)  # the heading and two sentences, so that the slide can show them large
 
         page.goto(f"{BASE}/#search?q=citation%20recommendation&conference=ACL&source=catalog")
         page.locator("#results .paper").first.wait_for(timeout=60000)
