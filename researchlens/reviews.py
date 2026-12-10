@@ -98,6 +98,19 @@ def sentences_of(text):
     return [s for s in re.split(r"(?<=[.!?])\s+|\n+", text.strip()) if s]
 
 
+CUT_AFTER = ("et al.", "e.g.", "i.e.", "cf.", "vs.", "w.r.t.", "Fig.", "fig.", "Eq.", "eq.", "Sec.", "sec.")
+
+
+def whole_sentences(text):
+    """The pieces of sentences_of that are whole sentences. The splitter also splits inside a sentence, after an
+    abbreviation such as e.g. or at a line break before a word in lower case, and the pieces on both sides of such a
+    split are not whole."""
+    pieces = sentences_of(text)
+    inside = {i for i, (piece, after) in enumerate(zip(pieces, pieces[1:] + [""]))
+              if piece.endswith(CUT_AFTER) or after[:1].islower()}
+    return {piece for i, piece in enumerate(pieces) if i not in inside and i - 1 not in inside}
+
+
 def word_score(sentence, positive=POS, negative=NEG):
     """+1 for each positive and -1 for each negative word, with the sign flipped after a negation in the three words
     before it."""

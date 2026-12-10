@@ -24,7 +24,8 @@ from researchlens.discovery import discovery_router, resolve_references
 from researchlens.evaluation import results_table
 from researchlens.ltr import LTRModel
 from researchlens.mining import RECOMMEND_METHODS, SEARCH_METHODS, MiningEngine
-from researchlens.reviews import LABELS, deduplicate, opinion, predict, rating_label, train_model, train_rating_model
+from researchlens.reviews import (LABELS, deduplicate, opinion, predict, rating_label, train_model, train_rating_model,
+                                  whole_sentences)
 from researchlens.sources import OpenAlex
 from researchlens.store import Store
 
@@ -271,9 +272,9 @@ def create_app(data_dir=None, db_path=None):
         items = []
         for r in app.state.reviews[known(pid)]:
             analysis = opinion(r["text"])
-            labels = app.state.sentence_labels.get(r["id"], {})
-            for finding in analysis["evidence"]:
-                finding["label"] = labels.get(finding["text"])
+            labels, whole = app.state.sentence_labels.get(r["id"], {}), whole_sentences(r["text"])
+            analysis["evidence"] = [dict(f, label=labels.get(f["text"])) for f in analysis["evidence"]
+                                    if f["text"] in whole]
             items.append(dict(r, observed_label=observed_label(r), analysis=analysis))
         return {"items": items}
 

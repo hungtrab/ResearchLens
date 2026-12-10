@@ -185,7 +185,7 @@ Source: [citation_sentiment.json](artifacts/citation_sentiment.json).
 
 ## Sentences of NeurIPS 2020 reviews, labeled by their section
 
-7,271 reviews of 1,898 papers, crawled from the proceedings. The test set holds the sentences of 379 papers. The section labels a sentence: Strengths positive, Weaknesses negative, Summary and Contributions objective. Intervals come from a bootstrap over test papers. Classifier minus each word list, macro F1: athar's polar phrases **+0.430 [0.419, 0.439]**; our review words **+0.376 [0.366, 0.386]**; lexicon of hu and liu **+0.331 [0.322, 0.340]**.
+7,271 reviews of 1,898 papers, crawled from the proceedings. The test set holds the sentences of 379 papers. The section labels a sentence: Strengths positive, Weaknesses negative, Summary and Contributions objective. Intervals come from a bootstrap over test papers. Classifier minus each word list, macro F1: Athar's polar phrases **+0.430 [0.419, 0.439]**; Our review words **+0.376 [0.366, 0.386]**; Lexicon of Hu and Liu **+0.331 [0.322, 0.340]**.
 
 | Method | Macro F1 | 95% interval | F1 positive | F1 negative | F1 objective |
 |---|---|---|---|---|---|
@@ -204,6 +204,20 @@ The aspect rules on the test sentences of three sections, sentence by sentence. 
 | novelty | Relation to Prior Work | 2,571 | 0.652 | 0.076 | 0.530 | [0.524, 0.535] |
 
 Source: [review_sections.json](artifacts/review_sections.json), [neurips_crawl.json](artifacts/neurips_crawl.json).
+
+## Checks added after the test of review sentences
+
+None of these was fixed in advance. On PeerRead reviews scored low (1 or 2) or high (4 or 5) on an aspect, the sign of the aspect sentences against that score, from the word rules and from the classifier's labels; chance gives a balanced accuracy of 0.5.
+
+| Aspect | PeerRead score | Word rules, low / high | Balanced accuracy | Classifier, low / high | Balanced accuracy |
+|---|---|---|---|---|---|
+| novelty | originality | 20 / 24 | 0.463 [0.379, 0.539] | 27 / 30 | 0.537 [0.390, 0.687] |
+| soundness | soundness_correctness | 3 / 6 | 0.667 [0.500, 1.000] | 3 / 10 | 0.467 [0.188, 0.863] |
+| clarity | clarity | 7 / 46 | 0.512 [0.338, 0.713] | 5 / 45 | 0.344 [0.186, 0.599] |
+
+Share of positive minus negative aspect sentences against the reviewer's score, Spearman over 1,258 reviews: word rules 0.372 [0.323, 0.420], classifier 0.406 [0.360, 0.454], difference +0.033 [−0.017, 0.084]. Questions among the NeurIPS test sentences: Summary and Contributions 0.2%, Strengths 0.2%, Weaknesses 9.8%. Without the 1,171 questions, the classifier reaches macro F1 0.716 [0.708, 0.723].
+
+Source: [review_label_check.json](artifacts/review_label_check.json).
 
 ## Opinion mining of peer reviews
 

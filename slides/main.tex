@@ -255,12 +255,12 @@ Learning to rank orders the suggestions. Each one shows
 \begin{columns}[T,onlytextwidth]
 \column{.585\textwidth}
 \takeaway{RQ1}\small Cocitation is the best classic link signal. P3 with a time weight beats it on Tests 1 and 2, not on Test 3.\par\vspace{.12cm}
-\takeaway{RQ2}\small Learning to rank beats rank fusion on Tests 1 and 2 in 24~ms, and the walk on Test 2 and on the papers of 2026. The LLM wins only on Test 3 and needs 122~s per request.\par\vspace{.12cm}
-\takeaway{Opinion mining}\small Citation sentences reach 76.8\% of suggestions, reviews 2.1\%. The classifier reaches macro F1 0.541 on citation sentences, within noise of polar phrases, and 0.720 on review sentences, above every word list. It does not help the ranking.
+\takeaway{RQ2}\small Learning to rank beats rank fusion on Tests 1 and 2 in 24~ms, and the walk on Test 2 and on the papers of 2026. The LLM wins only on Test 3, in 122~s.\par\vspace{.12cm}
+\takeaway{Opinion mining}\small Macro F1 0.541 on citation sentences, within noise of polar phrases, and 0.720 on review sentences, above every word list. Citation sentences reach 76.8\% of suggestions. No gain as a ranking signal.
 \column{.385\textwidth}
-\takeaway{Limits}\small Citations stand in for reading, and no reader has used the app in a study. Tests 1 to 3 were read many times. Citation labels come from one field, and no one checked the section labels.\par\vspace{.2cm}
+\takeaway{Limits}\small No user study, so citations stand in for reading. Tests 1 to 3 were read many times. Citation labels come from one field. Section labels are unchecked.\par\vspace{.2cm}
 \takeaway{Next}\small A user study, our own labels for citation sentences, an OpenReview account.\par\vspace{.2cm}
-\takeaway{Code and results}\small\href{\RepoURL}{github.com/hungtrab/ResearchLens}, with the results in its \href{\ResultsURL}{RESULTS.md}
+\takeaway{Code and results}\footnotesize\href{\RepoURL}{github.com/hungtrab/ResearchLens} and its \href{\ResultsURL}{RESULTS.md}
 \end{columns}
 \end{frame}
 

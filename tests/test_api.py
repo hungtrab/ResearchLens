@@ -288,6 +288,19 @@ def test_the_card_and_the_paper_view_show_sentences_in_one_order(app_config, pap
     assert item["citation_labels"] == paper["citation_labels"] == {"positive": 1, "objective": 3}
 
 
+def test_paper_view_lists_only_whole_review_sentences(app_config):
+    """The splitter of the review rules also splits after e.g. and at a line break inside a sentence. The paper view
+    lists only the whole sentences on an aspect, and the review text stays as it is."""
+    path = app_config["data_dir"] / "reviews.jsonl"
+    text = ("The evaluation uses strong baselines, e.g. GCN and GAT on three graphs. The experiments are\n"
+            "convincing on every graph. The evaluation is clear and convincing.")
+    path.write_text(path.read_text() + json.dumps(dict(id="r9", paper_id="P3", text=text, rating=6, split="test")) + "\n")
+    with TestClient(create_app(**app_config)) as client:
+        review = next(r for r in client.get("/api/papers/P3/reviews").json()["items"] if r["id"] == "r9")
+    assert [e["text"] for e in review["analysis"]["evidence"]] == ["The evaluation is clear and convincing."]
+    assert review["text"] == text
+
+
 def test_neurips_reviews_and_sentence_labels_reach_the_paper_view(app_config):
     """Crawled NeurIPS reviews carry sections and no score, and the labels of PeerRead aspect sentences show next to
     their sentence. Both files are optional."""

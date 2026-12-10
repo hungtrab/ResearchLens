@@ -319,7 +319,7 @@ async function showLibrary(params, isCurrent) {
 function reviewBlock(r) {
   if (r.sections) {
     const part = (name, label) => r.sections[name]
-      ? `<p><span class="label ${label}">${name.toLowerCase()}</span> ${esc(short(r.sections[name], 400))}</p>` : '';
+      ? `<p class="section"><span class="label ${label}">${name.toLowerCase()}</span> ${esc(short(r.sections[name], 400))}</p>` : '';
     return `<article class="review">
       <p class="meta">${r.source}, <a href="${r.source_url}" target="_blank" rel="noopener">review page</a></p>
       ${part('Strengths', 'positive')}${part('Weaknesses', 'negative')}
@@ -371,7 +371,7 @@ async function showPaper(params, isCurrent) {
         ${said.length ? `<p class="meta">${labelCounts(p.citation_labels) ? `${labelCounts(p.citation_labels)}. Sentences from Semantic Scholar. ${LABEL_NOTE}` : 'Sentences from Semantic Scholar.'}</p>
           ${saidList(said)}` : '<p class="muted">No citation sentences in the corpus.</p>'}
         <h2>Peer reviews (${reviews.items.length})</h2>
-        ${reviews.items.some(r => r.analysis.evidence.some(e => e.label)) ? '<p class="meta">Each sentence on an aspect carries the label of our classifier of review sentences, which learned from NeurIPS 2020 reviews.</p>' : ''}
+        ${reviews.items.some(r => r.analysis.evidence.some(e => e.label)) ? '<p class="meta">Each sentence on an aspect carries the label of our classifier of review sentences, which learned from NeurIPS 2020 reviews. We have not confirmed that it works as well on these ICLR 2017 reviews.</p>' : ''}
         ${reviews.items.length ? reviews.items.map(reviewBlock).join('') : '<p class="muted">No reviews for this paper.</p>'}
       </div>
       <aside>

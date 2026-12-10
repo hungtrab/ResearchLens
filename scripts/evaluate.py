@@ -133,7 +133,8 @@ def retrieval():
 
 
 def cluster_interval(score, test):
-    """95% bootstrap interval of score(indices) over test papers, since reviews of one paper are not independent."""
+    """95% bootstrap interval of score(indices) over test papers, since reviews of one paper are not independent. A
+    sample on which the score is undefined is left out."""
     rng = np.random.default_rng(42)
     papers = sorted({r["paper_id"] for r in test})
     by_paper = {p: [i for i, r in enumerate(test) if r["paper_id"] == p] for p in papers}
@@ -141,7 +142,7 @@ def cluster_interval(score, test):
     for _ in range(1000):
         sample = np.array([i for p in rng.choice(papers, len(papers), replace=True) for i in by_paper[p]])
         values.append(score(sample))
-    return [float(x) for x in np.quantile(values, [0.025, 0.975])]
+    return [float(x) for x in np.nanquantile(values, [0.025, 0.975])]
 
 
 def rmse(gold, predicted):

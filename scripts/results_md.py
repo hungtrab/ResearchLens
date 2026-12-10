@@ -376,7 +376,7 @@ def review_sections():
     rows = [[label, f3(s["macro_f1"]), "[{:.3f}, {:.3f}]".format(*s["macro_f1_ci95"]),
              *(f3(s["f1"][k]) for k in ("positive", "negative", "objective"))]
             for k, label in names.items() for s in [polarity["summary"][k]]]
-    differences = "; ".join(f"{names[k].lower()} {span(d)}" for k, d in polarity["tfidf_logreg_minus"].items())
+    differences = "; ".join(f"{names[k]} {span(d)}" for k, d in polarity["tfidf_logreg_minus"].items())
     aspect_rows = [[aspect, a["section"], f"{a['sentences']:,}", f3(a["precision"]), f3(a["recall"]),
                     f3(a["balanced_accuracy"]), "[{:.3f}, {:.3f}]".format(*a["balanced_accuracy_ci95"])]
                    for aspect, a in aspects.items()]
@@ -393,6 +393,35 @@ def review_sections():
             source("review_sections.json", "neurips_crawl.json")]
 
 
+def review_label_check():
+    """Checks added after the test of review sentences, by scripts/check_review_labels.py."""
+    check = load("review_label_check.json")
+
+    def accuracy(s):
+        return f"{f3(s['balanced_accuracy'])} [{f3(s['balanced_accuracy_ci95'][0])}, {f3(s['balanced_accuracy_ci95'][1])}]"
+
+    rows = [[aspect, a["peerread_aspect"], f"{a['word_rules']['low']} / {a['word_rules']['high']}",
+             accuracy(a["word_rules"]), f"{a['classifier']['low']} / {a['classifier']['high']}",
+             accuracy(a["classifier"])] for aspect, a in check["aspect_scores"].items()]
+    overall, asks = check["overall_score"], check["questions"]
+    rho = {k: f"{f3(overall[k]['spearman'])} [{f3(overall[k]['spearman_ci95'][0])}, "
+              f"{f3(overall[k]['spearman_ci95'][1])}]" for k in ("word_rules", "classifier")}
+    shares = ", ".join(f"{s} {100 * v:.1f}%" for s, v in asks["share_by_section"].items())
+    return ["## Checks added after the test of review sentences",
+            "None of these was fixed in advance. On PeerRead reviews scored low (1 or 2) or high (4 or 5) on an "
+            "aspect, the sign of the aspect sentences against that score, from the word rules and from the "
+            "classifier's labels; chance gives a balanced accuracy of 0.5.",
+            table(["Aspect", "PeerRead score", "Word rules, low / high", "Balanced accuracy",
+                   "Classifier, low / high", "Balanced accuracy"], rows),
+            f"Share of positive minus negative aspect sentences against the reviewer's score, Spearman over "
+            f"{overall['reviews']:,} reviews: word rules {rho['word_rules']}, classifier {rho['classifier']}, "
+            f"difference {span(overall['classifier_minus_word_rules'])}. Questions among the NeurIPS test sentences: "
+            f"{shares}. Without the {asks['questions']:,} questions, the classifier reaches macro F1 "
+            f"{f3(asks['macro_f1_without_questions'])} [{f3(asks['macro_f1_without_questions_ci95'][0])}, "
+            f"{f3(asks['macro_f1_without_questions_ci95'][1])}].",
+            source("review_label_check.json")]
+
+
 def render():
     sha = load("results.json")["corpus_sha256"]
     parts = ["# ResearchLens evaluation results",
@@ -400,7 +429,7 @@ def render():
              "The files hold the per task rows behind each mean. `make evaluate` reruns the experiments, "
              f"`make results` rewrites this page. Corpus snapshot SHA-256: `{sha}`.",
              *main_results(), *paired(), *walks(), *cut_years(), *fresh_test(), *learners(), *rankers(),
-             *citation_sentiment(), *review_sections(), *opinion_and_search(),
+             *citation_sentiment(), *review_sections(), *review_label_check(), *opinion_and_search(),
              *collection(), *arxiv()]
     return "\n\n".join(parts) + "\n"
 
