@@ -4,8 +4,8 @@ on Athar's sentences showed that 250 random sentences would hold about a dozen t
 tell the methods apart, so before any labeling we changed the draw to the strata below and added the rule on precision.
 After that draw, and still before anyone labeled, we added the reading of comparisons to the guide, the rule on
 agreement, what a hidden label leaves behind and the paired differences of the second part, none of which changes the
-draw. The SHA-256 of the key of the sheets, committed before any labeling, is in artifacts/hand_label_sheets.json, and
-the score checks it.
+draw. The SHA-256 of the key of the sheets, committed before any labeling, is in artifacts/hand_label_sheets.json. The
+score checks it, and records whether the draw made again from the data gives the same key.
 
 Citation sentences of our field. The classifier of citation sentences learned from Athar's sentences of computational
 linguistics, and the app shows its labels on the whole sentences of our graph. Each different whole sentence falls in
@@ -63,8 +63,8 @@ SEAL = ROOT / "artifacts/hand_label_sheets.json"
 STRATA = {"app negative": 50, "app positive": 50, "phrases polar": 50, "both objective": 100}
 SHORT = {"p": "positive", "n": "negative", "o": "objective"}
 GUIDE = """Write positive, negative or objective (or p, n, o) in the label column of each row, then save the sheet as
-CSV under the same name, for example from Google Sheets with File, Download, Comma separated values. Label only what the sentence says, without looking anything up, and do not talk about the
-sentences until both members have finished.
+CSV under the same name, for example from Google Sheets with File, Download, Comma separated values. Label only what
+the sentence says, without looking anything up, and do not talk about the sentences until both members have finished.
 
 Citation sheets: each row is a sentence of a paper that cites other works. The label is about the sentence.
   positive   it speaks well of a work it cites: "[4] reaches the best accuracy on ..."
@@ -237,12 +237,23 @@ def review_check(rows, by_hand, predictions):
             "classifier_against_sections": with_interval(f1(of_section, model), sections)}
 
 
+def drawn_again(key):
+    """Whether the draw, made again from the data, gives the sentences, strata, weights and members of the key."""
+    cites, sizes = citation_sample(polar_phrases())
+    fields = ("text", "app", "phrases", "stratum", "weight", "who")
+    same_citations = [[r[f] for f in fields] for r in cites] == [[r[f] for f in fields] for r in key["citations"]]
+    same_reviews = [[r["text"], r["section"]] for r in review_sample()] == [[r["text"], r["section"]]
+                                                                             for r in key["reviews"]]
+    return sizes == key["strata"] and same_citations and same_reviews
+
+
 def score():
     if hashlib.sha256(KEY.read_bytes()).hexdigest() != json.loads(SEAL.read_text())["key_sha256"]:
         sys.exit(f"{KEY} is not the key whose hash was committed before labeling")
     key = json.loads(KEY.read_text())
     first, second = (read(SHEETS / f"citations_member{m}.csv") for m in (1, 2))
     result = {"protocol": " ".join(__doc__.split("\n\n")[:3]).replace("\n", " "), "strata": key["strata"],
+              "key_is_drawn_again": drawn_again(key),
               "citations": citation_check(key["citations"], first, second),
               "reviews": review_check(key["reviews"], read(SHEETS / "reviews.csv"), review_predictions(key["reviews"]))}
     (ROOT / "artifacts/hand_labels.json").write_text(json.dumps(result, indent=2) + "\n")
