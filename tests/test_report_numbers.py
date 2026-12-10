@@ -304,10 +304,8 @@ def test_learning_to_rank_against_the_best_single_recommender_of_each_test():
     ltr = TABLE["ltr"]["ndcg"]
     best = [best_single(s) for s in SUITES]
     assert ltr[0] > best[0][0] and ltr[1] > best[1][0] and ltr[2] < best[2][0]
-    assert ("Against the best single recommender of each test, picked after the fact from Tables~\\ref{tab:main} and "
-            f"\\ref{{tab:walks}}, it is ahead on Tests 1 and 2, at {f3(ltr[0])} against {f3(best[0][0])} for "
-            f"{best[0][1]} and {f3(ltr[1])} against {f3(best[1][0])} for {best[1][1]}, and behind on Test 3, at "
-            f"{f3(ltr[2])} against {f3(best[2][0])} for {best[2][1]}") in REPORT
+    assert ("It is also ahead of the best single recommender of Tests 1 and 2, picked after the fact from "
+            f"Tables~\\ref{{tab:main}} and \\ref{{tab:walks}}, and behind {best[2][1]} on Test 3") in REPORT
 
 
 SLIDE_WALKS = {"Cocitation": WALKS["settings"][0], "P3": walk("P3"), "Personalized SALSA": best_of("salsa"),
@@ -511,7 +509,7 @@ def test_language_model_claims():
     seconds, ms = f"{LLM['seconds_per_request']['p50']:.0f}", f"{LATENCY['ltr']['p50_ms']:.0f}"
     assert f"takes about {seconds} seconds, against {ms} milliseconds" in REPORT
     assert f"needs {seconds} seconds per request instead of {ms} milliseconds" in REPORT
-    assert f"The LLM wins only on Test 3 and needs {seconds} s per request" in SLIDES
+    assert f"The LLM wins only on Test 3 and needs {seconds}~s per request" in SLIDES
     differences = ", ".join(signed(d["mean"]) for d in graph[:2])
     assert f"Its differences from learning to rank are {differences} and {signed(graph[2]['mean'])}" in SLIDES
     pool = [percent(LLM["baselines"][s]["pool_recall"]) for s in SUITES]
@@ -569,18 +567,12 @@ def result_claims():
     yield "by " + three([d["mean"] for d in PAIRED["Rank fusion $-$ hybrid"]])
     ltr_fusion, ltr_walk = PAIRED["Learning to rank $-$ rank fusion"], PAIRED["Learning to rank $-$ random walk"]
     assert ltr_fusion[0]["ci95"][0] > 0 and ltr_fusion[1]["ci95"][0] > 0 and within_noise(ltr_fusion[2])
-    gains = [f3(d["mean"]) for d in ltr_fusion[:2]]
-    gains = f"{gains[0]} on both Tests 1 and 2" if gains[0] == gains[1] else f"{gains[0]} and {gains[1]} on Tests 1 and 2"
-    yield (f"Learning to rank beats rank fusion by {gains}, and is lower by {f3(-ltr_fusion[2]['mean'])} on Test 3, where "
-           "the interval includes zero")
+    yield ("Learning to rank beats rank fusion on Tests 1 and 2 and is within noise of it on Test 3 "
+           "(Table~\\ref{tab:paired})")
     assert [within_noise(d) for d in ltr_walk] == [True, False, True] and ltr_walk[1]["ci95"][0] > 0
     assert all(d["mean"] > 0 for d in ltr_walk)
-    yield (f"Against the walk, the best single signal of the app on Tests 1 and 2, it gains "
-           f"{', '.join(signed(d['mean']) for d in ltr_walk[:2])} and {signed(ltr_walk[2]['mean'])}, and only the gain "
-           "on Test 2 has an interval above zero")
-    hits = [f"{round(100 * h)}\\%" for h in TABLE["ltr"]["hit"]]
-    walk = [f"{round(100 * h)}\\%" for h in TABLE["walk"]["hit"]]
-    yield f"{hits[0]}, {hits[1]} and {hits[2]} of the tasks, against {walk[0]}, {walk[1]} and {walk[2]} for the walk"
+    yield ("Against the walk, the best single signal of the app on Tests 1 and 2, it gains on all three tests, and only "
+           "the gain on Test 2 has an interval above zero")
     yield f"most clearly on Test 3 ({f3(TABLE['ppr']['ndcg'][2])} against {f3(TABLE['content']['ndcg'][2])})"
     yield (f"Its Hit@10 on Test 2 is {f3(TABLE['popular']['hit'][1])}, above personalized PageRank at "
            f"{f3(TABLE['ppr']['hit'][1])} and content similarity at {f3(TABLE['content']['hit'][1])}")
@@ -933,7 +925,7 @@ def slide_claims():
     yield (f"the walk beats cocitation by {signed(walk[0]['mean'])} and {signed(walk[1]['mean'])}, and loses by "
            f"{f3(-walk[2]['mean'])} on Test 3")
     assert FRESH["paired"]["ltr_minus_walk"]["ci95"][0] > 0
-    yield (f"Learning to rank beats rank fusion on Tests 1 and 2 in {LATENCY['ltr']['p50_ms']:.0f} ms, and the walk on "
+    yield (f"Learning to rank beats rank fusion on Tests 1 and 2 in {LATENCY['ltr']['p50_ms']:.0f}~ms, and the walk on "
            "Test 2 and on the papers of 2026")
     by = {s["method"]: s for s in RESULTS["opinion"]["summary"]}
     rating = {r["method"]: r for r in RESULTS["opinion"]["rating"]["summary"]}

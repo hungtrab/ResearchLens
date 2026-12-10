@@ -76,7 +76,10 @@ def test_unsupported_candidates_are_never_used_to_fill_limit(cocitation_engine):
 def test_co_citation_order_is_deterministic_and_mmr_only_reorders_it(cocitation_engine, cocitation_papers):
     plain = cocitation_engine.recommend(["S1", "S2"], method="cocitation", diversity=0)
     reverse = MiningEngine(list(reversed(cocitation_papers))).recommend(["S1", "S2"], method="cocitation")
-    selected = lambda result: [(p["id"], p["cociting_count"], p["cociting"]) for p in result["items"]]
+
+    def selected(result):
+        return [(p["id"], p["cociting_count"], p["cociting"]) for p in result["items"]]
+
     assert selected(plain) == selected(reverse)
     assert [p["id"] for p in plain["items"]] == ["A", "B", "C"]
     diverse = cocitation_engine.recommend(["S1", "S2"], method="cocitation", diversity=1)

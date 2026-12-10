@@ -233,9 +233,12 @@ function citationLine(item) {
   return `<p class="meta">Citation sentences in the corpus: ${labelCounts(item.citation_labels)}. <a href="${href('paper', { id: item.id })}">Read them</a></p>`;
 }
 
+const LABEL_NOTE = 'A label from our classifier belongs to the sentence, which may also speak of other papers.';
+
 function quote(sentence, n = 160) {
   if (!sentence) return '';
-  const chip = sentence.label ? `<span class="label ${sentence.label}">${sentence.label}</span> ` : '';
+  const chip = sentence.label
+    ? `<span class="label ${sentence.label}" title="${LABEL_NOTE}">${sentence.label}</span> ` : '';
   // PDF glyph codes such as (cid:15) go, so does the hyphen of a line break before a ligature, as in "bene-ﬁt", and a
   // sentence that starts after a comma of a list or inside a citation marker, as in "2018) both capture", starts at
   // its first word
@@ -354,7 +357,7 @@ async function showPaper(params, isCurrent) {
         <p>${abstract ? esc(abstract) : '<span class="muted">No abstract in OpenAlex or arXiv.</span>'}
           ${!p.abstract && abstract ? '<span class="muted">(from arXiv)</span>' : ''}</p>
         <h2>What citing papers say (${said.length})</h2>
-        ${said.length ? `<p class="meta">${labelCounts(p.citation_labels) ? `${labelCounts(p.citation_labels)}. Sentences from Semantic Scholar, labels from our classifier.` : 'Sentences from Semantic Scholar.'}</p>
+        ${said.length ? `<p class="meta">${labelCounts(p.citation_labels) ? `${labelCounts(p.citation_labels)}. Sentences from Semantic Scholar. ${LABEL_NOTE}` : 'Sentences from Semantic Scholar.'}</p>
           ${saidList(said)}` : '<p class="muted">No citation sentences in the corpus.</p>'}
         <h2>Peer reviews (${reviews.items.length})</h2>
         ${reviews.items.length ? reviews.items.map(reviewBlock).join('') : '<p class="muted">No reviews for this paper.</p>'}

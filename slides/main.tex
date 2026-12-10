@@ -254,12 +254,12 @@ Learning to rank orders the suggestions. Each one shows
 \vspace*{-.3cm}
 \begin{columns}[T,onlytextwidth]
 \column{.585\textwidth}
-\takeaway{RQ1}\small Cocitation is the best classic link signal. P3 with a time weight beats it on Tests 1 and 2 and loses on Test 3.\par\vspace{.12cm}
-\takeaway{RQ2}\small Learning to rank beats rank fusion on Tests 1 and 2 in 24 ms, and the walk on Test 2 and on the papers of 2026. The LLM wins only on Test 3 and needs 122 s per request.\par\vspace{.12cm}
+\takeaway{RQ1}\small Cocitation is the best classic link signal. P3 with a time weight beats it on Tests 1 and 2, not on Test 3.\par\vspace{.12cm}
+\takeaway{RQ2}\small Learning to rank beats rank fusion on Tests 1 and 2 in 24~ms, and the walk on Test 2 and on the papers of 2026. The LLM wins only on Test 3 and needs 122~s per request.\par\vspace{.12cm}
 \takeaway{Opinion mining}\small Citation sentences reach 76.8\% of suggestions, reviews 2.1\%. Their classifier reaches macro F1 0.541, within noise of polar phrases, and does not help the ranking.
 \column{.385\textwidth}
-\takeaway{Limits}\small Citations stand in for reading, and no reader has used the app in a study. Tests 1 to 3 were read many times, the test on papers of 2026 once. Reviews come from one venue and year, labeled citation sentences from one field.\par\vspace{.2cm}
-\takeaway{Next}\small OpenReview reviews through an account, a larger corpus from the catalog and a small user study.\par\vspace{.2cm}
+\takeaway{Limits}\small No reader has used the app in a study. Tests 1 to 3 were read many times, the 2026 test once. Reviews come from one venue and year, labeled sentences from one field.\par\vspace{.2cm}
+\takeaway{Next}\small A user study, OpenReview reviews through an account, a larger corpus.\par\vspace{.2cm}
 \takeaway{Code and results}\small\href{\RepoURL}{github.com/hungtrab/ResearchLens}, with the results in its \href{\ResultsURL}{RESULTS.md}
 \end{columns}
 \end{frame}

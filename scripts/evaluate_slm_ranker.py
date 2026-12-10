@@ -51,7 +51,9 @@ class Ranker:
         """The library part is read once and kept; each candidate is read right after it, so a candidate's score
         does not depend on which candidate came before (reusing a longer shared prefix changed logits by ~0.1)."""
         library = "\n".join(f"- {t}" for t in saved_titles)
-        tokenize = lambda s: self.llm.tokenize(s.encode(), add_bos=False, special=True)
+        def tokenize(text):
+            return self.llm.tokenize(text.encode(), add_bos=False, special=True)
+
         prefix = tokenize(f"<|im_start|>system\n{SYSTEM}<|im_end|>\n<|im_start|>user\n"
                           f"The researcher has saved these papers:\n{library}\n\nCandidate paper:")
         suffix = tokenize(f" {candidate}\n\nShould the researcher read the candidate paper next? "
@@ -90,6 +92,15 @@ def ndcg(order, targets):
     return ranking_metrics(order[:10], set(targets))["ndcg_at_10"]
 
 
+def hit(order, targets):
+    return float(bool(set(order[:10]) & set(targets)))
+
+
+def ids_without(items, source):
+    """The ranked ids without the paper whose links were hidden."""
+    return [i["id"] for i in items if i["id"] != source]
+
+
 def summary(rows, key):
     values = np.array([r[key] for r in rows])
     return dict(ndcg=float(values.mean()), hit10=float(np.mean([r[key + "_hit"] for r in rows])))
@@ -109,20 +120,18 @@ def retrieval_jobs(limit=None, size=POOL):
     for name, engine, tasks in suites(papers, without_test3, split):
         refs, citers = citation_links(engine)
         for seeds, targets, source in tasks[:limit]:
-            drop = lambda items: [i["id"] for i in items if i["id"] != source]
-            pool = drop(engine.recommend(seeds, size + 1, "fusion", 0)["items"])[:size]
-            ranked = drop(engine.recommend(seeds, 11, "ltr", 0, ltr)["items"])
+            pool = ids_without(engine.recommend(seeds, size + 1, "fusion", 0)["items"], source)[:size]
+            ranked = ids_without(engine.recommend(seeds, 11, "ltr", 0, ltr)["items"], source)
             probability = dict(zip(*ltr.rank(engine, seeds)[:2]))
             on_pool = sorted(pool, key=lambda pid: -probability.get(pid, -1))  # unscored: after the rest, in fusion order
             titles = [engine.by_id[s]["title"] for s in sorted(seeds)[:SEEDS_SHOWN]]
             votes = engine.cociting_papers(seeds)
-            hit = lambda order: float(bool(set(order[:10]) & set(targets)))
             jobs.append(dict(suite=name, seeds=seeds, targets=sorted(targets), pool=pool, titles=titles,
                              candidates=[describe(engine.by_id[pid], 40) for pid in pool],
                              graph=[graph_evidence(pid, seeds, refs, citers, votes) for pid in pool],
-                             fusion=ndcg(pool, targets), fusion_hit=hit(pool),
-                             ltr=ndcg(ranked, targets), ltr_hit=hit(ranked),
-                             ltr_pool=ndcg(on_pool, targets), ltr_pool_hit=hit(on_pool),
+                             fusion=ndcg(pool, targets), fusion_hit=hit(pool, targets),
+                             ltr=ndcg(ranked, targets), ltr_hit=hit(ranked, targets),
+                             ltr_pool=ndcg(on_pool, targets), ltr_pool_hit=hit(on_pool, targets),
                              pool_recall=len(set(pool) & set(targets)) / len(targets)))
         print(name, "retrieval done", flush=True)
     return jobs
@@ -203,7 +212,7 @@ def main():
             seconds.append(time.perf_counter() - started)
             order = [job["pool"][i] for i in np.argsort(-np.array(scores), kind="stable")]
             rows.append(dict(suite=job["suite"], slm=ndcg(order, job["targets"]),
-                             slm_hit=float(bool(set(order[:10]) & set(job["targets"])))))
+                             slm_hit=hit(order, job["targets"])))
             if k % 50 == 0:
                 print(size, k, f"{np.median(seconds):.2f}s/task", flush=True)
         load.append(os.getloadavg()[0])

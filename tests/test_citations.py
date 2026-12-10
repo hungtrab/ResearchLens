@@ -1,4 +1,6 @@
-from researchlens.citations import readable
+import json
+
+from researchlens.citations import load, readable
 
 
 def test_only_whole_sentences_are_readable():
@@ -25,3 +27,12 @@ def test_a_long_table_is_not_readable():
              "among relations NGCF [181] user-item GCN enhance propagated information DGCF [183] user-item GAT "
              "disentangled representations LightGCN [65] user-item LightGCN remove transformation and nonlinearity.")
     assert not readable(table)
+
+
+def test_sentences_about_a_paper_the_corpus_lacks_are_skipped(tmp_path):
+    """A sentences file older than the corpus may name a paper that the corpus no longer has. The app still starts."""
+    text = "We build on the ranking model of Smith and Lee [3] in all of our runs."
+    path = tmp_path / "citation_contexts.jsonl"
+    path.write_text("".join(json.dumps(dict(citing="A", cited=cited, contexts=[text])) + "\n" for cited in ("GONE", "B")))
+    said = load(path, {"A": {"authors": ["Ann Lee"]}, "B": {"authors": ["Bo Smith"]}})
+    assert list(said) == ["B"] and said["B"][0]["names_author"] and said["B"][0]["readable"]

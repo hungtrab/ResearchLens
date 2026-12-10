@@ -67,6 +67,8 @@ def load(path, papers):
     said = defaultdict(list)
     rows = map(json.loads, path.read_text().splitlines()) if path.exists() else []
     for row in rows:
+        if row["cited"] not in papers:  # the corpus was collected again after the sentences
+            continue
         unlabeled = [None] * len(row["contexts"])
         labels, confidence = row.get("labels") or unlabeled, row.get("confidence") or unlabeled
         authors = papers[row["cited"]].get("authors") or [""]
