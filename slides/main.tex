@@ -69,7 +69,7 @@
 \footnotesize
 \begin{tabular}{@{}R{3.2cm}R{3.3cm}R{7.3cm}@{}}\toprule
 \textbf{Proposal} & \textbf{Planned} & \textbf{Built}\\\midrule
-M1 Data and IE & OpenReview, arXiv, OpenAlex & OpenAlex harvester, arXiv crawler, conference crawler, Semantic Scholar client; reviews from PeerRead\\
+M1 Data and IE & OpenReview, arXiv, OpenAlex & OpenAlex harvester, Semantic Scholar client, arXiv and conference crawlers\\
 M2 IR and query & BM25, TF-IDF, search & BM25 merged with embedding search, SQLite FTS5 for the catalog\\
 M3 Graph mining & PageRank, HITS, communities & PageRank, personalized PageRank, HITS, cocitation, random walks, Louvain\\
 M4 Recommendation & Recommender, dashboard & Eight recommenders in one web app with a dashboard\\
@@ -224,9 +224,9 @@ The LLM sees each candidate with the papers that cite it together with a saved p
 
 \begin{frame}{Opinion mining: what citing papers and reviewers say}
 \begin{columns}[T,onlytextwidth]
-\column{.52\textwidth}\par\vspace{.05cm}
+\column{.49\textwidth}\par\vspace{.05cm}
 \includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{said}
-\column{.45\textwidth}\par\vspace{.05cm}\raggedright
+\column{.48\textwidth}\par\vspace{.05cm}\raggedright
 \bigmetric{0.541}{macro F1 on citation sentences}\par\vspace{.05cm}
 \footnotesize Held out cited papers of Athar's 8,736 sentences labeled by hand. Polar phrases 0.483, within noise; most common label 0.313.\par\vspace{.12cm}
 \bigmetric{76.8\%}{of suggestions have citation sentences}\par\vspace{.05cm}

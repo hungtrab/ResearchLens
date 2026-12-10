@@ -5,6 +5,8 @@ def test_only_whole_sentences_are_readable():
     """Sentences cut off at either end, lists of references and rows of tables are not."""
     cut = ["…of graph convolutional networks (GCN), a class of GNNs. Intuitively, GCNs learn node representations by",
            ", 2018) both capture the long-range dependency with IGNN offering a better performance for longer chains.",
+           "Following existing studies (Kipf and Welling, 2016), we use the standard data splits from (Yang et al.",
+           "Graph pooling layers include DiffPool and MinCut pooling, as in the graph pooling of Ying et al.",
            "SGC (Wu et al., 2019a) GCN (Kipf and Welling, 2016) struct2vec (Dai et al., 2016) SSE (Dai et al., 2018) IGNN "
            "To further manifest the scalability of IGNN towards larger graphs, we conduct experiments on a large…"]
     lists = ["BM25 [3], DPR [4], ColBERT [5] and SPLADE [6].",

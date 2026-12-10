@@ -11,6 +11,8 @@ CITATION = re.compile(r"\[[^\]]*\]|\([^()]*\d{4}[a-z]?\)")
 MARKER = re.compile(CITATION.pattern + r"|\([^()]*$|^[^()]*\d{4}[a-z]?\)")
 # Starts with a capital letter or a citation marker and ends with a full stop, a question mark or an exclamation mark
 WHOLE = re.compile(r"(?:[A-Z\[]|\([A-Z]).*[.?!][\"'”’)\]]*", re.S)
+# Abbreviations at which Semantic Scholar sometimes cuts a sentence, as in "we use the splits from (Yang et al."
+ABBREVIATIONS = ("et al.", "e.g.", "i.e.", "Fig.", "Eq.", "Sec.")
 # Short words that almost every English sentence has and rows of tables lack
 SHORT = {"the", "a", "an", "of", "to", "in", "on", "at", "by", "for", "with", "from", "into", "over", "between", "as",
          "is", "are", "was", "were", "be", "been", "has", "have", "had", "can", "and", "or", "but", "not", "than", "such",
@@ -31,13 +33,17 @@ def cells(text):
 
 
 def readable(text):
-    """A whole sentence, not one cut off at either end, a list of references or a row of a table. Outside its citation
-    markers it has at least six words, at least a third of them in lower case, unlike "Social DifNet [198] SIGIR 2019
-    GraphRec [43] WWW 2019.", and a short word in lower case or first, unlike "SR-GNN [203] directed graph gated GNN.",
-    and its markers have bare terms between them fewer than three times."""
+    """A whole sentence, not one cut off at either end, a list of references or a row of a table. It starts with a
+    capital letter or a citation marker, ends with a full stop but not on an abbreviation, and closes every parenthesis
+    and bracket. Outside its citation markers it has at least six words, at least a third of them in lower case, unlike
+    "Social DifNet [198] SIGIR 2019 GraphRec [43] WWW 2019.", and a short word in lower case or first, unlike
+    "SR-GNN [203] directed graph gated GNN.". Its markers have bare terms between them fewer than three times."""
+    text = text.strip()
+    whole = (WHOLE.fullmatch(text) and not text.endswith(ABBREVIATIONS)
+             and text.count("(") == text.count(")") and text.count("[") == text.count("]"))
     found = words(MARKER.sub(" ", text))
     lower = [w for w in found if w.islower()]
-    return (bool(WHOLE.fullmatch(text.strip())) and len(found) >= 6 and 3 * len(lower) >= len(found)
+    return (bool(whole) and len(found) >= 6 and 3 * len(lower) >= len(found)
             and bool(SHORT & {found[0].lower(), *lower}) and cells(text) < 3)
 
 
@@ -49,8 +55,8 @@ def sentence(citing, text, label, confidence, surname):
 
 def telling(s):
     """The order in which the app shows the sentences that cite a paper. Whole sentences come first. A label belongs to
-    the whole sentence, so then come the sentences that name the first author of the paper, since they speak of it by
-    name. Then come the labels the classifier is surest of, since its positive and negative labels are much less
+    the sentence, not to the paper it cites, so then come the sentences that name the first author of the paper, since
+    they speak of it by name. Then come the labels the classifier is surest of, since its positive and negative labels are much less
     reliable than its objective ones."""
     return not s["readable"], not s["names_author"], -(s["confidence"] or 0)
 

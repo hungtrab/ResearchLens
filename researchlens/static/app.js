@@ -236,9 +236,11 @@ function citationLine(item) {
 function quote(sentence, n = 160) {
   if (!sentence) return '';
   const chip = sentence.label ? `<span class="label ${sentence.label}">${sentence.label}</span> ` : '';
-  // PDF glyph codes such as (cid:15) go, and a sentence that starts after a comma of a list or inside a citation
-  // marker, as in "2018) both capture", starts at its first word
-  const text = sentence.text.replace(/\(cid:\d+\)\s*/g, '').replace(/^[\s,;:]*(\d{4}[a-z]?\))?[\s,;:]*/, '');
+  // PDF glyph codes such as (cid:15) go, so does the hyphen of a line break before a ligature, as in "bene-ﬁt", and a
+  // sentence that starts after a comma of a list or inside a citation marker, as in "2018) both capture", starts at
+  // its first word
+  const text = sentence.text.replace(/\(cid:\d+\)\s*/g, '').replace(/-(?=[\ufb00-\ufb04])/g, '')
+    .replace(/^[\s,;:]*(\d{4}[a-z]?\))?[\s,;:]*/, '');
   return `${chip}<q>${esc(short(text, n))}</q>`;
 }
 
