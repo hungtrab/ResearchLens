@@ -78,7 +78,7 @@ def main():
         page.goto(f"{BASE}/#library")
         page.locator("#recommendations .evidence").first.wait_for(timeout=60000)
         card = page.locator("#recommendations .paper").first
-        region(page, card, card.locator("p.meta", has_text="Peer reviews"), "suggestion")
+        region(page, card, card.locator(".evidence li").first, "suggestion", below=6)  # title, reason, one paper
 
         page.set_viewport_size({"width": WIDE, "height": 6000})
         page.goto(f"{BASE}/#library")

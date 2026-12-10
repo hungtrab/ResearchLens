@@ -678,11 +678,12 @@ def citation_claims():
     yield f"Semantic Scholar gives the references of {answers['references']:,} of them"
     big = [withheld[p] for p in ("10.1145", "10.1007", "10.1016", "10.1109")]  # ACM, Springer, Elsevier, IEEE
     assert big == sorted(big, reverse=True) and min(big) > max(v for p, v in withheld.items() if p not in PUBLISHERS)
-    yield (f"For {answers['withheld by the publisher']:,} the publisher keeps the references out of the API, "
-           f"{sum(big)} of them from ACM, Springer, Elsevier and IEEE")
+    yield (f"For {answers['withheld by the publisher']:,} more, the publisher keeps the references out of the API, "
+           f"and {sum(big)} of these come from ACM, Springer, Elsevier and IEEE")
     other = answers["unknown or without references"] + answers["no identifier to look up"]
     assert COLLECTION["citing_papers"] == answers["references"] + answers["withheld by the publisher"] + other
-    yield f"and the other {other} are unknown to the API, come without references or have no identifier to look up"
+    yield (f"The remaining {other} of the {COLLECTION['citing_papers']:,} are unknown to the API, come without "
+           "references or have no identifier")
     from scripts.collect_citations import MIN_WORDS
     assert MIN_WORDS == 6
     yield f"drops {COLLECTION['fragments_dropped']} fragments of fewer than six words"
@@ -714,12 +715,14 @@ def citation_claims():
     labels = corpus["sentence_labels"]
     yield (f"the classifier labels {labels['positive']:,} of the {corpus['sentences']:,} sentences positive and "
            f"{labels['negative']} negative")
+    yield (f"Of these {labels['positive'] + labels['negative']:,} positive or negative sentences, "
+           f"{corpus['polar_sentences_citing_other_corpus_papers']} also cite another paper of our graph")
     assert corpus["suggestions"] == len(ltr_suggestions())
     yield (f"They cover {corpus['links_with_sentences']:,} of the {links:,} links, and {citation_reach()} of the "
            f"{corpus['suggestions']:,} suggestions of learning to rank in the three tests have at least one, against "
            f"{review_reach()} with reviews")
-    yield (f"reaches macro F1 of {f3(lr['macro_f1'])} on held out cited papers, against {f3(phrases['macro_f1'])} for "
-           f"a list of polar phrases, and {citation_reach()} of the suggestions come with sentences")
+    yield (f"reaches macro F1 of {f3(lr['macro_f1'])} on held out cited papers, within noise of a list of polar "
+           f"phrases at {f3(phrases['macro_f1'])}, and {citation_reach()} of the suggestions come with sentences")
 
 
 PUBLISHERS = {"10.1145": "ACM", "10.1007": "Springer", "10.1016": "Elsevier", "10.1109": "IEEE"}

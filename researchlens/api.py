@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from researchlens import embedding
+from researchlens import citations, embedding
 from researchlens.catalog import Catalog, title_key
 from researchlens.discovery import discovery_router, resolve_references
 from researchlens.evaluation import results_table
@@ -30,7 +30,6 @@ from researchlens.store import Store
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).parent / "static"
-CITATION_LABELS = ("positive", "negative", "objective")
 
 
 class TextInput(BaseModel):
@@ -114,15 +113,7 @@ def create_app(data_dir=None, db_path=None):
         state.arxiv = {r["id"]: r for r in read_jsonl(path)} if path.exists() else {}
         crawl = ROOT / "artifacts/arxiv_crawl.json"
         state.arxiv_crawl = json.loads(crawl.read_text()) if crawl.exists() else None
-        # The sentences in which corpus papers cite each other, from Semantic Scholar, with the sentiment that
-        # scripts/evaluate_citations.py gives each one. Shown next to a suggestion, never used to rank.
-        path = data / "citation_contexts.jsonl"
-        state.sentences = defaultdict(list)
-        for row in read_jsonl(path) if path.exists() else []:
-            labels = row.get("labels") or [None] * len(row["contexts"])
-            confidence = row.get("confidence") or [None] * len(row["contexts"])
-            state.sentences[row["cited"]] += [dict(paper_id=row["citing"], text=text, label=label, confidence=c)
-                                              for text, label, c in zip(row["contexts"], labels, confidence)]
+        state.sentences = citations.load(data / "citation_contexts.jsonl", state.engine.by_id)
         state.model = train_model(reviews)
         state.rating_model = train_rating_model(reviews)
         state.review_count = len(reviews)
@@ -174,41 +165,29 @@ def create_app(data_dir=None, db_path=None):
         return items
 
     def with_citations(items):
-        """Three papers of the evidence, each with the sentence in which it cites the suggestion whose label the
-        classifier is surest of. Papers with such a sentence come first, the surest first. Also counts the citation
-        sentences of each sentiment that the suggestion has in the corpus."""
+        """Three papers of the evidence, each with its first sentence about the suggestion in the order of
+        citations.telling, never a list of references. Papers come in the order of their sentences, and those without
+        one last. Also counts the citation sentences of each label that the suggestion has in the corpus."""
         for item in items:
             said = app.state.sentences.get(item["id"], [])
-            surest = {}
-            for s in sorted(said, key=lambda s: -(s["confidence"] or 0)):
-                surest.setdefault(s["paper_id"], s)
-
-            def rank(c):
-                s = surest.get(c["paper_id"])
-                return -(s["confidence"] or 0) if s else 1
-
-            item["cociting"] = [dict(c, sentence=quoted(surest.get(c["paper_id"])))
-                                for c in sorted(item.get("cociting") or [], key=rank)[:3]]
+            first = {}
+            for s in (s for s in said if not s["listing"]):
+                first.setdefault(s["paper_id"], dict(text=s["text"], label=s["label"]))
+            place = {pid: i for i, pid in enumerate(first)}
+            evidence = sorted(item.get("cociting") or [], key=lambda c: place.get(c["paper_id"], len(place)))
+            item["cociting"] = [dict(c, sentence=first.get(c["paper_id"])) for c in evidence[:3]]
             item["citation_labels"] = citation_labels(said)
         return items
 
-    def quoted(s):
-        return dict(text=s["text"], label=s["label"]) if s else None
-
-    def telling(s):
-        """Positive and negative sentences first, those the classifier is surest of first."""
-        return s["label"] not in ("positive", "negative"), -(s["confidence"] or 0)
-
     def citation_labels(said):
         labels = [s["label"] for s in said]
-        return {label: labels.count(label) for label in CITATION_LABELS if label in labels}
+        return {label: labels.count(label) for label in citations.LABELS if label in labels}
 
     def citation_sentences(pid):
-        """What the corpus papers that cite a paper say about it, the most telling sentences first."""
+        """What the corpus papers that cite a paper say about it, in the order of citations.telling."""
         e = engine()
-        said = [dict(s, title=e.by_id[s["paper_id"]]["title"], year=e.by_id[s["paper_id"]].get("year"))
+        return [dict(s, title=e.by_id[s["paper_id"]]["title"], year=e.by_id[s["paper_id"]].get("year"))
                 for s in app.state.sentences.get(pid, []) if s["paper_id"] in e.by_id]
-        return sorted(said, key=lambda s: (*telling(s), -(s["year"] or 0)))
 
     def with_title_notes(items, seeds):
         """A suggestion with the title of a saved paper is often another edition or a review of it, so it says so."""

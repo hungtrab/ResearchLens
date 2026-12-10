@@ -104,9 +104,14 @@ def reach(rows, papers):
     suggestions = [pid for name in TEST_FILES for task in json.loads((ROOT / "artifacts" / name).read_text())[
         "observations"] for pid in task["methods"]["ltr"]["top10"]]
     sentences = Counter(label for values in labels.values() for label in values)
+    cited_by_sentence = Counter((row["citing"], text) for row in rows for text in row["contexts"])
     return {"links": len(links), "links_with_sentences": len(rows),
             "cited_papers": len(cited), "cited_papers_with_sentences": len(labels),
             "sentences": sum(sentences.values()), "sentence_labels": dict(sentences),
+            # A label belongs to a sentence, and the same sentence of a citing paper may cite several corpus papers.
+            "polar_sentences_citing_other_corpus_papers": sum(
+                label != "objective" and cited_by_sentence[row["citing"], text] > 1
+                for row in rows for text, label in zip(row["contexts"], row["labels"])),
             "suggestions": len(suggestions),
             "suggestions_with_sentences": sum(pid in labels for pid in suggestions),
             "suggestions_with_polar_sentences": sum(any(x != "objective" for x in labels.get(pid, []))

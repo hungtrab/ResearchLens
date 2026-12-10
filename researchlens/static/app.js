@@ -236,8 +236,22 @@ function citationLine(item) {
 function quote(sentence, n = 160) {
   if (!sentence) return '';
   const chip = sentence.label ? `<span class="label ${sentence.label}">${sentence.label}</span> ` : '';
-  const text = sentence.text.replace(/^[\s,;:]+/, '');  // some sentences start after a comma of a list
+  // PDF glyph codes such as (cid:15) go, and a sentence that starts after a comma of a list or inside a citation
+  // marker, as in "2018) both capture", starts at its first word
+  const text = sentence.text.replace(/\(cid:\d+\)\s*/g, '').replace(/^[\s,;:]*(\d{4}[a-z]?\))?[\s,;:]*/, '');
   return `${chip}<q>${esc(short(text, n))}</q>`;
+}
+
+function saidList(said) {
+  // The first three sentences of each label in the order of the API, positive ones first, and the rest behind a click.
+  const first = said.some(s => s.label)
+    ? ['positive', 'negative', 'objective'].flatMap(label => said.filter(s => s.label === label).slice(0, 3))
+    : said.slice(0, 9);
+  const rest = said.filter(s => !first.includes(s));
+  const items = list => list.map(s =>
+    `<li>${quote(s, 300)} ${paperLink(s.paper_id, s.title, 90)} <span class="muted">${s.year || ''}</span></li>`).join('');
+  return `<ul class="plain said">${items(first)}</ul>` + (rest.length
+    ? `<details><summary>${rest.length} more sentences</summary><ul class="plain said">${items(rest)}</ul></details>` : '');
 }
 
 function titleNote(item) {
@@ -339,10 +353,7 @@ async function showPaper(params, isCurrent) {
           ${!p.abstract && abstract ? '<span class="muted">(from arXiv)</span>' : ''}</p>
         <h2>What citing papers say (${said.length})</h2>
         ${said.length ? `<p class="meta">${labelCounts(p.citation_labels) ? `${labelCounts(p.citation_labels)}. Sentences from Semantic Scholar, labels from our classifier.` : 'Sentences from Semantic Scholar.'}</p>
-          <ul class="plain said">${said.slice(0, 10).map(s =>
-          `<li>${quote(s, 300)} ${paperLink(s.paper_id, s.title, 90)} <span class="muted">${s.year || ''}</span></li>`).join('')}</ul>
-          ${said.length > 10 ? `<p class="muted">and ${said.length - 10} more</p>` : ''}`
-          : '<p class="muted">No citation sentences in the corpus.</p>'}
+          ${saidList(said)}` : '<p class="muted">No citation sentences in the corpus.</p>'}
         <h2>Peer reviews (${reviews.items.length})</h2>
         ${reviews.items.length ? reviews.items.map(reviewBlock).join('') : '<p class="muted">No reviews for this paper.</p>'}
       </div>
