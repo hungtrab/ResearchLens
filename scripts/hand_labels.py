@@ -63,7 +63,7 @@ SEAL = ROOT / "artifacts/hand_label_sheets.json"
 STRATA = {"app negative": 50, "app positive": 50, "phrases polar": 50, "both objective": 100}
 SHORT = {"p": "positive", "n": "negative", "o": "objective"}
 GUIDE = """Write positive, negative or objective (or p, n, o) in the label column of each row, then save the sheet as
-CSV under the same name. Label only what the sentence says, without looking anything up, and do not talk about the
+CSV under the same name, for example from Google Sheets with File, Download, Comma separated values. Label only what the sentence says, without looking anything up, and do not talk about the
 sentences until both members have finished.
 
 Citation sheets: each row is a sentence of a paper that cites other works. The label is about the sentence.
@@ -148,8 +148,9 @@ def sheets():
 
 
 def read(path):
-    """The labels of a filled sheet by id. A label may be written in full or by its first letter."""
-    with path.open(newline="", encoding="utf-8-sig") as f:
+    """The labels of a filled sheet by id. A label may be written in full or by its first letter. Only the ids and the
+    labels are read, so a spreadsheet that saved the texts in another encoding does no harm."""
+    with path.open(newline="", encoding="utf-8-sig", errors="replace") as f:
         found = {r["id"]: r["label"].strip().lower() for r in csv.DictReader(f)}
     found = {i: SHORT.get(label, label) for i, label in found.items()}
     wrong = [i for i, label in found.items() if label not in LABELS]

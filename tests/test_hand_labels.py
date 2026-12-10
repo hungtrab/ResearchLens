@@ -12,6 +12,8 @@ def test_read_accepts_first_letters_and_refuses_a_missing_label(tmp_path):
     path.write_text("id,text,label\nc000,A sentence.,\n")
     with pytest.raises(AssertionError, match="c000"):
         read(path)
+    path.write_bytes("id,text,label\nc000,A na\u00efve baseline.,n\n".encode("cp1252"))  # saved by a spreadsheet
+    assert read(path) == {"c000": "negative"}
 
 
 def sheets(second_on_shared=None):
