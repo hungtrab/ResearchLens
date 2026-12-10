@@ -80,13 +80,17 @@ def overall_score(reviews, labels):
                 "ci95": cluster_interval(lambda i: rho("classifier", i) - rho("word_rules", i), rows)}}
 
 
-def questions(tested):
-    """The share of questions in each section of the test, and the classifier without them."""
+def split():
+    """The training and test sentences of the three labeled sections, split by paper as in the test."""
     papers = [json.loads(line) for line in (ROOT / "data/neurips_reviews.jsonl").open()]
     held_out = set(random.Random(42).sample(sorted(p["hash"] for p in papers), len(papers) // 5))
     rows = [dict(r, label=POLARITY[r["section"]]) for r in sentences(papers) if r["section"] in POLARITY]
-    train = [r for r in rows if r["paper_id"] not in held_out]
-    test = [r for r in rows if r["paper_id"] in held_out]
+    return [r for r in rows if r["paper_id"] not in held_out], [r for r in rows if r["paper_id"] in held_out]
+
+
+def questions(tested):
+    """The share of questions in each section of the test, and the classifier without them."""
+    train, test = split()
     gold = np.array([r["label"] for r in test])
     predicted = classifier(train).predict([r["text"] for r in test])
     assert np.isclose(macro_f1(gold, predicted), tested["polarity"]["summary"]["tfidf_logreg"]["macro_f1"])

@@ -1,4 +1,4 @@
-.PHONY: install run test collect citations reviews fresh arxiv conferences evaluate rankers figures results screenshots documents verify docker package clean
+.PHONY: install run test collect citations reviews label-sheets hand-labels fresh arxiv conferences evaluate rankers figures results screenshots documents verify docker package clean
 
 install:
 	uv sync --frozen --extra dev
@@ -22,6 +22,11 @@ reviews:
 	uv run python -m scripts.crawl_neurips_reviews
 	uv run python -m scripts.evaluate_review_sections
 	uv run python -m scripts.check_review_labels
+# Labels by hand under the protocol of scripts/hand_labels.py: draw the sheets, then score them once filled in.
+label-sheets:
+	uv run python -m scripts.hand_labels sheets
+hand-labels:
+	uv run python -m scripts.hand_labels score
 # Papers of 2026 for the test fixed before they were fetched; see scripts/collect_fresh.py.
 fresh:
 	uv run python -m scripts.collect_fresh
