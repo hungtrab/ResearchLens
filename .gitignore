@@ -33,8 +33,9 @@ data/raw/
 data/citation_contexts.jsonl
 # Reviews of NeurIPS 2020: the proceedings state no license for them (make reviews)
 data/neurips_reviews.jsonl
-# Sheets to label by hand, with texts from both sources above (make label-sheets)
+# Sheets to label by hand, with texts from both sources above, and their key (make label-sheets)
 data/hand_labels/
+data/hand_labels_key.json
 data/scifact/
 data/conferences/raw/
 data/conferences/papers.jsonl

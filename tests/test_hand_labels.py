@@ -14,27 +14,34 @@ def test_read_accepts_first_letters_and_refuses_a_missing_label(tmp_path):
         read(path)
 
 
-def test_citation_check_counts_the_first_member_on_shared_sentences():
-    rows = [dict(id=f"c{i:03}", paper_id=f"P{i % 7}", text="We use [1].", app="objective") for i in range(60)]
-    first = {r["id"]: "objective" for r in rows[:55]} | {"c000": "positive"}
-    second = {r["id"]: "objective" for r in rows[:50] + rows[55:]} | {"c000": "negative"}
-    rows[0]["app"] = "positive"
-    result = citation_check(rows, first, second, phrases={})
-    assert result["label_counts"] == {"positive": 1, "objective": 59}
-    assert 0 < result["kappa_shared"] < 1
-    assert result["summary"]["app"]["macro_f1"] > result["summary"]["polar_phrases"]["macro_f1"]
-    assert not result["app_switches_to_polar_phrases"]
+@pytest.mark.filterwarnings("ignore::sklearn.exceptions.UndefinedMetricWarning")  # samples where both agree on one label
+def test_citation_check_hides_a_label_whose_precision_is_low():
+    """The app calls 20 sentences negative and 4 of them are, by hand. Every fifth sentence is labeled by both."""
+    rows = [dict(id=f"c{i:03}", paper_id=f"P{i % 7}", text="We use [1].", weight=2.0,
+                 stratum="app negative" if i < 20 else "both objective",
+                 app="negative" if i < 20 else "objective", phrases="objective",
+                 who="both" if i % 5 == 0 else 1 + i % 2) for i in range(60)]
+    hand = {r["id"]: "negative" if r["id"] in ("c016", "c017", "c018", "c019") else "objective" for r in rows}
+    first = {r["id"]: hand[r["id"]] for r in rows if r["who"] in ("both", 1)}
+    second = {r["id"]: hand[r["id"]] for r in rows if r["who"] in ("both", 2)} | {"c000": "negative"}
+    result = citation_check(rows, first, second)
+    assert result["label_counts"] == {"objective": 56, "negative": 4}  # the first member counts where both label
+    assert result["agreement"]["raw"]["value"] == pytest.approx(11 / 12)
+    assert result["precision"]["app"]["negative"]["value"] == pytest.approx(0.2)
+    assert result["app_uses"] == "app" and result["app_hides"] == ["negative"]
 
 
 def test_review_check_compares_each_section_with_the_labels_by_hand():
     sections = ["Summary and Contributions", "Strengths", "Weaknesses"]
-    rows = [dict(id=f"r{i:03}", paper_id=f"N{i % 5}", section=sections[i % 3]) for i in range(30)]
+    rows = [dict(id=f"r{i:03}", paper_id=f"N{i % 5}", section=sections[i % 3], weight=1.0) for i in range(30)]
     by_hand = {r["id"]: {"Summary and Contributions": "objective", "Strengths": "positive",
                          "Weaknesses": "negative"}[r["section"]] for r in rows}
     by_hand.update(r002="objective", r005="objective")  # two Weaknesses sentences are not negative by hand
-    predicted = np.array([by_hand[r["id"]] for r in rows])
-    result = review_check(rows, by_hand, predicted)
-    shares = {s: v["share"] for s, v in result["same_as_section"].items()}
+    predictions = {"tfidf_logreg": np.array([by_hand[r["id"]] for r in rows]),
+                   "polar_phrases": np.array(["objective"] * len(rows))}
+    result = review_check(rows, by_hand, predictions)
+    shares = {s: v["value"] for s, v in result["same_as_section"].items()}
     assert shares == {"Summary and Contributions": 1.0, "Strengths": 1.0, "Weaknesses": 0.8}
-    assert result["classifier_against_hand"]["macro_f1"] == 1.0
-    assert result["classifier_against_sections"]["macro_f1"] < 1.0
+    assert result["macro_f1_against_hand"]["tfidf_logreg"]["value"] == 1.0
+    assert result["macro_f1_against_hand"]["polar_phrases"]["value"] < 1.0
+    assert result["classifier_against_sections"]["value"] < 1.0

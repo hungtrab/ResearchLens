@@ -1,24 +1,33 @@
-"""Labels by hand, for two checks that only people can make. We fixed this protocol in the commit that added this
-script, before anyone labeled a sentence.
+"""Labels by hand, for two checks that only people can make. We fixed this protocol before anyone labeled a sentence.
+Its first version, in the commit that added this script, drew the citation sentences at random. A check of its power
+on Athar's sentences showed that 250 random sentences would hold about a dozen that the app calls negative, too few to
+tell the methods apart, so before any labeling we changed the draw to the strata below and added the rule on precision.
 
 Citation sentences of our field. The classifier of citation sentences learned from Athar's sentences of computational
-linguistics, and the app shows its labels on the sentences of our graph. We draw 250 different whole sentences of our
-graph at random (seed 2026), each with a paper it cites. Two members of the group label the first 50, each on their
-own, the first member the next 100 and the second member the last 100. Neither sees the label of any model. A sentence
-is positive if it praises the cited paper or builds on it because it works well, negative if it points to a weakness
-or a failure of the cited paper, and objective if it only names, describes or uses it. We report Cohen's kappa of the
-two members on the 50 shared sentences, where the label of the first member then counts. On all 250 we compare, once,
-the labels the app shows with Athar's polar phrases and with always guessing objective, by macro F1 with 95% bootstrap
-intervals over cited papers. If the polar phrases beat the labels of the app, with an interval of the difference below
-zero, the app labels citation sentences with the polar phrases from then on. Otherwise it keeps the classifier.
+linguistics, and the app shows its labels on the whole sentences of our graph. Each different whole sentence falls in
+one of four strata by the label the app shows and the label of Athar's polar phrases: the app says negative, the app
+says positive, the app says objective and the phrases do not, and both say objective. We draw 50, 50, 50 and 100
+sentences from them at random (seed 2026). Two members label the first fifth of each stratum, 50 sentences, each on
+their own, and each labels half of the rest. A label is about the sentence: positive if it speaks well of a work it
+cites, negative if it points to a weakness or a failure of a work it cites, even next to praise, and objective
+otherwise. On the 50 shared sentences we report the raw agreement and Cohen's kappa of the two members, and the label
+of the first member then counts. Each sentence weighs the size of its stratum divided by the number drawn from it, so
+that the scores hold for all whole sentences of our graph. We compare, once, the labels the app shows with the polar
+phrases and with always guessing objective, by weighted macro F1, and give the weighted precision of each label of
+both methods. Intervals come from 1,000 bootstrap samples drawn within each stratum. If the polar phrases beat the app,
+with an interval of the difference below zero, the app labels citation sentences with the phrases from then on. The
+app then stops showing each label of the method it uses whose precision has an interval that ends below 0.5.
 
 Section labels of NeurIPS reviews. The test of scripts/evaluate_review_sections.py labels a sentence by its section.
-One member labels 100 test sentences drawn at random from each of the three sections (seed 2026), mixed and shown
-without their section, with the same three labels. For each section we report the share of its sentences whose label
-by hand is the label of the section, and on all 300 the macro F1 of the classifier of that test against the labels by
-hand and against the labels of the sections. This is the check of one person, and the report will say so.
+One member labels 100 test sentences drawn at random from each of its three sections (seed 2026), mixed and shown
+without their section, with the same three labels about what the sentence says of the reviewed paper. For each section
+we report the share of its 100 sentences whose label by hand is the label of the section. Each sentence then weighs the
+number of test sentences of its section divided by 100, and we give the weighted macro F1 against the labels by hand of
+the classifier of that test and of its three word lists, and of the classifier against the labels of the sections,
+with intervals from bootstrap samples drawn within each section. This is the check of one person, and the report will
+say so.
 
-    uv run python -m scripts.hand_labels sheets   # writes the sheets to fill in to data/hand_labels/
+    uv run python -m scripts.hand_labels sheets   # writes the sheets to data/hand_labels/ and the key next to it
     uv run python -m scripts.hand_labels score    # reads the filled sheets, writes artifacts/hand_labels.json
 """
 import csv
@@ -29,29 +38,31 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
-from sklearn.metrics import cohen_kappa_score
+from sklearn.metrics import cohen_kappa_score, f1_score
 
 from researchlens.citations import readable
+from researchlens.reviews import word_score
 from scripts.check_review_labels import split
 from scripts.collect import RAW
-from scripts.evaluate import cluster_interval
-from scripts.evaluate_citations import classifier, macro_f1, phrase_rule, rows_of
-from scripts.evaluate_review_sections import POLARITY
+from scripts.evaluate import hu_liu
+from scripts.evaluate_citations import LABELS, classifier, phrase_rule, rows_of
+from scripts.evaluate_review_sections import POLARITY, word_label
 
 ROOT = Path(__file__).resolve().parents[1]
-SHEETS = ROOT / "data/hand_labels"
-LABELS = {"p": "positive", "n": "negative", "o": "objective"}
+SHEETS, KEY = ROOT / "data/hand_labels", ROOT / "data/hand_labels_key.json"
+STRATA = {"app negative": 50, "app positive": 50, "phrases polar": 50, "both objective": 100}
+SHORT = {"p": "positive", "n": "negative", "o": "objective"}
 GUIDE = """Write positive, negative or objective (or p, n, o) in the label column of each row, then save the sheet as
-CSV under the same name. Label only what the sentence says, without looking anything up, and do not discuss the
-sentences until both members have finished. Do not open key.json, which holds the labels of the models and the
-sections.
+CSV under the same name. Label only what the sentence says, without looking anything up, and do not talk about the
+sentences until both members have finished.
 
-Citation sheets: the label is what the sentence thinks of the cited paper, whose title is in the second column.
-  positive   it praises the paper or builds on it because it works well: "[4] reaches the best accuracy on ..."
-  negative   it points to a weakness or a failure of the paper: "However, [7] does not scale to large graphs."
-  objective  it only names, describes or uses the paper: "We use the dataset of [2]." When unsure, objective.
+Citation sheets: each row is a sentence of a paper that cites other works. The label is about the sentence.
+  positive   it speaks well of a work it cites: "[4] reaches the best accuracy on ..."
+  negative   it points to a weakness or a failure of a work it cites, even next to praise:
+             "However, [7] does not scale to large graphs."
+  objective  it only names, describes or uses the works it cites: "We use the dataset of [2]." When unsure, objective.
 
-Review sheet: each row is a sentence of a peer review. The label is what it says of the reviewed paper.
+Review sheet: each row is a sentence of a peer review. The label is about what it says of the reviewed paper.
   positive   praise: "The experiments are thorough."
   negative   criticism, a weakness or a missing part: "The baselines are weak." A question that asks for a missing
              part is negative, any other question objective.
@@ -59,106 +70,158 @@ Review sheet: each row is a sentence of a peer review. The label is what it says
 """
 
 
-def citation_sample():
-    """250 different whole sentences of our graph, each with a paper it cites and the label the app shows."""
+def polar_phrases():
+    return {phrase.strip().lower(): int(polarity) for phrase, polarity in rows_of(RAW / "polar_phrases.txt")}
+
+
+def stratum(app, phrases):
+    if app != "objective":
+        return f"app {app}"
+    return "both objective" if phrases == "objective" else "phrases polar"
+
+
+def citation_sample(phrases):
+    """The sentences drawn from each stratum in a mixed order, with their weight and who labels them, and the size of
+    each stratum."""
     seen, pool = set(), []
     for row in map(json.loads, (ROOT / "data/citation_contexts.jsonl").open()):
-        for text, label in zip(row["contexts"], row["labels"]):
+        for text, app in zip(row["contexts"], row["labels"]):
             if readable(text) and text not in seen:
                 seen.add(text)
-                pool.append(dict(paper_id=row["cited"], text=text, app=label))
-    return random.Random(2026).sample(pool, 250)
+                rule = phrase_rule(text, phrases)
+                pool.append(dict(paper_id=row["cited"], text=text, app=app, phrases=rule, stratum=stratum(app, rule)))
+    rng, drawn, sizes = random.Random(2026), [], Counter(s["stratum"] for s in pool)
+    for name, n in STRATA.items():
+        for j, s in enumerate(rng.sample([s for s in pool if s["stratum"] == name], n)):
+            drawn.append(dict(s, weight=sizes[name] / n, who="both" if j < n // 5 else 1 + (j - n // 5) % 2))
+    rng.shuffle(drawn)
+    return drawn, dict(sizes)
 
 
 def review_sample():
-    """100 test sentences of each labeled section of the NeurIPS test, mixed."""
-    rng, test = random.Random(2026), split()[1]
-    drawn = [r for section in POLARITY for r in rng.sample([r for r in test if r["section"] == section], 100)]
+    """100 test sentences of each labeled section of the NeurIPS test, mixed, each weighing its section's size / 100."""
+    rng, test, drawn = random.Random(2026), split()[1], []
+    for section in POLARITY:
+        rows = [r for r in test if r["section"] == section]
+        drawn += [dict(r, weight=len(rows) / 100) for r in rng.sample(rows, 100)]
     rng.shuffle(drawn)
     return drawn
 
 
-def write(path, rows, columns):
+def write(path, rows):
     with path.open("w", newline="") as f:
-        writer = csv.DictWriter(f, [*columns, "label"], extrasaction="ignore")
+        writer = csv.DictWriter(f, ["id", "text", "label"], extrasaction="ignore")
         writer.writeheader()
         writer.writerows(dict(r, label="") for r in rows)
 
 
 def sheets():
-    if SHEETS.exists():
-        sys.exit(f"{SHEETS} exists already; move it away to draw new sheets")
+    if SHEETS.exists() or KEY.exists():
+        sys.exit("the sheets exist already; move them away to draw new ones")
     SHEETS.mkdir(parents=True)
-    titles = {p["id"]: p["title"] for p in map(json.loads, (ROOT / "data/papers.jsonl").open())}
-    cites = [dict(r, id=f"c{i:03}", cited_title=titles.get(r["paper_id"], "")) for i, r in enumerate(citation_sample())]
+    cites, sizes = citation_sample(polar_phrases())
+    cites = [dict(r, id=f"c{i:03}") for i, r in enumerate(cites)]
     reviews = [dict(r, id=f"r{i:03}") for i, r in enumerate(review_sample())]
-    for member, own in ((1, cites[50:150]), (2, cites[150:])):
-        rows = cites[:50] + own
+    for member in (1, 2):
+        rows = [r for r in cites if r["who"] in ("both", member)]
         random.Random(member).shuffle(rows)
-        write(SHEETS / f"citations_member{member}.csv", rows, ["id", "cited_title", "text"])
-    write(SHEETS / "reviews.csv", reviews, ["id", "text"])
-    (SHEETS / "key.json").write_text(json.dumps({"citations": cites, "reviews": reviews}, indent=1))
+        write(SHEETS / f"citations_member{member}.csv", rows)
+    write(SHEETS / "reviews.csv", reviews)
     (SHEETS / "README.txt").write_text(GUIDE)
-    print(f"wrote three sheets and their guide to {SHEETS}")
+    KEY.write_text(json.dumps({"strata": sizes, "citations": cites, "reviews": reviews}, indent=1))
+    print(f"wrote three sheets and their guide to {SHEETS}, and their key to {KEY}")
 
 
 def read(path):
     """The labels of a filled sheet by id. A label may be written in full or by its first letter."""
     with path.open(newline="", encoding="utf-8-sig") as f:
         found = {r["id"]: r["label"].strip().lower() for r in csv.DictReader(f)}
-    found = {i: LABELS.get(label, label) for i, label in found.items()}
-    wrong = [i for i, label in found.items() if label not in LABELS.values()]
+    found = {i: SHORT.get(label, label) for i, label in found.items()}
+    wrong = [i for i, label in found.items() if label not in LABELS]
     assert not wrong, f"{path.name}: no valid label for {', '.join(wrong[:5])}"
     return found
 
 
-def macro_f1_with_interval(gold, predicted, rows):
-    return {"macro_f1": macro_f1(gold, predicted),
-            "macro_f1_ci95": cluster_interval(lambda i: macro_f1(gold[i], predicted[i]), rows)}
+def with_interval(score, strata):
+    """A score of all rows and its 95% interval from 1,000 bootstrap samples drawn within each stratum. A sample on
+    which the score is undefined is left out."""
+    rng = np.random.default_rng(42)
+    groups = [np.flatnonzero(strata == s) for s in np.unique(strata)]
+    values = [score(np.concatenate([rng.choice(g, len(g)) for g in groups])) for _ in range(1000)]
+    return {"value": float(score(np.arange(len(strata)))),
+            "ci95": [float(x) for x in np.nanquantile(values, [0.025, 0.975])]}
 
 
-def citation_check(rows, first, second, phrases):
-    """Agreement of the two members and the test of the labels the app shows, on the sentences of the key."""
-    shared = [r["id"] for r in rows[:50]]
+def weighted_f1(gold, predicted, weight):
+    return float(f1_score(gold, predicted, labels=LABELS, average="macro", sample_weight=weight, zero_division=0))
+
+
+def precision(gold, predicted, weight, label):
+    said = predicted == label
+    return float(np.average(gold[said] == label, weights=weight[said])) if said.any() else float("nan")
+
+
+def citation_check(rows, first, second):
+    """The agreement of the two members, and the labels the app shows against the polar phrases."""
+    shared = [r for r in rows if r["who"] == "both"]
+    a, b = (np.array([member[r["id"]] for r in shared]) for member in (first, second))
+    pairs = np.array([r["stratum"] for r in shared])
     labels = {**second, **first}
+    assert all(r["id"] in labels for r in rows), "the sheets lack rows of the key"
     gold = np.array([labels[r["id"]] for r in rows])
-    app, rule = np.array([r["app"] for r in rows]), np.array([phrase_rule(r["text"], phrases) for r in rows])
-    gap = {"mean": macro_f1(gold, app) - macro_f1(gold, rule),
-           "ci95": cluster_interval(lambda i: macro_f1(gold[i], app[i]) - macro_f1(gold[i], rule[i]), rows)}
-    return {"sentences": len(rows), "kappa_shared": float(cohen_kappa_score([first[i] for i in shared],
-                                                                           [second[i] for i in shared])),
-            "label_counts": dict(Counter(gold.tolist())),
-            "summary": {"objective": macro_f1_with_interval(gold, np.array(["objective"] * len(rows)), rows),
-                        "polar_phrases": macro_f1_with_interval(gold, rule, rows),
-                        "app": macro_f1_with_interval(gold, app, rows)},
-            "app_minus_polar_phrases": gap, "app_switches_to_polar_phrases": gap["ci95"][1] < 0}
+    weight, strata = np.array([r["weight"] for r in rows]), np.array([r["stratum"] for r in rows])
+    methods = {"app": np.array([r["app"] for r in rows]), "phrases": np.array([r["phrases"] for r in rows]),
+               "objective": np.array(["objective"] * len(rows))}
+
+    def f1(name):
+        return lambda i: weighted_f1(gold[i], methods[name][i], weight[i])
+
+    def precision_of(name, label):
+        return with_interval(lambda i: precision(gold[i], methods[name][i], weight[i], label), strata)
+
+    gap = with_interval(lambda i: f1("app")(i) - f1("phrases")(i), strata)
+    uses = "phrases" if gap["ci95"][1] < 0 else "app"
+    precisions = {name: {label: precision_of(name, label) for label in LABELS if (methods[name] == label).any()}
+                  for name in ("app", "phrases")}
+    return {"sentences": len(rows), "label_counts": dict(Counter(gold.tolist())),
+            "agreement": {"raw": with_interval(lambda i: np.mean(a[i] == b[i]), pairs),
+                          "kappa": with_interval(lambda i: cohen_kappa_score(a[i], b[i], labels=LABELS), pairs)},
+            "macro_f1": {name: with_interval(f1(name), strata) for name in methods},
+            "app_minus_phrases": gap, "precision": precisions, "app_uses": uses,
+            "app_hides": [label for label, p in precisions[uses].items() if p["ci95"][1] < 0.5]}
 
 
-def review_check(rows, by_hand, predicted):
-    """How often the label by hand is the label of the section, and the classifier against both."""
-    gold, sections = np.array([by_hand[r["id"]] for r in rows]), np.array([POLARITY[r["section"]] for r in rows])
-    same = gold == sections
+def review_predictions(rows):
+    """The labels of the classifier of the NeurIPS test and of its three word lists."""
+    phrases, (positive, negative), texts = polar_phrases(), hu_liu(), [r["text"] for r in rows]
+    return {"tfidf_logreg": classifier(split()[0]).predict(texts),
+            "polar_phrases": np.array([phrase_rule(t, phrases) for t in texts]),
+            "review_words": np.array([word_label(word_score(t)) for t in texts]),
+            "hu_liu": np.array([word_label(word_score(t, positive, negative)) for t in texts])}
 
-    def share(label, i):
-        found = same[i][sections[i] == label]
-        return found.mean() if len(found) else float("nan")
+
+def review_check(rows, by_hand, predictions):
+    """How often the label by hand is the label of the section, and each method against the labels by hand."""
+    gold, sections = np.array([by_hand[r["id"]] for r in rows]), np.array([r["section"] for r in rows])
+    of_section, weight = np.array([POLARITY[s] for s in sections]), np.array([r["weight"] for r in rows])
+    same = gold == of_section
+
+    def f1(truth, predicted):
+        return lambda i: weighted_f1(truth[i], predicted[i], weight[i])
 
     return {"sentences": len(rows), "label_counts": dict(Counter(gold.tolist())),
-            "same_as_section": {section: {"share": share(label, np.arange(len(rows))),
-                                          "ci95": cluster_interval(lambda i, label=label: share(label, i), rows)}
-                                for section, label in POLARITY.items()},
-            "classifier_against_hand": macro_f1_with_interval(gold, predicted, rows),
-            "classifier_against_sections": macro_f1_with_interval(sections, predicted, rows)}
+            "same_as_section": {s: with_interval(lambda i, s=s: np.mean(same[i][sections[i] == s]), sections)
+                                for s in POLARITY},
+            "macro_f1_against_hand": {name: with_interval(f1(gold, p), sections) for name, p in predictions.items()},
+            "classifier_against_sections": with_interval(f1(of_section, predictions["tfidf_logreg"]), sections)}
 
 
 def score():
-    key = json.loads((SHEETS / "key.json").read_text())
-    phrases = {phrase.strip().lower(): int(polarity) for phrase, polarity in rows_of(RAW / "polar_phrases.txt")}
+    key = json.loads(KEY.read_text())
     first, second = (read(SHEETS / f"citations_member{m}.csv") for m in (1, 2))
-    predicted = classifier(split()[0]).predict([r["text"] for r in key["reviews"]])
-    result = {"protocol": " ".join(__doc__.split("\n\n")[:3]).replace("\n", " "),
-              "citations": citation_check(key["citations"], first, second, phrases),
-              "reviews": review_check(key["reviews"], read(SHEETS / "reviews.csv"), predicted)}
+    result = {"protocol": " ".join(__doc__.split("\n\n")[:3]).replace("\n", " "), "strata": key["strata"],
+              "citations": citation_check(key["citations"], first, second),
+              "reviews": review_check(key["reviews"], read(SHEETS / "reviews.csv"), review_predictions(key["reviews"]))}
     (ROOT / "artifacts/hand_labels.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
 
