@@ -698,7 +698,8 @@ def citation_claims():
     yield (f"Of these {labels['positive'] + labels['negative']:,} positive or negative sentences, "
            f"{corpus['polar_sentences_citing_other_corpus_papers']} also cite another paper of our graph")
     assert corpus["suggestions"] == len(ltr_suggestions())
-    yield (f"They cover {corpus['links_with_sentences']:,} of the {links:,} links, and {citation_reach()} of the "
+    yield (f"The {corpus['sentences']:,} sentences of our graph cover {corpus['links_with_sentences']:,} of the "
+           f"{links:,} links, and {citation_reach()} of the "
            f"{corpus['suggestions']:,} suggestions of learning to rank in the three tests have at least one, against "
            f"{review_reach()} with reviews")
     yield (f"reaches macro F1 of {f3(lr['macro_f1'])} on held out cited papers, within noise of polar phrases, and "

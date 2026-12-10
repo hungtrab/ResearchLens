@@ -28,6 +28,7 @@ def sheets(second_on_shared=None):
     return rows, first, second
 
 
+@pytest.mark.filterwarnings("ignore::sklearn.exceptions.UndefinedMetricWarning")  # samples where both agree on one label
 def test_citation_check_hides_a_label_whose_precision_is_low():
     result = citation_check(*sheets())
     assert result["label_counts"] == {"objective": 56, "negative": 4}  # the first member counts where both label
