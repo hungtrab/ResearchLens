@@ -1,0 +1,11 @@
+{
+  "key_sha256": "ec831cd9753a0a05d31339081185e0a4647956554905c6faeda1990d2467b081",
+  "strata": {
+    "both objective": 4895,
+    "app positive": 816,
+    "phrases polar": 689,
+    "app negative": 328
+  },
+  "citations": 250,
+  "reviews": 300
+}

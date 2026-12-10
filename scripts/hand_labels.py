@@ -2,6 +2,10 @@
 Its first version, in the commit that added this script, drew the citation sentences at random. A check of its power
 on Athar's sentences showed that 250 random sentences would hold about a dozen that the app calls negative, too few to
 tell the methods apart, so before any labeling we changed the draw to the strata below and added the rule on precision.
+After that draw, and still before anyone labeled, we added the reading of comparisons to the guide, the rule on
+agreement, what a hidden label leaves behind and the paired differences of the second part, none of which changes the
+draw. The SHA-256 of the key of the sheets, committed before any labeling, is in artifacts/hand_label_sheets.json, and
+the score checks it.
 
 Citation sentences of our field. The classifier of citation sentences learned from Athar's sentences of computational
 linguistics, and the app shows its labels on the whole sentences of our graph. Each different whole sentence falls in
@@ -10,27 +14,32 @@ says positive, the app says objective and the phrases do not, and both say objec
 sentences from them at random (seed 2026). Two members label the first fifth of each stratum, 50 sentences, each on
 their own, and each labels half of the rest. A label is about the sentence: positive if it speaks well of a work it
 cites, negative if it points to a weakness or a failure of a work it cites, even next to praise, and objective
-otherwise. On the 50 shared sentences we report the raw agreement and Cohen's kappa of the two members, and the label
-of the first member then counts. Each sentence weighs the size of its stratum divided by the number drawn from it, so
+otherwise. A comparison or a contrast in which a cited work does worse or lacks something is negative, and one that
+only states a difference is objective. On the 50 shared sentences, which hold more polar sentences than the graph
+does, we report the raw agreement and Cohen's kappa of the two members, and the label of the first member then counts.
+If the interval of kappa ends below 0.4, the labels are too inconsistent to change the app, and neither rule below
+applies. Each sentence weighs the size of its stratum divided by the number drawn from it, so
 that the scores hold for all whole sentences of our graph. We compare, once, the labels the app shows with the polar
 phrases and with always guessing objective, by weighted macro F1, and give the weighted precision of each label of
 both methods. Intervals come from 1,000 bootstrap samples drawn within each stratum. If the polar phrases beat the app,
 with an interval of the difference below zero, the app labels citation sentences with the phrases from then on. The
-app then stops showing each label of the method it uses whose precision has an interval that ends below 0.5.
+app then stops showing each label of the method it uses whose precision has an interval that ends below 0.5. The
+sentences of such a label stay in the app without a label, and the counts of labels leave them out.
 
 Section labels of NeurIPS reviews. The test of scripts/evaluate_review_sections.py labels a sentence by its section.
 One member labels 100 test sentences drawn at random from each of its three sections (seed 2026), mixed and shown
 without their section, with the same three labels about what the sentence says of the reviewed paper. For each section
 we report the share of its 100 sentences whose label by hand is the label of the section. Each sentence then weighs the
 number of test sentences of its section divided by 100, and we give the weighted macro F1 against the labels by hand of
-the classifier of that test and of its three word lists, and of the classifier against the labels of the sections,
-with intervals from bootstrap samples drawn within each section. This is the check of one person, and the report will
-say so.
+the classifier of that test and of its three word lists, and of the classifier against the labels of the sections.
+The classifier beats a word list only if their paired difference has an interval above zero. Intervals come from
+bootstrap samples drawn within each section. This is the check of one person, and the report will say so.
 
     uv run python -m scripts.hand_labels sheets   # writes the sheets to data/hand_labels/ and the key next to it
     uv run python -m scripts.hand_labels score    # reads the filled sheets, writes artifacts/hand_labels.json
 """
 import csv
+import hashlib
 import json
 import random
 import sys
@@ -50,6 +59,7 @@ from scripts.evaluate_review_sections import POLARITY, word_label
 
 ROOT = Path(__file__).resolve().parents[1]
 SHEETS, KEY = ROOT / "data/hand_labels", ROOT / "data/hand_labels_key.json"
+SEAL = ROOT / "artifacts/hand_label_sheets.json"
 STRATA = {"app negative": 50, "app positive": 50, "phrases polar": 50, "both objective": 100}
 SHORT = {"p": "positive", "n": "negative", "o": "objective"}
 GUIDE = """Write positive, negative or objective (or p, n, o) in the label column of each row, then save the sheet as
@@ -59,8 +69,11 @@ sentences until both members have finished.
 Citation sheets: each row is a sentence of a paper that cites other works. The label is about the sentence.
   positive   it speaks well of a work it cites: "[4] reaches the best accuracy on ..."
   negative   it points to a weakness or a failure of a work it cites, even next to praise:
-             "However, [7] does not scale to large graphs."
-  objective  it only names, describes or uses the works it cites: "We use the dataset of [2]." When unsure, objective.
+             "However, [7] does not scale to large graphs." This includes a comparison or a contrast in which a
+             cited work does worse or lacks something: "A outperforms [7] on every dataset.", "Unlike [5], we need
+             no labels."
+  objective  it only names, describes or uses the works it cites, or states a difference without judging it:
+             "We use the dataset of [2].", "Unlike [5], we work on graphs." When unsure, objective.
 
 Review sheet: each row is a sentence of a peer review. The label is about what it says of the reviewed paper.
   positive   praise: "The experiments are thorough."
@@ -129,7 +142,9 @@ def sheets():
     write(SHEETS / "reviews.csv", reviews)
     (SHEETS / "README.txt").write_text(GUIDE)
     KEY.write_text(json.dumps({"strata": sizes, "citations": cites, "reviews": reviews}, indent=1))
-    print(f"wrote three sheets and their guide to {SHEETS}, and their key to {KEY}")
+    SEAL.write_text(json.dumps({"key_sha256": hashlib.sha256(KEY.read_bytes()).hexdigest(), "strata": sizes,
+                                "citations": len(cites), "reviews": len(reviews)}, indent=2) + "\n")
+    print(f"wrote three sheets and their guide to {SHEETS}, their key to {KEY} and its hash to {SEAL}")
 
 
 def read(path):
@@ -179,16 +194,17 @@ def citation_check(rows, first, second):
     def precision_of(name, label):
         return with_interval(lambda i: precision(gold[i], methods[name][i], weight[i], label), strata)
 
+    agreement = {"raw": with_interval(lambda i: np.mean(a[i] == b[i]), pairs),
+                 "kappa": with_interval(lambda i: cohen_kappa_score(a[i], b[i], labels=LABELS), pairs)}
+    consistent = agreement["kappa"]["ci95"][1] >= 0.4
     gap = with_interval(lambda i: f1("app")(i) - f1("phrases")(i), strata)
-    uses = "phrases" if gap["ci95"][1] < 0 else "app"
+    uses = "phrases" if consistent and gap["ci95"][1] < 0 else "app"
     precisions = {name: {label: precision_of(name, label) for label in LABELS if (methods[name] == label).any()}
                   for name in ("app", "phrases")}
-    return {"sentences": len(rows), "label_counts": dict(Counter(gold.tolist())),
-            "agreement": {"raw": with_interval(lambda i: np.mean(a[i] == b[i]), pairs),
-                          "kappa": with_interval(lambda i: cohen_kappa_score(a[i], b[i], labels=LABELS), pairs)},
+    return {"sentences": len(rows), "label_counts": dict(Counter(gold.tolist())), "agreement": agreement,
             "macro_f1": {name: with_interval(f1(name), strata) for name in methods},
-            "app_minus_phrases": gap, "precision": precisions, "app_uses": uses,
-            "app_hides": [label for label, p in precisions[uses].items() if p["ci95"][1] < 0.5]}
+            "app_minus_phrases": gap, "precision": precisions, "labels_consistent": consistent, "app_uses": uses,
+            "app_hides": [label for label, p in precisions[uses].items() if consistent and p["ci95"][1] < 0.5]}
 
 
 def review_predictions(rows):
@@ -209,14 +225,20 @@ def review_check(rows, by_hand, predictions):
     def f1(truth, predicted):
         return lambda i: weighted_f1(truth[i], predicted[i], weight[i])
 
+    model = predictions["tfidf_logreg"]
+    minus = {name: with_interval(lambda i, p=p: f1(gold, model)(i) - f1(gold, p)(i), sections)
+             for name, p in predictions.items() if name != "tfidf_logreg"}
     return {"sentences": len(rows), "label_counts": dict(Counter(gold.tolist())),
             "same_as_section": {s: with_interval(lambda i, s=s: np.mean(same[i][sections[i] == s]), sections)
                                 for s in POLARITY},
             "macro_f1_against_hand": {name: with_interval(f1(gold, p), sections) for name, p in predictions.items()},
-            "classifier_against_sections": with_interval(f1(of_section, predictions["tfidf_logreg"]), sections)}
+            "classifier_minus": minus, "classifier_wins": [name for name, d in minus.items() if d["ci95"][0] > 0],
+            "classifier_against_sections": with_interval(f1(of_section, model), sections)}
 
 
 def score():
+    if hashlib.sha256(KEY.read_bytes()).hexdigest() != json.loads(SEAL.read_text())["key_sha256"]:
+        sys.exit(f"{KEY} is not the key whose hash was committed before labeling")
     key = json.loads(KEY.read_text())
     first, second = (read(SHEETS / f"citations_member{m}.csv") for m in (1, 2))
     result = {"protocol": " ".join(__doc__.split("\n\n")[:3]).replace("\n", " "), "strata": key["strata"],
