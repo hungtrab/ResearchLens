@@ -18,7 +18,8 @@ def test_read_accepts_first_letters_and_refuses_a_missing_label(tmp_path):
 
 def sheets(second_on_shared=None):
     """The app calls 20 sentences negative and 4 of them are, by hand. Every fifth sentence is labeled by both members,
-    who differ on one of them unless the second member gives the shared sentences other labels."""
+    who differ on one of them unless the second member gives the shared sentences other labels. Also returns the labels
+    by hand, for a method that always finds them."""
     rows = [dict(id=f"c{i:03}", paper_id=f"P{i % 7}", text="We use [1].", weight=2.0,
                  stratum="app negative" if i < 20 else "both objective",
                  app="negative" if i < 20 else "objective", phrases="objective",
@@ -27,22 +28,32 @@ def sheets(second_on_shared=None):
     first = {r["id"]: hand[r["id"]] for r in rows if r["who"] in ("both", 1)}
     second = {r["id"]: hand[r["id"]] for r in rows if r["who"] in ("both", 2)} | {"c020": "positive"}
     second |= {r["id"]: second_on_shared for r in rows if second_on_shared and r["who"] == "both"}
-    return rows, first, second
+    return rows, first, second, [hand[r["id"]] for r in rows]
 
 
 @pytest.mark.filterwarnings("ignore::sklearn.exceptions.UndefinedMetricWarning")  # samples where both agree on one label
 def test_citation_check_hides_a_label_whose_precision_is_low():
-    result = citation_check(*sheets())
+    rows, first, second, _ = sheets()
+    result = citation_check(rows, first, second, ["objective"] * len(rows))
     assert result["label_counts"] == {"objective": 56, "negative": 4}  # the first member counts where both label
     assert result["agreement"]["raw"]["value"] == pytest.approx(11 / 12)
     assert result["precision"]["app"]["negative"]["value"] == pytest.approx(0.2)
-    assert result["labels_consistent"] and result["app_uses"] == "app" and result["app_hides"] == ["negative"]
+    assert result["labels_consistent"] and result["beat_the_app"] == []
+    assert result["app_uses"] == "app" and result["app_hides"] == ["negative"]
 
 
-@pytest.mark.filterwarnings("ignore::sklearn.exceptions.UndefinedMetricWarning")  # samples where both agree on one label
+@pytest.mark.filterwarnings("ignore::sklearn.exceptions.UndefinedMetricWarning")
+def test_citation_check_switches_to_a_method_that_beats_the_app():
+    result = citation_check(*sheets())
+    assert result["app_minus"]["sections"]["ci95"][1] < 0 and result["beat_the_app"] == ["sections"]
+    assert result["app_uses"] == "sections" and result["app_hides"] == []
+
+
+@pytest.mark.filterwarnings("ignore::sklearn.exceptions.UndefinedMetricWarning")
 def test_citation_check_changes_nothing_when_the_members_disagree():
     result = citation_check(*sheets(second_on_shared="positive"))
-    assert not result["labels_consistent"] and result["app_uses"] == "app" and result["app_hides"] == []
+    assert not result["labels_consistent"] and result["beat_the_app"] == []
+    assert result["app_uses"] == "app" and result["app_hides"] == []
 
 
 def test_review_check_compares_each_section_with_the_labels_by_hand():

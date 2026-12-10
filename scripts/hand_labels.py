@@ -4,8 +4,10 @@ on Athar's sentences showed that 250 random sentences would hold about a dozen t
 tell the methods apart, so before any labeling we changed the draw to the strata below and added the rule on precision.
 After that draw, and still before anyone labeled, we added the reading of comparisons to the guide, the rule on
 agreement, what a hidden label leaves behind and the paired differences of the second part, none of which changes the
-draw. The SHA-256 of the key of the sheets, committed before any labeling, is in artifacts/hand_label_sheets.json. The
-score checks it, and records whether the draw made again from the data gives the same key.
+draw. Last, still before anyone labeled, we added a third method for the citation sentences, which changes neither the
+draw nor the sheets. The SHA-256 of the key of the sheets, committed before any labeling, is in
+artifacts/hand_label_sheets.json. The score checks it, and records whether the draw made again from the data gives the
+same key.
 
 Citation sentences of our field. The classifier of citation sentences learned from Athar's sentences of computational
 linguistics, and the app shows its labels on the whole sentences of our graph. Each different whole sentence falls in
@@ -20,11 +22,13 @@ does, we report the raw agreement and Cohen's kappa of the two members, and the 
 If the interval of kappa ends below 0.4, the labels are too inconsistent to change the app, and neither rule below
 applies. Each sentence weighs the size of its stratum divided by the number drawn from it, so
 that the scores hold for all whole sentences of our graph. We compare, once, the labels the app shows with the polar
-phrases and with always guessing objective, by weighted macro F1, and give the weighted precision of each label of
-both methods. Intervals come from 1,000 bootstrap samples drawn within each stratum. If the polar phrases beat the app,
-with an interval of the difference below zero, the app labels citation sentences with the phrases from then on. The
-app then stops showing each label of the method it uses whose precision has an interval that ends below 0.5. The
-sentences of such a label stay in the app without a label, and the counts of labels leave them out.
+phrases, with the classifier of the NeurIPS test of the second check, which learned from the sections of reviews of
+our field instead of from labels by hand, and with always guessing objective, by weighted macro F1, and give the
+weighted precision of each label of the three methods. Intervals come from 1,000 bootstrap samples drawn within each
+stratum. A method beats the app if the interval of the app's F1 minus its F1 ends below zero, and the app then labels
+citation sentences with it from then on, with the one of higher F1 if both beat it. The app then stops showing each
+label of the method it uses whose precision has an interval that ends below 0.5. The sentences of such a label stay in
+the app without a label, and the counts of labels leave them out.
 
 Section labels of NeurIPS reviews. The test of scripts/evaluate_review_sections.py labels a sentence by its section.
 One member labels 100 test sentences drawn at random from each of its three sections (seed 2026), mixed and shown
@@ -177,8 +181,9 @@ def precision(gold, predicted, weight, label):
     return float(np.average(gold[said] == label, weights=weight[said])) if said.any() else float("nan")
 
 
-def citation_check(rows, first, second):
-    """The agreement of the two members, and the labels the app shows against the polar phrases."""
+def citation_check(rows, first, second, sections):
+    """The agreement of the two members, and the labels the app shows against the polar phrases and against sections,
+    the labels of the classifier that learned from the sections of NeurIPS reviews."""
     shared = [r for r in rows if r["who"] == "both"]
     a, b = (np.array([member[r["id"]] for r in shared]) for member in (first, second))
     pairs = np.array([r["stratum"] for r in shared])
@@ -187,7 +192,7 @@ def citation_check(rows, first, second):
     gold = np.array([labels[r["id"]] for r in rows])
     weight, strata = np.array([r["weight"] for r in rows]), np.array([r["stratum"] for r in rows])
     methods = {"app": np.array([r["app"] for r in rows]), "phrases": np.array([r["phrases"] for r in rows]),
-               "objective": np.array(["objective"] * len(rows))}
+               "sections": np.asarray(sections), "objective": np.array(["objective"] * len(rows))}
 
     def f1(name):
         return lambda i: weighted_f1(gold[i], methods[name][i], weight[i])
@@ -198,20 +203,22 @@ def citation_check(rows, first, second):
     agreement = {"raw": with_interval(lambda i: np.mean(a[i] == b[i]), pairs),
                  "kappa": with_interval(lambda i: cohen_kappa_score(a[i], b[i], labels=LABELS), pairs)}
     consistent = agreement["kappa"]["ci95"][1] >= 0.4
-    gap = with_interval(lambda i: f1("app")(i) - f1("phrases")(i), strata)
-    uses = "phrases" if consistent and gap["ci95"][1] < 0 else "app"
+    scores = {name: with_interval(f1(name), strata) for name in methods}
+    minus = {name: with_interval(lambda i, n=name: f1("app")(i) - f1(n)(i), strata) for name in ("phrases", "sections")}
+    beat = [name for name, gap in minus.items() if consistent and gap["ci95"][1] < 0]
+    uses = max(beat, key=lambda name: scores[name]["value"], default="app")
     precisions = {name: {label: precision_of(name, label) for label in LABELS if (methods[name] == label).any()}
-                  for name in ("app", "phrases")}
+                  for name in ("app", "phrases", "sections")}
     return {"sentences": len(rows), "label_counts": dict(Counter(gold.tolist())), "agreement": agreement,
-            "macro_f1": {name: with_interval(f1(name), strata) for name in methods},
-            "app_minus_phrases": gap, "precision": precisions, "labels_consistent": consistent, "app_uses": uses,
+            "macro_f1": scores, "app_minus": minus, "beat_the_app": beat, "precision": precisions,
+            "labels_consistent": consistent, "app_uses": uses,
             "app_hides": [label for label, p in precisions[uses].items() if consistent and p["ci95"][1] < 0.5]}
 
 
-def review_predictions(rows):
-    """The labels of the classifier of the NeurIPS test and of its three word lists."""
+def review_predictions(rows, model):
+    """The labels of the classifier of the NeurIPS test, model, and of its three word lists."""
     phrases, (positive, negative), texts = polar_phrases(), hu_liu(), [r["text"] for r in rows]
-    return {"tfidf_logreg": classifier(split()[0]).predict(texts),
+    return {"tfidf_logreg": model.predict(texts),
             "polar_phrases": np.array([phrase_rule(t, phrases) for t in texts]),
             "review_words": np.array([word_label(word_score(t)) for t in texts]),
             "hu_liu": np.array([word_label(word_score(t, positive, negative)) for t in texts])}
@@ -250,12 +257,14 @@ def drawn_again(key):
 def score():
     if hashlib.sha256(KEY.read_bytes()).hexdigest() != json.loads(SEAL.read_text())["key_sha256"]:
         sys.exit(f"{KEY} is not the key whose hash was committed before labeling")
-    key = json.loads(KEY.read_text())
+    key, model = json.loads(KEY.read_text()), classifier(split()[0])
     first, second = (read(SHEETS / f"citations_member{m}.csv") for m in (1, 2))
+    sections = model.predict([r["text"] for r in key["citations"]])
+    by_hand = read(SHEETS / "reviews.csv")
     result = {"protocol": " ".join(__doc__.split("\n\n")[:3]).replace("\n", " "), "strata": key["strata"],
               "key_is_drawn_again": drawn_again(key),
-              "citations": citation_check(key["citations"], first, second),
-              "reviews": review_check(key["reviews"], read(SHEETS / "reviews.csv"), review_predictions(key["reviews"]))}
+              "citations": citation_check(key["citations"], first, second, sections),
+              "reviews": review_check(key["reviews"], by_hand, review_predictions(key["reviews"], model))}
     (ROOT / "artifacts/hand_labels.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
 
