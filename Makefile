@@ -1,4 +1,4 @@
-.PHONY: install run test collect citations fresh arxiv conferences evaluate rankers figures results screenshots documents verify docker package clean
+.PHONY: install run test collect citations reviews fresh arxiv conferences evaluate rankers figures results screenshots documents verify docker package clean
 
 install:
 	uv sync --frozen --extra dev
@@ -15,6 +15,12 @@ collect:
 citations:
 	uv run python -m scripts.collect_citations
 	uv run python -m scripts.evaluate_citations
+# Reviews of NeurIPS 2020, one page a second, so a first run takes about 40 minutes, then the test of the review
+# rules fixed before the crawl; see scripts/evaluate_review_sections.py. The proceedings state no license for the
+# reviews, so the repository holds only the results.
+reviews:
+	uv run python -m scripts.crawl_neurips_reviews
+	uv run python -m scripts.evaluate_review_sections
 # Papers of 2026 for the test fixed before they were fetched; see scripts/collect_fresh.py.
 fresh:
 	uv run python -m scripts.collect_fresh

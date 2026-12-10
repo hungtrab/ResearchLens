@@ -31,6 +31,8 @@ deliverables/*.zip
 data/raw/
 # Citation sentences from Semantic Scholar: its API license grants access and display, not sharing (make citations)
 data/citation_contexts.jsonl
+# Reviews of NeurIPS 2020: the proceedings state no license for them (make reviews)
+data/neurips_reviews.jsonl
 data/scifact/
 data/conferences/raw/
 data/conferences/papers.jsonl

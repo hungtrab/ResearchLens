@@ -94,22 +94,29 @@ def polarity(score):
     return "positive" if score > 0 else "critical" if score < 0 else "mixed"
 
 
+def sentences_of(text):
+    return [s for s in re.split(r"(?<=[.!?])\s+|\n+", text.strip()) if s]
+
+
+def word_score(sentence, positive=POS, negative=NEG):
+    """+1 for each positive and -1 for each negative word, with the sign flipped after a negation in the three words
+    before it."""
+    words = re.findall(r"[a-z]+", sentence.lower())
+    score = 0
+    for i, w in enumerate(words):
+        s = 1 if w in positive else -1 if w in negative else 0
+        if any(x in NEGATIONS for x in words[max(0, i - 3):i]):
+            s = -s
+        score += s
+    return score
+
+
 def opinion(text, positive=POS, negative=NEG):
-    """Rule baseline. Each sentence that mentions an aspect scores +1 per positive and -1 per negative word, with the
-    sign flipped after a negation in the three words before it. The label is the sign of the sum over those
-    sentences, which the app shows as evidence; it is not a factual verdict."""
-    sentences = re.split(r"(?<=[.!?])\s+|\n+", text.strip())
+    """Rule baseline. Each sentence that mentions an aspect gets its word score. The label is the sign of the sum over
+    those sentences, which the app shows as evidence; it is not a factual verdict."""
     findings = []
-    for sentence in sentences:
-        if not sentence:
-            continue
-        words = re.findall(r"[a-z]+", sentence.lower())
-        score = 0
-        for i, w in enumerate(words):
-            s = 1 if w in positive else -1 if w in negative else 0
-            if any(x in NEGATIONS for x in words[max(0, i - 3):i]):
-                s = -s
-            score += s
+    for sentence in sentences_of(text):
+        score = word_score(sentence, positive, negative)
         aspects = [a for a, pattern in ASPECTS.items() if re.search(pattern, sentence, re.I)]
         if aspects:
             findings.append({"text": sentence, "aspects": aspects, "polarity": polarity(score), "score": score})

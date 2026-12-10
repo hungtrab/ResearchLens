@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from scripts.crawl_conferences import AGENT, allowed
+from scripts.crawl_neurips_reviews import INDEX, review_url
 
 ROOT = Path(__file__).resolve().parents[1]
 APIS = ["https://api.openalex.org/works", "https://export.arxiv.org/api/query"]
@@ -19,7 +20,11 @@ APIS = ["https://api.openalex.org/works", "https://export.arxiv.org/api/query"]
 
 def main():
     manifest = json.loads((ROOT / "data/conferences/manifest.json").read_text())
-    urls = sorted({u for source in manifest["sources"] for u in source.get("urls", [])})
+    urls = {u for source in manifest["sources"] for u in source.get("urls", [])}
+    reviews = ROOT / "data/neurips_reviews.jsonl"
+    if reviews.exists():
+        urls |= {INDEX} | {review_url(json.loads(line)["hash"]) for line in reviews.open()}
+    urls = sorted(urls)
     result = dict(checked_at=datetime.now(timezone.utc).isoformat(timespec="seconds"), agent=AGENT, urls=len(urls),
                   hosts=dict(Counter(urlsplit(u).netloc for u in urls)),
                   disallowed=[u for u in urls if not allowed(u)],
