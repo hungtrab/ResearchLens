@@ -84,9 +84,10 @@ textarea { width: 100%; }
 .reason { font-size: 14px; border-left: 3px solid var(--accent); padding-left: 10px; margin: 8px 0 4px; }
 .evidence, .aspects { font-size: 13px; margin: 4px 0 0; padding-left: 20px; }
 .evidence li, .aspects li { margin: 2px 0; }
+.said li { margin: 6px 0; }
 .label { font-size: 12px; border-radius: 3px; padding: 0 6px; background: #edf0f2; color: var(--ink); }
 .label.positive { background: #e3f1e8; color: #23663f; }
-.label.critical { background: #f7e4e4; color: #9c2531; }
+.label.critical, .label.negative { background: #f7e4e4; color: #9c2531; }
 .label.mixed { background: #f4eedd; color: #7a6223; }
 .section-head { display: flex; justify-content: space-between; align-items: center; }
 .plain { list-style: none; padding: 0; margin: 0; font-size: 14px; }

@@ -30,6 +30,7 @@ from researchlens.store import Store
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).parent / "static"
+CITATION_LABELS = ("positive", "negative", "objective")
 
 
 class TextInput(BaseModel):
@@ -113,6 +114,15 @@ def create_app(data_dir=None, db_path=None):
         state.arxiv = {r["id"]: r for r in read_jsonl(path)} if path.exists() else {}
         crawl = ROOT / "artifacts/arxiv_crawl.json"
         state.arxiv_crawl = json.loads(crawl.read_text()) if crawl.exists() else None
+        # The sentences in which corpus papers cite each other, from Semantic Scholar, with the sentiment that
+        # scripts/evaluate_citations.py gives each one. Shown next to a suggestion, never used to rank.
+        path = data / "citation_contexts.jsonl"
+        state.sentences = defaultdict(list)
+        for row in read_jsonl(path) if path.exists() else []:
+            labels = row.get("labels") or [None] * len(row["contexts"])
+            confidence = row.get("confidence") or [None] * len(row["contexts"])
+            state.sentences[row["cited"]] += [dict(paper_id=row["citing"], text=text, label=label, confidence=c)
+                                              for text, label, c in zip(row["contexts"], labels, confidence)]
         state.model = train_model(reviews)
         state.rating_model = train_rating_model(reviews)
         state.review_count = len(reviews)
@@ -156,16 +166,49 @@ def create_app(data_dir=None, db_path=None):
         return items
 
     def with_reviews(items):
-        """How many reviews of each label a suggested paper has, from the reviewers' own scores and as the classifier
-        reads the review texts."""
+        """How many reviews of each label a suggested paper has, from the reviewers' own scores. The classifier only
+        labels a text that has no score, a pasted review."""
         for item in items:
-            reviews = app.state.reviews.get(item["id"], [])
-            by_score = [rating_label(r["rating"]) for r in reviews]
+            by_score = [rating_label(r["rating"]) for r in app.state.reviews.get(item["id"], [])]
             item["review_labels"] = {label: by_score.count(label) for label in LABELS if label in by_score}
-            if reviews and app.state.model is not None:
-                read = [predict(app.state.model, r["text"])["label"] for r in reviews]
-                item["predicted_labels"] = {label: read.count(label) for label in LABELS if label in read}
         return items
+
+    def with_citations(items):
+        """Three papers of the evidence, each with the sentence in which it cites the suggestion whose label the
+        classifier is surest of. Papers with such a sentence come first, the surest first. Also counts the citation
+        sentences of each sentiment that the suggestion has in the corpus."""
+        for item in items:
+            said = app.state.sentences.get(item["id"], [])
+            surest = {}
+            for s in sorted(said, key=lambda s: -(s["confidence"] or 0)):
+                surest.setdefault(s["paper_id"], s)
+
+            def rank(c):
+                s = surest.get(c["paper_id"])
+                return -(s["confidence"] or 0) if s else 1
+
+            item["cociting"] = [dict(c, sentence=quoted(surest.get(c["paper_id"])))
+                                for c in sorted(item.get("cociting") or [], key=rank)[:3]]
+            item["citation_labels"] = citation_labels(said)
+        return items
+
+    def quoted(s):
+        return dict(text=s["text"], label=s["label"]) if s else None
+
+    def telling(s):
+        """Positive and negative sentences first, those the classifier is surest of first."""
+        return s["label"] not in ("positive", "negative"), -(s["confidence"] or 0)
+
+    def citation_labels(said):
+        labels = [s["label"] for s in said]
+        return {label: labels.count(label) for label in CITATION_LABELS if label in labels}
+
+    def citation_sentences(pid):
+        """What the corpus papers that cite a paper say about it, the most telling sentences first."""
+        e = engine()
+        said = [dict(s, title=e.by_id[s["paper_id"]]["title"], year=e.by_id[s["paper_id"]].get("year"))
+                for s in app.state.sentences.get(pid, []) if s["paper_id"] in e.by_id]
+        return sorted(said, key=lambda s: (*telling(s), -(s["year"] or 0)))
 
     def with_title_notes(items, seeds):
         """A suggestion with the title of a saved paper is often another edition or a review of it, so it says so."""
@@ -212,15 +255,14 @@ def create_app(data_dir=None, db_path=None):
                     community=e.community_summary(e.communities[pid]),
                     references=[e.summary(e.pos[r]) for r in e.graph.successors(pid)],
                     cited_by=[e.summary(e.pos[r]) for r in e.graph.predecessors(pid)],
-                    review_count=len(app.state.reviews[pid]))
+                    review_count=len(app.state.reviews[pid]), citation_sentences=citation_sentences(pid),
+                    citation_labels=citation_labels(app.state.sentences.get(pid, [])))
 
     @app.get("/api/papers/{pid}/reviews")
     def paper_reviews(pid: str):
-        items = [dict(r, observed_label=rating_label(r["rating"]), analysis=opinion(r["text"]),
-                      prediction=predict(app.state.model, r["text"], app.state.rating_model))
+        items = [dict(r, observed_label=rating_label(r["rating"]), analysis=opinion(r["text"]))
                  for r in app.state.reviews[known(pid)]]
-        return {"items": items,
-                "note": "Reviewer opinions are subjective. Predicted polarity is not a quality or acceptance judgment."}
+        return {"items": items}
 
     @app.get("/api/reviews")
     def reviews(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
@@ -258,7 +300,8 @@ def create_app(data_dir=None, db_path=None):
             result = engine().recommend(body.seeds, body.limit, method, body.diversity, app.state.ltr)
         except ValueError as e:
             raise HTTPException(422, str(e))
-        return dict(result, method=method, items=with_title_notes(with_reviews(with_arxiv(result["items"])), body.seeds))
+        items = with_citations(with_reviews(with_arxiv(result["items"])))
+        return dict(result, method=method, items=with_title_notes(items, body.seeds))
 
     @app.get("/api/library")
     def library(request: Request):

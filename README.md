@@ -11,13 +11,13 @@ Recommending what to read next from a library of saved papers. Group 5, IT4868E 
 
 ## What it does
 
-A student saves a few papers on a topic. ResearchLens ranks the other papers of the corpus and shows why each one is suggested: the papers that cite it together with a saved paper and its citation links to the library. For a paper with peer reviews, the paper view also shows what the reviewers wrote.
+A student saves a few papers on a topic. ResearchLens ranks the other papers of the corpus and shows why each one is suggested: the papers that cite it together with a saved paper, the sentence in which each of them cites it, and its citation links to the library. The paper view shows what citing papers say about a paper and, for a paper with peer reviews, what the reviewers wrote.
 
 The project uses the three parts of the course.
 
 - **Crawling.** A harvester for the OpenAlex API collected the 3,439 papers of the corpus around eight topic queries, together with the 427 ICLR 2017 papers of the PeerRead data set, which we downloaded and looked up on OpenAlex by title. The corpus has 13,358 citation links. A crawler for the arXiv API looks up the abstracts the corpus lacks; it follows the API terms, at most one request every five seconds. A crawler for the official paper lists of seven AI conferences, with AAAI added from OpenAlex, built a catalog of 132,097 papers from 2020 to 2026; it reads robots.txt first and skips the paths it disallows.
 - **Link analysis.** Citations are treated like hyperlinks: PageRank, personalized PageRank, HITS, Louvain communities, cocitation and a random walk on the citation graph.
-- **Content and opinion mining.** TF-IDF, BM25 and a small embedding model (bge-small-en-v1.5, run on the CPU) over titles and abstracts, and opinion mining of 1,320 peer reviews first posted on OpenReview (PeerRead ICLR 2017): a label for each review, a predicted reviewer score, and the sentences about novelty, soundness, evaluation, clarity and reproducibility. A suggestion with peer reviews shows how many of them are critical, mixed or positive, by the reviewers' scores and by the classifier, and the paper view shows the reviews.
+- **Content and opinion mining.** TF-IDF, BM25 and a small embedding model (bge-small-en-v1.5, run on the CPU) over titles and abstracts. Opinion mining of two sources: the sentences in which the papers of the graph cite each other, from the Semantic Scholar API, which a classifier trained on the hand labeled citation sentences of Athar (2011) labels positive, negative or objective; and 1,320 peer reviews first posted on OpenReview (PeerRead ICLR 2017), labeled critical, mixed or positive by the reviewer's score, with a predicted score and the sentences about novelty, soundness, evaluation, clarity and reproducibility.
 
 The recommender reads the citation graph the way a recommender system reads user and item data: a citing paper is a user, and the papers it cites are its items. The default ranking is a learning to rank model, a logistic regression over nine signals of the graph and the text, trained on 2,006 tasks built from older snapshots of the graph. Gradient boosting and XGBoost scored no better on the validation year, so the app takes the simplest learner, whose weights can be read. One of its signals is a random walk from the saved papers, P3 (Cooper et al., 2014) with a time weight: it steps to a paper citing a saved paper, then to another paper that one cites, and a citing paper counts half for every two years of age. The walk was chosen on 1,216 tasks from the graph cut at each year from 2010 to 2018, never on the tests, among the random walks P3, RP3beta and personalized SALSA, the linear item model EASE, the matrix factorization iALS and the graph filter GF-CF.
 
@@ -27,9 +27,9 @@ The recommender reads the citation graph the way a recommender system reads user
 | Random walk (P3, time weighted) | 0.256 | 0.135 | 0.236 |
 | Learning to rank | 0.272 | 0.154 | 0.244 |
 
-On the two tests that predict later citations, the walk beats cocitation and learning to rank is best, though its lead over the walk is beyond noise only on Test 2. On random hidden links cocitation is best. The walk and learning to rank lose there on the papers written up to 2020, likely because they favor what the newest papers cite. Small and large language models that rerank the same candidates do not beat learning to rank. The details are in the report and in [RESULTS.md](RESULTS.md).
+On the two tests that predict later citations, the walk beats cocitation and learning to rank is best, though its lead over the walk is beyond noise only on Test 2. Since these tests were read many times while we built the system, we published the protocol of one more test before fetching its data: Test 1 on 263 papers of 2026, which the corpus cannot hold since it ends in 2025. There learning to rank beats the walk by 0.042 nDCG@10, with a 95% interval of [0.016, 0.067]. On random hidden links cocitation is best. The walk and learning to rank lose there on the papers written up to 2020, likely because they favor what the newest papers cite. Small and large language models that rerank the same candidates do not beat learning to rank. For opinion mining, a classifier trained on the citation sentences that Athar labeled by hand reaches macro F1 0.541 on held out cited papers, within noise of his polar phrases at 0.483, and 76.8% of the suggestions in the tests have citation sentences, against 2.1% with peer reviews. As ranking signals their labels change nothing beyond noise, so the app shows them as evidence. The details are in the report and in [RESULTS.md](RESULTS.md).
 
-The app follows the demo flow of the proposal: search, save papers, get recommendations with their evidence, open a paper with its reviews, explore its citations and read the dashboard.
+The app follows the demo flow of the proposal: search, save papers, get recommendations with their evidence, open a paper with what citing papers say and its reviews, explore its citations and read the dashboard.
 
 ## Run the app
 
@@ -66,7 +66,7 @@ make test       # pytest with coverage
 make verify     # data hashes, split disjointness and aggregate metrics
 ```
 
-`make arxiv` runs the arXiv crawler. It waits five seconds between requests, as the API terms ask for at most one request every three seconds, so a first run takes about 90 minutes; later runs read the cache. `make collect` downloads the corpus again from OpenAlex. Responses are cached under `data/raw/`, and OpenAlex changes over time, so a fresh download can differ from the snapshot. `data/provenance.json` records the hash of the snapshot that every result was computed on.
+`make citations` fetches the citation sentences from Semantic Scholar into `data/citation_contexts.jsonl` and labels them. Its license grants access and display, not the right to share the data again, so they are not in the repository, and without them the app shows no citation sentences. The first run takes about an hour. `make fresh` fetches the papers of 2026 for the last test. `make arxiv` runs the arXiv crawler. It waits five seconds between requests, as the API terms ask for at most one request every three seconds, so a first run takes about 90 minutes; later runs read the cache. `make collect` downloads the corpus again from OpenAlex. Responses are cached under `data/raw/`, and OpenAlex changes over time, so a fresh download can differ from the snapshot. `data/provenance.json` records the hash of the snapshot that every result was computed on.
 
 ## Repository layout
 
@@ -85,6 +85,8 @@ deliverables/   PDF files for submission
 
 - [OpenAlex](https://openalex.org): works and citations, CC0.
 - [arXiv API](https://info.arxiv.org/help/api/): titles, abstracts and categories of the matched papers. arXiv offers this descriptive metadata under CC0 1.0.
+- [Semantic Scholar](https://www.semanticscholar.org/product/api): the sentences in which the papers of the graph cite each other, under the Semantic Scholar API License Agreement; see Kinney et al., The Semantic Scholar Open Data Platform, 2023.
+- [Citation sentiment corpus](https://www.cl.cam.ac.uk/~aa496/citation-sentiment-corpus/) of Athar (2011): 8,736 citation sentences of the ACL Anthology labeled by hand, used only to train and test the citation classifier and not shared again here.
 - [PeerRead](https://github.com/allenai/PeerRead): ICLR 2017 papers and reviews from OpenReview, under the terms of its repository. The OpenReview API asks programs that are not logged in to pass a challenge, so we use this copy.
 - Conference indexes: ICLR and NeurIPS virtual sites, PMLR, CVF Open Access, the ACL Anthology, OpenAlex for AAAI.
 - [SciFact](https://github.com/allenai/scifact) through [BEIR](https://github.com/beir-cellar/beir): used to choose the scoring of the search box.

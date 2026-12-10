@@ -1,7 +1,7 @@
 """Screenshots of the running app for the report and slides, taken with a fresh browser profile.
 
 They follow the demo flow of the project plan: search, save papers, get recommendations with their evidence, open a
-paper and its reviews, and search the conference catalog. Each image is one part of a page in a narrow window, so that
+paper with what citing papers say about it and its reviews, and search the conference catalog. Each image is one part of a page in a narrow window, so that
 its text stays readable when printed. The run fails when the browser reports an error, so it also checks that the flow
 works from end to end.
 
@@ -68,6 +68,8 @@ def main():
                page.locator("aside a", has_text="Show its citations in the graph"), "paper")
         review = page.locator(".review").first
         region(page, review, review.locator(".aspects li").nth(1), "review", below=2)
+        region(page, page.locator("h2", has_text="What citing papers say"), page.locator("ul.said li").nth(2), "said",
+               below=4)
 
         page.goto(f"{BASE}/#search?q=citation%20recommendation&conference=ACL&source=catalog")
         page.locator("#results .paper").first.wait_for(timeout=60000)
@@ -82,7 +84,7 @@ def main():
         page.goto(f"{BASE}/#library")
         page.locator("#recommendations .evidence").first.wait_for(timeout=60000)
         region(page, page.locator(".section-head h2", has_text="What to read next"),
-               page.locator("#recommendations .paper").nth(1).locator(".evidence"), "recommendations")
+               page.locator("#recommendations .paper").first, "recommendations", below=8)
         browser.close()
     if errors:
         raise SystemExit("Browser errors: " + "; ".join(errors))

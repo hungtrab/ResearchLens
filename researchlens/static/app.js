@@ -225,8 +225,19 @@ function labelCounts(labels) {
 
 function reviewLine(item) {
   if (!Object.keys(item.review_labels || {}).length) return '';
-  const read = item.predicted_labels ? `, and the classifier reads ${labelCounts(item.predicted_labels)} from the text` : '';
-  return `<p class="meta">Peer reviews: ${labelCounts(item.review_labels)} by the reviewers' scores${read}. <a href="${href('paper', { id: item.id })}">Read them</a></p>`;
+  return `<p class="meta">Peer reviews: ${labelCounts(item.review_labels)} by the reviewers' scores. <a href="${href('paper', { id: item.id })}">Read them</a></p>`;
+}
+
+function citationLine(item) {
+  if (!Object.keys(item.citation_labels || {}).length) return '';
+  return `<p class="meta">Citation sentences in the corpus: ${labelCounts(item.citation_labels)}. <a href="${href('paper', { id: item.id })}">Read them</a></p>`;
+}
+
+function quote(sentence, n = 160) {
+  if (!sentence) return '';
+  const chip = sentence.label ? `<span class="label ${sentence.label}">${sentence.label}</span> ` : '';
+  const text = sentence.text.replace(/^[\s,;:]+/, '');  // some sentences start after a comma of a list
+  return `${chip}<q>${esc(short(text, n))}</q>`;
 }
 
 function titleNote(item) {
@@ -236,7 +247,7 @@ function titleNote(item) {
 function evidence(item) {
   if (!item.cociting?.length) return '';
   const rows = item.cociting.map(c =>
-    `<li>${paperLink(c.paper_id, c.paper_title, 90)} cites it together with your paper ${paperLink(c.seed_id, c.seed_title, 70)}</li>`);
+    `<li>${paperLink(c.paper_id, c.paper_title, 90)} cites it together with your paper ${paperLink(c.seed_id, c.seed_title, 70)}${c.sentence ? '<br>' + quote(c.sentence) : ''}</li>`);
   const more = item.cociting_count > rows.length ? `<li class="muted">and ${item.cociting_count - rows.length} more</li>` : '';
   return `<ul class="evidence">${rows.join('')}${more}</ul>`;
 }
@@ -275,7 +286,7 @@ async function showLibrary(params, isCurrent) {
     const result = await api('/recommendations', { method: 'POST', body: JSON.stringify(body) });
     if (!isCurrent()) return;
     box.innerHTML = result.items.length
-      ? result.items.map(p => paperItem(p, `${titleNote(p)}<p class="reason">${esc(p.reason)}</p>${evidence(p)}${reviewLine(p)}`)).join('')
+      ? result.items.map(p => paperItem(p, `${titleNote(p)}<p class="reason">${esc(p.reason)}</p>${evidence(p)}${citationLine(p)}${reviewLine(p)}`)).join('')
       : '<p class="muted">This method found no paper linked to your library. Try another method.</p>';
   }
   if (form) form.onchange = recommend;
@@ -293,7 +304,7 @@ function reviewBlock(r) {
   const aspects = r.analysis.evidence.map(e =>
     `<li><span class="label">${e.aspects.join(', ')}</span> ${esc(short(e.text, 240))}</li>`).join('');
   return `<article class="review">
-    <p class="meta">${meta(score, prediction, r.split === 'train' && 'a training review')}</p>
+    <p class="meta">${meta(score, prediction)}</p>
     ${aspects ? `<ul class="aspects">${aspects}</ul>` : ''}
     <p>${esc(short(r.text, 600))}</p>
   </article>`;
@@ -304,6 +315,7 @@ async function showPaper(params, isCurrent) {
   const [p, reviews] = await Promise.all([api(path), api(path + '/reviews')]);
   if (!isCurrent()) return;
   const m = p.metrics;
+  const said = p.citation_sentences || [];
   const abstract = p.abstract || p.arxiv?.abstract || '';
   const names = (p.authors || []).map(a => `<a href="${href('search', { author: a })}">${esc(a)}</a>`).join(', ');
   const topics = (p.topics || []).map(t => `<a class="chip" href="${href('search', { topic: t })}">${esc(t)}</a>`).join(' ');
@@ -325,6 +337,12 @@ async function showPaper(params, isCurrent) {
         <h2>Abstract</h2>
         <p>${abstract ? esc(abstract) : '<span class="muted">No abstract in OpenAlex or arXiv.</span>'}
           ${!p.abstract && abstract ? '<span class="muted">(from arXiv)</span>' : ''}</p>
+        <h2>What citing papers say (${said.length})</h2>
+        ${said.length ? `<p class="meta">${labelCounts(p.citation_labels) ? `${labelCounts(p.citation_labels)}. Sentences from Semantic Scholar, labels from our classifier.` : 'Sentences from Semantic Scholar.'}</p>
+          <ul class="plain said">${said.slice(0, 10).map(s =>
+          `<li>${quote(s, 300)} ${paperLink(s.paper_id, s.title, 90)} <span class="muted">${s.year || ''}</span></li>`).join('')}</ul>
+          ${said.length > 10 ? `<p class="muted">and ${said.length - 10} more</p>` : ''}`
+          : '<p class="muted">No citation sentences in the corpus.</p>'}
         <h2>Peer reviews (${reviews.items.length})</h2>
         ${reviews.items.length ? reviews.items.map(reviewBlock).join('') : '<p class="muted">No reviews for this paper.</p>'}
       </div>

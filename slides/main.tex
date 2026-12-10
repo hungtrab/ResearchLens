@@ -61,7 +61,7 @@
 \textbf{Crawling.} OpenAlex and arXiv APIs within their terms, paper lists of seven conferences within robots.txt.\par
 \textbf{Structure mining.} Citations as hyperlinks for PageRank, HITS and cocitation.\par
 \textbf{Recommender.} Citing papers are users, cited papers are items.\par
-\textbf{Opinion mining.} Labels and aspects of peer reviews.
+\textbf{Opinion mining.} Sentiment of citation sentences, labels and aspects of peer reviews.
 \end{columns}
 \end{frame}
 
@@ -69,7 +69,7 @@
 \footnotesize
 \begin{tabular}{@{}R{3.2cm}R{3.3cm}R{7.3cm}@{}}\toprule
 \textbf{Proposal} & \textbf{Planned} & \textbf{Built}\\\midrule
-M1 Data and IE & OpenReview, arXiv, OpenAlex & OpenAlex harvester, arXiv crawler, conference crawler; reviews from PeerRead\\
+M1 Data and IE & OpenReview, arXiv, OpenAlex & OpenAlex harvester, arXiv crawler, conference crawler, Semantic Scholar client; reviews from PeerRead\\
 M2 IR and query & BM25, TF-IDF, search & BM25 merged with embedding search, SQLite FTS5 for the catalog\\
 M3 Graph mining & PageRank, HITS, communities & PageRank, personalized PageRank, HITS, cocitation, random walks, Louvain\\
 M4 Recommendation & Recommender, dashboard & Eight recommenders in one web app with a dashboard\\
@@ -113,6 +113,7 @@ Scope & 2,000 to 5,000 papers & 3,439 papers, and 132,097 in the conference cata
 \end{columns}
 \par\vspace{.3cm}
 \takeaway{Choices use tasks from older snapshots of the graph, cut from 2010 to 2018.}
+\small Test 1 also ran once on 263 papers of 2026, fetched after we had published its protocol.
 \source{Metrics: nDCG@10, Hit@10, P@10, MAP@10. Paired bootstrap, 95\% intervals.}
 \end{frame}
 
@@ -186,21 +187,22 @@ Learning to rank & \textbf{0.272} & \textbf{0.154} & 0.244 \\\bottomrule
 \end{frame}
 
 \begin{frame}{Which differences hold}
-\centering\small
-\begin{tabular}{@{}lccc@{}}\toprule
-Paired difference in nDCG@10 & Test 1 & Test 2 & Test 3\\\midrule
-Random walk $-$ cocitation & \textbf{+0.044} & \textbf{+0.025} & \textbf{$-$0.053} \\
- & \ci{0.019, 0.070} & \ci{0.009, 0.042} & \ci{$-$0.084, $-$0.025}\\[1pt]
-Rank fusion $-$ hybrid & \textbf{+0.092} & \textbf{+0.065} & \textbf{+0.194} \\
- & \ci{0.067, 0.118} & \ci{0.044, 0.087} & \ci{0.163, 0.227}\\[1pt]
-Learning to rank $-$ random walk & +0.016 & \textbf{+0.018} & +0.008 \\
- & \ci{$-$0.006, 0.039} & \ci{0.005, 0.033} & \ci{$-$0.025, 0.042}\\[1pt]
-Learning to rank $-$ rank fusion & \textbf{+0.042} & \textbf{+0.038} & $-$0.018 \\
- & \ci{0.022, 0.063} & \ci{0.025, 0.053} & \ci{$-$0.053, 0.017}\\\bottomrule
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}lcccc@{}}\toprule
+Paired difference in nDCG@10 & Test 1 & Test 2 & Test 3 & Papers of 2026\\\midrule
+Random walk $-$ cocitation & \textbf{+0.044} & \textbf{+0.025} & \textbf{$-$0.053} & $-$0.006 \\
+ & \ci{0.019, 0.070} & \ci{0.009, 0.042} & \ci{$-$0.084, $-$0.025} & \ci{$-$0.030, 0.017}\\[1pt]
+Rank fusion $-$ hybrid & \textbf{+0.092} & \textbf{+0.065} & \textbf{+0.194} & \textbf{+0.112} \\
+ & \ci{0.067, 0.118} & \ci{0.044, 0.087} & \ci{0.163, 0.227} & \ci{0.087, 0.137}\\[1pt]
+Learning to rank $-$ random walk & +0.016 & \textbf{+0.018} & +0.008 & \textbf{+0.042} \\
+ & \ci{$-$0.006, 0.039} & \ci{0.005, 0.033} & \ci{$-$0.025, 0.042} & \ci{0.016, 0.067}\\[1pt]
+Learning to rank $-$ rank fusion & \textbf{+0.042} & \textbf{+0.038} & $-$0.018 & \textbf{+0.039} \\
+ & \ci{0.022, 0.063} & \ci{0.025, 0.053} & \ci{$-$0.053, 0.017} & \ci{0.015, 0.063}\\\bottomrule
 \end{tabular}
 \par\vspace{.05cm}\raggedright
-\takeaway{Learning to rank beats rank fusion on Tests 1 and 2, and the walk only on Test 2.}
-\source{Bold: the interval excludes zero.}
+\takeaway{On the papers of 2026, learning to rank beats both the walk and rank fusion.}
+\source{Bold: the interval excludes zero. Papers of 2026: Test 1 on 263 papers fetched after we had published its protocol.}
 \end{frame}
 
 \begin{frame}{A language model does not beat the learned ranking}
@@ -220,16 +222,17 @@ The LLM sees each candidate with the papers that cite it together with a saved p
 \source{nDCG@10 on the same candidates and the median time per request. Only the LLM ran remotely.}
 \end{frame}
 
-\begin{frame}{Opinion mining of peer reviews}
-\par\vspace{.05cm}\centering
-\includegraphics[width=.72\linewidth]{review}
-\par\vspace{.15cm}\raggedright
+\begin{frame}{Opinion mining: what citing papers and reviewers say}
 \begin{columns}[T,onlytextwidth]
-\column{.36\textwidth}\small The reviewer's score gives the label: critical up to 4, mixed at 5 or 6, positive from 7.
-\column{.29\textwidth}\bigmetric{0.469}{macro F1 of the label}\par\vspace{.1cm}\footnotesize Aspect rules 0.443, with the Hu and Liu lexicon 0.382.
-\column{.29\textwidth}\bigmetric{1.409}{RMSE of the score}\par\vspace{.1cm}\footnotesize Mean score: RMSE 1.609.
+\column{.45\textwidth}\par\vspace{.05cm}
+\includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{said}
+\column{.52\textwidth}\par\vspace{.05cm}\raggedright
+\bigmetric{0.541}{macro F1 on citation sentences}\par\vspace{.05cm}
+\footnotesize Held out cited papers of Athar's 8,736 sentences labeled by hand. Polar phrases 0.483, within noise; most common label 0.313.\par\vspace{.12cm}
+\bigmetric{76.8\%}{of suggestions have citation sentences}\par\vspace{.05cm}
+\footnotesize Reviews reach 2.1\%. Their labels come from the reviewers' scores: macro F1 0.469, RMSE 1.409.
 \end{columns}
-\source{TF-IDF with logistic or ridge regression. Keyword rules tag aspects; their sign is at chance level.}
+\source{TF-IDF and logistic regression for both. Sentences from the Semantic Scholar API.}
 \end{frame}
 
 \begin{frame}{The demo: a suggestion and its evidence}
@@ -240,8 +243,8 @@ The LLM sees each candidate with the papers that cite it together with a saved p
 Learning to rank orders the suggestions. Each one shows
 \begin{itemize}
 \item its score and the signals behind it,
-\item the papers that cite it together with a saved paper,
-\item the labels of its peer reviews, from the reviewers' scores and from the classifier,
+\item the papers that cite it together with a saved paper, and the sentence in which each one cites it, with its label,
+\item the labels of its peer reviews, from the reviewers' scores,
 \item a note when its title matches a saved paper.
 \end{itemize}
 \end{columns}
@@ -252,10 +255,10 @@ Learning to rank orders the suggestions. Each one shows
 \begin{columns}[T,onlytextwidth]
 \column{.585\textwidth}
 \takeaway{RQ1}\small Cocitation is the best classic link signal. P3 with a time weight beats it on Tests 1 and 2 and loses on Test 3.\par\vspace{.12cm}
-\takeaway{RQ2}\small Learning to rank beats rank fusion on Tests 1 and 2 in 24 ms, and the walk only on Test 2. The LLM wins only on Test 3 and needs 122 s per request.\par\vspace{.12cm}
-\takeaway{Opinion mining}\small A classifier labels reviews with macro F1 0.469. Only ICLR 2017 papers have reviews to show next to a suggestion.
+\takeaway{RQ2}\small Learning to rank beats rank fusion on Tests 1 and 2 in 24 ms, and the walk on Test 2 and on the papers of 2026. The LLM wins only on Test 3 and needs 122 s per request.\par\vspace{.12cm}
+\takeaway{Opinion mining}\small Citation sentences reach 76.8\% of suggestions, reviews 2.1\%. Their classifier reaches macro F1 0.541, within noise of polar phrases, and does not help the ranking.
 \column{.385\textwidth}
-\takeaway{Limits}\small Citations stand in for reading, and no reader has used the app in a study. The tests were read many times during development. All reviews come from one venue and one year.\par\vspace{.2cm}
+\takeaway{Limits}\small Citations stand in for reading, and no reader has used the app in a study. Tests 1 to 3 were read many times, the test on papers of 2026 once. Reviews come from one venue and year, labeled citation sentences from one field.\par\vspace{.2cm}
 \takeaway{Next}\small OpenReview reviews through an account, a larger corpus from the catalog and a small user study.\par\vspace{.2cm}
 \takeaway{Code and results}\small\href{\RepoURL}{github.com/hungtrab/ResearchLens}, with the results in its \href{\ResultsURL}{RESULTS.md}
 \end{columns}

@@ -81,11 +81,14 @@ def held_out_test(rows, phrases):
 
 
 def label_corpus(model):
-    """Labels every citation sentence of data/citation_contexts.jsonl and writes them back next to the sentences."""
+    """Labels every citation sentence of data/citation_contexts.jsonl and writes the labels back next to the
+    sentences, with the probability the classifier gives each label, so that the app can show the surest first."""
     path = ROOT / "data/citation_contexts.jsonl"
     rows = [json.loads(line) for line in path.open()]
     for row in rows:
-        row["labels"] = model.predict(row["contexts"]).tolist()
+        probability = model.predict_proba(row["contexts"])
+        row["labels"] = model.classes_[probability.argmax(axis=1)].tolist()
+        row["confidence"] = probability.max(axis=1).round(3).tolist()
     path.write_text("".join(json.dumps(row) + "\n" for row in rows))
     return rows
 

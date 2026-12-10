@@ -1,4 +1,4 @@
-.PHONY: install run test collect arxiv conferences evaluate rankers figures results screenshots documents verify docker package clean
+.PHONY: install run test collect citations fresh arxiv conferences evaluate rankers figures results screenshots documents verify docker package clean
 
 install:
 	uv sync --frozen --extra dev
@@ -10,6 +10,14 @@ test:
 # Data collection from the web. Responses are cached, so a second run reads the cache.
 collect:
 	uv run python scripts/collect.py --per-topic 400
+# Citation sentences from Semantic Scholar, about one request a second, so a first run takes about an hour, then their
+# labels. The API license grants access and display, not sharing, so the repository holds only the results.
+citations:
+	uv run python -m scripts.collect_citations
+	uv run python -m scripts.evaluate_citations
+# Papers of 2026 for the test fixed before they were fetched; see scripts/collect_fresh.py.
+fresh:
+	uv run python -m scripts.collect_fresh
 conferences:
 	uv run python scripts/crawl_conferences.py --from-year 2020 --to-year 2026
 	uv run python -m scripts.check_robots
@@ -34,6 +42,7 @@ evaluate:
 	uv run python -m scripts.evaluate_temporal --cutoff 2021
 	uv run python -m scripts.evaluate_temporal --cutoff 2022
 	uv run python -m scripts.evaluate_temporal --with-arxiv
+	uv run python -m scripts.evaluate_temporal --cutoff 2025 --later data/fresh_2026.jsonl
 	uv run --with xgboost-cpu python -m scripts.train_ltr --compare-learners
 	uv run python -m scripts.benchmark_recommend
 	uv run python scripts/evaluate_catalog.py

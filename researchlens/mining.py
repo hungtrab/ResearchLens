@@ -341,10 +341,10 @@ class MiningEngine:
         return selected
 
     def with_titles(self, cociting):
-        """The first three citing papers, newest first, with their titles and the title of the saved paper."""
+        """The citing papers, newest first, with their titles and the title of the saved paper they cite."""
         newest = sorted(cociting, key=lambda c: (-self.years[self.pos[c["paper_id"]]], c["paper_id"]))
         return [dict(c, paper_title=self.by_id[c["paper_id"]]["title"], seed_title=self.by_id[c["seed_id"]]["title"])
-                for c in newest[:3]]
+                for c in newest]
 
     def recommend(self, seeds, limit=12, method="walk", diversity=0.0, ltr=None):
         """The best `limit` papers for a library of saved papers, each with the reason for its rank. diversity above

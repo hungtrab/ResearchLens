@@ -114,10 +114,57 @@ def cut_years():
             table(["", *map(str, cuts)], rows), source(*names.values())]
 
 
+def fresh_test():
+    run = load("temporal_recovery_fresh_2026.json")
+    rows = [[label, *(f3(run["summary"][m][k]) for k in ("ndcg", "hit", "precision", "map"))]
+            for m, label in METHODS.items()]
+    gaps = [[label, span(run["paired"][key])] for label, key in (
+        ("Random walk \u2212 cocitation", "walk_minus_cocitation"),
+        ("Learning to rank \u2212 random walk", "ltr_minus_walk"),
+        ("Learning to rank \u2212 rank fusion", "ltr_minus_fusion"))]
+    return ["## Test 1 on papers of 2026",
+            "The protocol was fixed and published in scripts/collect_fresh.py before any of these papers was fetched, "
+            f"and the test ran once. OpenAlex sampled {run['later_papers']['papers']:,} works of 2026 that cite the "
+            f"corpus. The {run['tasks']} that cite at least six corpus papers give the tasks, with "
+            f"{run['hidden_edges']} hidden references, and the graph is the whole corpus, which ends in 2025.",
+            table(["Method", "nDCG@10", "Hit@10", "P@10", "MAP@10"], rows),
+            table(["Paired difference in nDCG@10", "Mean [95% interval]"], gaps),
+            source("temporal_recovery_fresh_2026.json")]
+
+
+def citation_sentiment():
+    result = load("citation_sentiment.json")
+    held, corpus = result["held_out"], result["corpus"]
+    names = {"majority": "Most common label", "polar_phrases": "Athar's polar phrases",
+             "tfidf_logreg": "TF-IDF + logistic regression"}
+    rows = [[label, f3(s["macro_f1"]), "[{:.3f}, {:.3f}]".format(*s["macro_f1_ci95"]), f3(s["accuracy"]),
+             f3(s["f1"]["positive"]), f3(s["f1"]["negative"])]
+            for k, label in names.items() for s in [held["summary"][k]]]
+    counts = ", ".join(f"{n:,} {label}" for label, n in sorted(result["label_counts"].items()))
+    labels = ", ".join(f"{n:,} {label}" for label, n in sorted(corpus["sentence_labels"].items()))
+    share = corpus["suggestions_with_sentences"] / corpus["suggestions"]
+    polar = corpus["suggestions_with_polar_sentences"] / corpus["suggestions"]
+    return ["## Sentiment of citation sentences",
+            f"Athar's corpus holds {result['sentences']:,} citation sentences of the ACL Anthology labeled by hand "
+            f"({counts}). The sentences about {held['cited_papers']['test']} of the "
+            f"{sum(held['cited_papers'].values())} cited papers, {held['sentences']['test']:,} sentences, are held out. "
+            "Intervals come from a bootstrap over the held out cited papers. Classifier minus polar phrases, macro F1: "
+            f"{span(held['tfidf_logreg_minus_polar_phrases'])}.",
+            table(["Method", "Macro F1", "95% interval", "Accuracy", "F1 positive", "F1 negative"], rows),
+            f"In our corpus, Semantic Scholar gives a citation sentence for {corpus['links_with_sentences']:,} of the "
+            f"{corpus['links']:,} citation links and for {corpus['cited_papers_with_sentences']:,} of the "
+            f"{corpus['cited_papers']:,} cited papers. The classifier, fit on all of Athar's sentences, labels its "
+            f"{corpus['sentences']:,} sentences {labels}. Of the {corpus['suggestions']:,} suggestions of learning to "
+            f"rank in the three tests, {100 * share:.1f}% have a citation sentence and {100 * polar:.1f}% a positive "
+            "or negative one.",
+            source("citation_sentiment.json")]
+
+
 def learners():
     labels = {"logistic": "Logistic regression (app)", "hgb": "Gradient boosting", "xgb": "XGBoost classifier",
               "xgb_rank": "XGBoost, ranking objective", "logistic_no_ranks": "Logistic regression, without the ranks",
-              "logistic_embedding": "Logistic regression, with two embedding signals"}
+              "logistic_embedding": "Logistic regression, with two embedding signals",
+              "logistic_sentiment": "Logistic regression, with two sentiment signals"}
     data = load("ltr_learners.json")
     result, tasks = data["learners"], data["tasks_per_cutoff"]
     rows = [[label, f3(result[k]["validation_ndcg"]), *(f3(result[k]["test"][s]["ndcg"]) for s in SUITES)]
@@ -134,7 +181,9 @@ def learners():
             f"trained on the cut years {first} to {last}, so that no citing paper is on both sides, and a hidden paper "
             "outside the candidates counts as missed, as in the tests. Gradient boosting and both XGBoost models are "
             "within noise of logistic regression there, so the app takes the simplest, logistic regression. The last "
-            "two rows change its inputs. Every model is then refit on all cut years for the tests.",
+            "three rows change its inputs; the sentiment signals count the positive and negative citation sentences "
+            "about a candidate, an ablation we fixed before the sentences had labels. Every model is then refit on "
+            "all cut years for the tests.",
             table(["Learner", "Validation", "Test 1", "Test 2", "Test 3"], rows), source("ltr_learners.json")]
 
 
@@ -161,7 +210,7 @@ def walks():
             f"{min(years.values())} to {max(years.values())} per year, built like the training tasks of learning to "
             f"rank, from {result['selection_units']:,} citing papers and authors. Selection is the mean nDCG@10 over "
             f"them, and the difference is from the chosen {label(result['chosen'])}, with a paired bootstrap that "
-            "resamples whole citing papers and authors. iALS and GF-CF show the best of their {len(result['grids']['ials'])} and "
+            f"resamples whole citing papers and authors. iALS and GF-CF show the best of their {len(result['grids']['ials'])} and "
             f"{len(result['grids']['gfcf'])} settings by selection.",
             table(["Setting", "Selection", "Difference", "Test 1", "Test 2", "Test 3"], rows),
             table(["Difference in nDCG@10", "Test 1", "Test 2", "Test 3"], gains), source("walk_selection.json")]
@@ -321,7 +370,8 @@ def render():
              "Every number below is read from a result file in [artifacts/](artifacts/) by `scripts/results_md.py`. "
              "The files hold the per task rows behind each mean. `make evaluate` reruns the experiments, "
              f"`make results` rewrites this page. Corpus snapshot SHA-256: `{sha}`.",
-             *main_results(), *paired(), *walks(), *cut_years(), *learners(), *rankers(), *opinion_and_search(),
+             *main_results(), *paired(), *walks(), *cut_years(), *fresh_test(), *learners(), *rankers(),
+             *citation_sentiment(), *opinion_and_search(),
              *collection(), *arxiv()]
     return "\n\n".join(parts) + "\n"
 

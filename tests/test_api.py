@@ -59,7 +59,8 @@ def test_reviews_and_text_analysis(client):
     assert result["total"] == 5 and len(result["items"]) == 2
     review = client.get("/api/papers/P1/reviews").json()["items"][0]
     assert review["observed_label"] == "positive"
-    assert review["analysis"]["evidence"] and review["prediction"]["probabilities"]
+    # A review with a reviewer score shows that score; the classifier only reads a pasted text.
+    assert review["analysis"]["evidence"] and "prediction" not in review
     result = client.post("/api/opinion", json={"text": "The experiments are not convincing."}).json()
     assert result["label"] == "critical"
     assert client.post("/api/opinion", json={"text": ""}).status_code == 422
@@ -228,9 +229,24 @@ def test_a_suggestion_with_peer_reviews_counts_their_labels(client):
     result = client.post("/api/recommendations", json={"seeds": ["P1"], "method": "popular", "limit": 10}).json()
     items = {p["id"]: p for p in result["items"]}
     assert items["P3"]["review_labels"] == {"critical": 1} and items["P2"]["review_labels"] == {"positive": 1}
-    assert items["P6"]["review_labels"] == {} and "predicted_labels" not in items["P6"]
-    # The classifier reads each review too, so both counts cover the same reviews.
-    assert sum(items["P3"]["predicted_labels"].values()) == 1 and sum(items["P2"]["predicted_labels"].values()) == 1
+    assert items["P6"]["review_labels"] == {} and not any("predicted_labels" in p for p in result["items"])
+
+
+def test_a_suggestion_shows_the_sentences_that_cite_it(app_config):
+    rows = [dict(citing="P2", cited="P3", contexts=["BM25 [3] remains a strong baseline."], labels=["positive"]),
+            dict(citing="P4", cited="P3", contexts=["We index the documents with BM25 [3]."], labels=["objective"])]
+    (app_config["data_dir"] / "citation_contexts.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    with TestClient(create_app(**app_config)) as client:
+        result = client.post("/api/recommendations", json={"seeds": ["P1"], "method": "cocitation", "limit": 10}).json()
+        item = next(p for p in result["items"] if p["id"] == "P3")
+        assert item["citation_labels"] == {"positive": 1, "objective": 1}
+        # P2 cites P3 together with the saved P1, so its sentence about P3 comes with the evidence.
+        assert [(c["paper_id"], c["sentence"]) for c in item["cociting"]] == [
+            ("P2", {"text": "BM25 [3] remains a strong baseline.", "label": "positive"})]
+        paper = client.get("/api/papers/P3").json()
+        assert [(s["paper_id"], s["label"]) for s in paper["citation_sentences"]] == [("P2", "positive"), ("P4", "objective")]
+        assert paper["citation_labels"] == {"positive": 1, "objective": 1}
+        assert client.get("/api/papers/P1").json()["citation_sentences"] == []
 
 
 def test_a_suggestion_with_the_title_of_a_saved_paper_says_so(app_config, papers):
@@ -240,3 +256,27 @@ def test_a_suggestion_with_the_title_of_a_saved_paper_says_so(app_config, papers
         result = client.post("/api/recommendations", json={"seeds": ["P1"], "method": "popular", "limit": 10}).json()
         notes = {p["id"]: p["same_title_as_saved"] for p in result["items"]}
         assert notes["P3"] and not notes["P2"]
+
+
+def test_the_evidence_shows_the_sentences_the_classifier_is_surest_of(app_config, papers):
+    """Of the papers that cite a suggestion together with a saved paper, the card shows first those with a sentence
+    about it, the surest label first, even when a newer paper has none. The paper view puts opinions first."""
+    for p in papers:
+        if p["id"] in ("P4", "P6"):
+            p["references"] = ["P3", "P1"]
+    (app_config["data_dir"] / "papers.jsonl").write_text("".join(json.dumps(p) + "\n" for p in papers))
+    rows = [dict(citing="P2", cited="P3", contexts=["BM25 [3] remains a strong baseline.", "We compare with BM25 [3]."],
+                 labels=["positive", "objective"], confidence=[0.5, 0.9]),
+            dict(citing="P4", cited="P3", contexts=["We index the documents with BM25 [3]."], labels=["objective"],
+                 confidence=[0.95])]
+    (app_config["data_dir"] / "citation_contexts.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    with TestClient(create_app(**app_config)) as client:
+        result = client.post("/api/recommendations", json={"seeds": ["P1"], "method": "cocitation", "limit": 10}).json()
+        paper = client.get("/api/papers/P3").json()
+    item = next(p for p in result["items"] if p["id"] == "P3")
+    assert item["cociting_count"] == 3
+    assert [(c["paper_id"], c["sentence"]) for c in item["cociting"]] == [
+        ("P4", {"text": "We index the documents with BM25 [3].", "label": "objective"}),
+        ("P2", {"text": "We compare with BM25 [3].", "label": "objective"}), ("P6", None)]
+    assert [(s["paper_id"], s["label"]) for s in paper["citation_sentences"]] == [
+        ("P2", "positive"), ("P4", "objective"), ("P2", "objective")]

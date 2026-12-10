@@ -57,7 +57,7 @@ Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [author_next
 
 ## Choosing the walk
 
-Random walks (P3, RP3beta, personalized SALSA, P3 with a time weight), a linear item model (EASE), matrix factorization (iALS) and a graph filter (GF-CF) on the citation graph, where a citing paper is a user and the papers it cites are its items. Each setting ranks every candidate it scores above zero. The choice uses only the 1,216 tasks of the cut years 2010 to 2018, 43 to 233 per year, built like the training tasks of learning to rank, from 651 citing papers and authors. Selection is the mean nDCG@10 over them, and the difference is from the chosen P3, half life 2, with a paired bootstrap that resamples whole citing papers and authors. iALS and GF-CF show the best of their {len(result['grids']['ials'])} and 24 settings by selection.
+Random walks (P3, RP3beta, personalized SALSA, P3 with a time weight), a linear item model (EASE), matrix factorization (iALS) and a graph filter (GF-CF) on the citation graph, where a citing paper is a user and the papers it cites are its items. Each setting ranks every candidate it scores above zero. The choice uses only the 1,216 tasks of the cut years 2010 to 2018, 43 to 233 per year, built like the training tasks of learning to rank, from 651 citing papers and authors. Selection is the mean nDCG@10 over them, and the difference is from the chosen P3, half life 2, with a paired bootstrap that resamples whole citing papers and authors. iALS and GF-CF show the best of their 60 and 24 settings by selection.
 
 | Setting | Selection | Difference | Test 1 | Test 2 | Test 3 |
 |---|---|---|---|---|---|
@@ -104,9 +104,32 @@ nDCG@10 and paired differences.
 
 Source: [temporal_recovery.json](artifacts/temporal_recovery.json), [temporal_recovery_2021.json](artifacts/temporal_recovery_2021.json), [temporal_recovery_2022.json](artifacts/temporal_recovery_2022.json).
 
+## Test 1 on papers of 2026
+
+The protocol was fixed and published in scripts/collect_fresh.py before any of these papers was fetched, and the test ran once. OpenAlex sampled 4,680 works of 2026 that cite the corpus. The 263 that cite at least six corpus papers give the tasks, with 696 hidden references, and the graph is the whole corpus, which ends in 2025.
+
+| Method | nDCG@10 | Hit@10 | P@10 | MAP@10 |
+|---|---|---|---|---|
+| Popularity (PageRank) | 0.028 | 0.099 | 0.010 | 0.015 |
+| Content (TF-IDF) | 0.052 | 0.179 | 0.020 | 0.030 |
+| Personalized PageRank | 0.112 | 0.369 | 0.043 | 0.062 |
+| Cocitation | 0.201 | 0.510 | 0.067 | 0.133 |
+| Random walk (P3, time weighted) | 0.195 | 0.517 | 0.068 | 0.125 |
+| Hybrid (content + PPR) | 0.085 | 0.255 | 0.029 | 0.052 |
+| Rank fusion | 0.197 | 0.532 | 0.070 | 0.123 |
+| Learning to rank | 0.236 | 0.601 | 0.082 | 0.152 |
+
+| Paired difference in nDCG@10 | Mean [95% interval] |
+|---|---|
+| Random walk − cocitation | −0.006 [−0.030, 0.017] |
+| Learning to rank − random walk | **+0.042 [0.016, 0.067]** |
+| Learning to rank − rank fusion | **+0.039 [0.015, 0.063]** |
+
+Source: [temporal_recovery_fresh_2026.json](artifacts/temporal_recovery_fresh_2026.json).
+
 ## Learners for the learning to rank model
 
-Same candidates, signals and 2,006 training tasks. Validation uses the 233 tasks of cut year 2018, scored by models trained on the cut years 2010 to 2016, so that no citing paper is on both sides, and a hidden paper outside the candidates counts as missed, as in the tests. Gradient boosting and both XGBoost models are within noise of logistic regression there, so the app takes the simplest, logistic regression. The last two rows change its inputs. Every model is then refit on all cut years for the tests.
+Same candidates, signals and 2,006 training tasks. Validation uses the 233 tasks of cut year 2018, scored by models trained on the cut years 2010 to 2016, so that no citing paper is on both sides, and a hidden paper outside the candidates counts as missed, as in the tests. Gradient boosting and both XGBoost models are within noise of logistic regression there, so the app takes the simplest, logistic regression. The last three rows change its inputs; the sentiment signals count the positive and negative citation sentences about a candidate, an ablation we fixed before the sentences had labels. Every model is then refit on all cut years for the tests.
 
 | Learner | Validation | Test 1 | Test 2 | Test 3 |
 |---|---|---|---|---|
@@ -116,12 +139,14 @@ Same candidates, signals and 2,006 training tasks. Validation uses the 233 tasks
 | XGBoost, ranking objective | 0.233 | 0.276 | 0.145 | 0.254 |
 | Logistic regression, without the ranks | 0.227 | 0.272 | 0.139 | 0.291 |
 | Logistic regression, with two embedding signals | 0.240 | 0.272 | 0.171 | 0.242 |
+| Logistic regression, with two sentiment signals | 0.239 | 0.266 | 0.152 | 0.249 |
 | Walk score alone | 0.212 |  |  |  |
 | Gradient boosting − app model | 0.000 [−0.014, 0.014] | −0.009 [−0.026, 0.007] | −0.005 [−0.016, 0.007] | −0.013 [−0.038, 0.010] |
 | XGBoost classifier − app model | −0.007 [−0.021, 0.008] | −0.010 [−0.029, 0.008] | −0.008 [−0.019, 0.004] | −0.018 [−0.044, 0.007] |
 | XGBoost, ranking objective − app model | −0.004 [−0.016, 0.008] | +0.004 [−0.013, 0.021] | −0.009 [−0.019, 0.002] | +0.010 [−0.015, 0.035] |
 | Logistic regression, without the ranks − app model | **−0.011 [−0.021, −0.001]** | 0.000 [−0.013, 0.014] | **−0.015 [−0.024, −0.006]** | **+0.047 [0.025, 0.071]** |
 | Logistic regression, with two embedding signals − app model | +0.002 [−0.009, 0.013] | 0.000 [−0.010, 0.010] | **+0.017 [0.008, 0.027]** | −0.002 [−0.020, 0.017] |
+| Logistic regression, with two sentiment signals − app model | +0.002 [−0.005, 0.008] | −0.006 [−0.017, 0.004] | −0.002 [−0.008, 0.004] | +0.005 [−0.010, 0.021] |
 | Walk score alone − app model | **−0.025 [−0.045, −0.006]** |  |  |  |
 
 Source: [ltr_learners.json](artifacts/ltr_learners.json).
@@ -143,6 +168,20 @@ Every ranker reorders the same candidates, the first 100 papers of rank fusion. 
 | LLM − learning to rank | +0.008 [−0.016, 0.031] | **−0.025 [−0.043, −0.008]** | **+0.078 [0.045, 0.111]** |
 
 Source: [slm_ranker_pool100.json](artifacts/slm_ranker_pool100.json), [llm_ranker_graph_pool100.json](artifacts/llm_ranker_graph_pool100.json).
+
+## Sentiment of citation sentences
+
+Athar's corpus holds 8,736 citation sentences of the ACL Anthology labeled by hand (280 negative, 7,627 objective, 829 positive). The sentences about 38 of the 194 cited papers, 1,664 sentences, are held out. Intervals come from a bootstrap over the held out cited papers. Classifier minus polar phrases, macro F1: +0.058 [−0.001, 0.122].
+
+| Method | Macro F1 | 95% interval | Accuracy | F1 positive | F1 negative |
+|---|---|---|---|---|---|
+| Most common label | 0.313 | [0.309, 0.317] | 0.886 | 0.000 | 0.000 |
+| Athar's polar phrases | 0.483 | [0.428, 0.530] | 0.837 | 0.448 | 0.090 |
+| TF-IDF + logistic regression | 0.541 | [0.486, 0.591] | 0.868 | 0.491 | 0.202 |
+
+In our corpus, Semantic Scholar gives a citation sentence for 4,340 of the 13,358 citation links and for 1,276 of the 2,116 cited papers. The classifier, fit on all of Athar's sentences, labels its 10,380 sentences 451 negative, 8,753 objective, 1,176 positive. Of the 5,790 suggestions of learning to rank in the three tests, 76.8% have a citation sentence and 67.9% a positive or negative one.
+
+Source: [citation_sentiment.json](artifacts/citation_sentiment.json).
 
 ## Opinion mining of peer reviews
 

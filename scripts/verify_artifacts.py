@@ -72,7 +72,7 @@ def check_means(results):
         assert len(group) == summary["n"]
         for metric in ("ndcg_at_10", "map", "precision_at_10", "mrr"):
             assert np.isclose(np.mean([r[metric] for r in group]), summary[metric], atol=1e-12)
-    for name in TEST_FILES:
+    for name in (*TEST_FILES, "temporal_recovery_fresh_2026.json"):
         test = load(f"artifacts/{name}")
         for method, summary in test["summary"].items():
             for metric, value in summary.items():
@@ -91,6 +91,29 @@ def check_models():
     assert walks["chosen"] == {"method": best["method"], "options": best["options"]}, "The walk is not the best one"
     assert walks["chosen"] == {"method": "p3", "options": {"half_life": HALF_LIFE}}, "The app runs another walk"
     assert tuple(load("artifacts/ltr_model.json")["signals"]) == SIGNALS
+
+
+def check_fresh(papers):
+    """The papers of 2026 are new to the corpus, which ends in 2025, and the test read this very file."""
+    fresh, ids = rows("data/fresh_2026.jsonl"), {p["id"] for p in papers}
+    run = load("artifacts/temporal_recovery_fresh_2026.json")
+    assert max(p["year"] for p in papers) <= 2025 and all(w["year"] == 2026 and w["id"] not in ids for w in fresh)
+    assert run["later_papers"]["sha256"] == sha("data/fresh_2026.jsonl")
+    assert run["corpus_sha256"] == sha("data/papers.jsonl")
+    return run["tasks"]
+
+
+def check_citations(papers):
+    """Each citation sentence belongs to a citation link of the graph and has one label with its probability. The
+    sentences stay out of the repository, so a clone has them only after make citations."""
+    if not (ROOT / "data/citation_contexts.jsonl").exists():
+        return None
+    links = {(p["id"], r) for p in papers for r in p.get("references") or []}
+    sentences = rows("data/citation_contexts.jsonl")
+    assert len(sentences) == load("artifacts/citation_sentiment.json")["corpus"]["links_with_sentences"]
+    assert all((s["citing"], s["cited"]) in links and len(s["labels"]) == len(s["confidence"]) == len(s["contexts"])
+               for s in sentences)
+    return sum(len(s["contexts"]) for s in sentences)
 
 
 def check_catalog():
@@ -119,11 +142,13 @@ def main():
     check_means(results)
     check_models()
     catalog = check_catalog()
+    fresh, sentences = check_fresh(papers), check_citations(papers)
     print(json.dumps(dict(verified=True, papers=len(papers), reviews=len(reviews), test3_tasks=tasks,
-                          test3_hidden_links=hidden, catalog_papers=catalog,
+                          test3_hidden_links=hidden, catalog_papers=catalog, tasks_2026=fresh,
+                          citation_sentences=sentences,
                           checks=["ids", "reviews", "data hashes", "review splits", "embedding vectors",
                                   "Test 3 split", "means of saved rows", "walk choice", "model signals",
-                                  "conference catalog"]), indent=2))
+                                  "conference catalog", "papers of 2026", "citation sentences"]), indent=2))
 
 
 if __name__ == "__main__":

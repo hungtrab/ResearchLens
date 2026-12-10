@@ -29,6 +29,8 @@ llm_api/
 !deliverables/*.pdf
 deliverables/*.zip
 data/raw/
+# Citation sentences from Semantic Scholar: its API license grants access and display, not sharing (make citations)
+data/citation_contexts.jsonl
 data/scifact/
 data/conferences/raw/
 data/conferences/papers.jsonl
