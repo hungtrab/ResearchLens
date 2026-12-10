@@ -58,6 +58,7 @@ Every number in the report and the slides comes from a file in `artifacts/`, and
 
 ```bash
 make citations  # citation sentences from Semantic Scholar and their labels, about an hour; make evaluate needs them
+make reviews    # NeurIPS 2020 reviews and the test of the review rules, about an hour
 make evaluate   # all experiments except the language models
 make rankers    # language models: a local Qwen2.5 GGUF model, and LLM_BASE_URL, LLM_API_KEY, LLM_MODEL for the LLM
 make figures    # figures in artifacts/figures/
@@ -67,7 +68,7 @@ make test       # pytest with coverage
 make verify     # data hashes, split disjointness and aggregate metrics
 ```
 
-`make citations` fetches the citation sentences from Semantic Scholar into `data/citation_contexts.jsonl` and labels them. Its license grants access and display, not the right to share the data again, so they are not in the repository, and without them the app shows no citation sentences and the learner comparison of `make evaluate` stops. The first run takes about an hour. `make fresh` fetches the papers of 2026 for the last test. `make arxiv` runs the arXiv crawler. It waits five seconds between requests, as the API terms ask for at most one request every three seconds, so a first run takes about 90 minutes; later runs read the cache. `make collect` downloads the corpus again from OpenAlex. Responses are cached under `data/raw/`, and OpenAlex changes over time, so a fresh download can differ from the snapshot. `data/provenance.json` records the hash of the snapshot that every result was computed on.
+`make citations` fetches the citation sentences from Semantic Scholar into `data/citation_contexts.jsonl` and labels them. Its license grants access and display, not the right to share the data again, so they are not in the repository, and without them the app shows no citation sentences and the learner comparison of `make evaluate` stops. The first run takes about an hour. `make reviews` crawls the reviews that the NeurIPS 2020 proceedings publish for each paper into `data/neurips_reviews.jsonl`, one page a second, then runs the test of `scripts/evaluate_review_sections.py`, whose protocol was committed before the crawl. The proceedings state no license for the reviews, so they are not in the repository either, and without them the paper view shows no NeurIPS reviews. `make fresh` fetches the papers of 2026 for the last test. `make arxiv` runs the arXiv crawler. It waits five seconds between requests, as the API terms ask for at most one request every three seconds, so a first run takes about 90 minutes; later runs read the cache. `make collect` downloads the corpus again from OpenAlex. Responses are cached under `data/raw/`, and OpenAlex changes over time, so a fresh download can differ from the snapshot. `data/provenance.json` records the hash of the snapshot that every result was computed on.
 
 ## Repository layout
 
@@ -89,6 +90,7 @@ deliverables/   PDF files for submission
 - [Semantic Scholar](https://www.semanticscholar.org/product/api): the sentences in which the papers of the graph cite each other, under the Semantic Scholar API License Agreement; see Kinney et al., The Semantic Scholar Open Data Platform, 2023.
 - [Citation sentiment corpus](http://web.archive.org/web/2019/http://cl.awaisathar.com/citation-sentiment-corpus/) of Athar (2011), in the copy of the Internet Archive that `make citations` downloads: 8,736 citation sentences of the ACL Anthology labeled by hand, used only to train and test the citation classifier and not shared again here.
 - [PeerRead](https://github.com/allenai/PeerRead): ICLR 2017 papers and reviews from OpenReview, under the terms of its repository. The OpenReview API asks programs that are not logged in to pass a challenge, so we use this copy.
+- [NeurIPS 2020 proceedings](https://proceedings.neurips.cc/paper_files/paper/2020): the review page of each paper, crawled for the test of the review rules and shown in the paper view, not shared again here.
 - Conference indexes: ICLR and NeurIPS virtual sites, PMLR, CVF Open Access, the ACL Anthology, OpenAlex for AAAI.
 - [SciFact](https://github.com/allenai/scifact) through [BEIR](https://github.com/beir-cellar/beir): used to choose the scoring of the search box.
 - [bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5) from Hugging Face, MIT License: the embedding model, in its ONNX export.

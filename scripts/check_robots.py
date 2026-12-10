@@ -18,16 +18,17 @@ ROOT = Path(__file__).resolve().parents[1]
 APIS = ["https://api.openalex.org/works", "https://export.arxiv.org/api/query"]
 
 
+def audit(urls):
+    return dict(urls=len(urls), hosts=dict(Counter(urlsplit(u).netloc for u in urls)),
+                disallowed=[u for u in sorted(urls) if not allowed(u)])
+
+
 def main():
     manifest = json.loads((ROOT / "data/conferences/manifest.json").read_text())
-    urls = {u for source in manifest["sources"] for u in source.get("urls", [])}
-    reviews = ROOT / "data/neurips_reviews.jsonl"
-    if reviews.exists():
-        urls |= {INDEX} | {review_url(json.loads(line)["hash"]) for line in reviews.open()}
-    urls = sorted(urls)
-    result = dict(checked_at=datetime.now(timezone.utc).isoformat(timespec="seconds"), agent=AGENT, urls=len(urls),
-                  hosts=dict(Counter(urlsplit(u).netloc for u in urls)),
-                  disallowed=[u for u in urls if not allowed(u)],
+    catalog = {u for source in manifest["sources"] for u in source.get("urls", [])}
+    reviews = [json.loads(line)["hash"] for line in (ROOT / "data/neurips_reviews.jsonl").open()]
+    result = dict(checked_at=datetime.now(timezone.utc).isoformat(timespec="seconds"), agent=AGENT,
+                  catalog=audit(catalog), reviews=audit({INDEX} | {review_url(h) for h in reviews}),
                   api_endpoints={u: allowed(u) for u in APIS})
     (ROOT / "artifacts/robots_audit.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))

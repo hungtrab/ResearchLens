@@ -103,8 +103,11 @@ def load(state, data, db_path=None):
     path = data / "reviews.jsonl"
     reviews = deduplicate(read_jsonl(path)) if path.exists() else []
     state.reviews = defaultdict(list)
-    for r in reviews:
+    for r in reviews + neurips_reviews(data / "neurips_reviews.jsonl"):
         state.reviews[r["paper_id"]].append(r)
+    # Labels of the aspect sentences of PeerRead reviews, from scripts/evaluate_review_sections.py.
+    path = data / "review_sentence_labels.json"
+    state.sentence_labels = json.loads(path.read_text()) if path.exists() else {}
     # arXiv records found by scripts/crawl_arxiv.py; shown with a paper, never fed to the rankers.
     path = data / "arxiv.jsonl"
     state.arxiv = {r["id"]: r for r in read_jsonl(path)} if path.exists() else {}
@@ -114,6 +117,19 @@ def load(state, data, db_path=None):
     state.model = train_model(reviews)
     state.rating_model = train_rating_model(reviews)
     state.review_count = len(reviews)
+
+
+def neurips_reviews(path):
+    """The NeurIPS 2020 reviews of corpus papers, from scripts/crawl_neurips_reviews.py. They have sections and no
+    score."""
+    rows = read_jsonl(path) if path.exists() else []
+    return [dict(id=f"{row['hash']}-{n}", paper_id=row["paper_id"], rating=None, sections=review,
+                 text="\n".join(review.values()), source="NeurIPS 2020", source_url=row["url"])
+            for row in rows if row["paper_id"] for n, review in enumerate(row["reviews"], 1)]
+
+
+def observed_label(review):
+    return rating_label(review["rating"]) if review["rating"] is not None else None
 
 
 def with_arxiv(items, arxiv):
@@ -126,10 +142,12 @@ def with_arxiv(items, arxiv):
 
 
 def with_reviews(items, reviews):
-    """How many reviews of each label a suggested paper has, from the reviewers' own scores. The classifier only
-    labels a text that has no score, a pasted review."""
+    """How many reviews a suggested paper has, and how many of each label by the reviewers' own scores. The
+    classifier only labels a text that has no score, a pasted review."""
     for item in items:
-        by_score = [rating_label(r["rating"]) for r in reviews.get(item["id"], [])]
+        mine = reviews.get(item["id"], [])
+        by_score = [rating_label(r["rating"]) for r in mine if r["rating"] is not None]
+        item["review_count"] = len(mine)
         item["review_labels"] = {label: by_score.count(label) for label in LABELS if label in by_score}
     return items
 
@@ -250,14 +268,19 @@ def create_app(data_dir=None, db_path=None):
 
     @app.get("/api/papers/{pid}/reviews")
     def paper_reviews(pid: str):
-        items = [dict(r, observed_label=rating_label(r["rating"]), analysis=opinion(r["text"]))
-                 for r in app.state.reviews[known(pid)]]
+        items = []
+        for r in app.state.reviews[known(pid)]:
+            analysis = opinion(r["text"])
+            labels = app.state.sentence_labels.get(r["id"], {})
+            for finding in analysis["evidence"]:
+                finding["label"] = labels.get(finding["text"])
+            items.append(dict(r, observed_label=observed_label(r), analysis=analysis))
         return {"items": items}
 
     @app.get("/api/reviews")
     def reviews(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
         rows = [r for rs in app.state.reviews.values() for r in rs]
-        items = [dict(r, title=engine().by_id[r["paper_id"]]["title"], observed_label=rating_label(r["rating"]))
+        items = [dict(r, title=engine().by_id[r["paper_id"]]["title"], observed_label=observed_label(r))
                  for r in rows[offset:offset + limit]]
         return {"total": len(rows), "items": items}
 

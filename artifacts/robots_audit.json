@@ -1,16 +1,25 @@
 {
-  "checked_at": "2026-12-08T11:56:21+00:00",
+  "checked_at": "2026-12-10T11:03:40+00:00",
   "agent": "ResearchLens/1.2 (university research metadata indexing)",
-  "urls": 391,
-  "hosts": {
-    "api.openalex.org": 336,
-    "iclr.cc": 7,
-    "neurips.cc": 7,
-    "openaccess.thecvf.com": 10,
-    "proceedings.mlr.press": 7,
-    "raw.githubusercontent.com": 24
+  "catalog": {
+    "urls": 391,
+    "hosts": {
+      "raw.githubusercontent.com": 24,
+      "api.openalex.org": 336,
+      "iclr.cc": 7,
+      "neurips.cc": 7,
+      "proceedings.mlr.press": 7,
+      "openaccess.thecvf.com": 10
+    },
+    "disallowed": []
   },
-  "disallowed": [],
+  "reviews": {
+    "urls": 1899,
+    "hosts": {
+      "proceedings.neurips.cc": 1899
+    },
+    "disallowed": []
+  },
   "api_endpoints": {
     "https://api.openalex.org/works": true,
     "https://export.arxiv.org/api/query": false

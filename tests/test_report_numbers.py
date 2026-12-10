@@ -40,6 +40,8 @@ PERIODS = RANDOM["by_period"]
 TABLE = {row["method"]: row for row in results_table(ROOT / "artifacts")}
 MANIFEST = json.loads((ROOT / "data/conferences/manifest.json").read_text())
 REVIEWED = {json.loads(line)["paper_id"] for line in (ROOT / "data/reviews.jsonl").open() if line.strip()}
+CRAWL, SECTIONS = load("neurips_crawl.json"), load("review_sections.json")  # NeurIPS 2020 reviews and their test
+NEURIPS = set(CRAWL["papers_in_corpus"])
 PAPERS = [json.loads(line) for line in (ROOT / "data/papers.jsonl").open() if line.strip()]
 
 
@@ -505,7 +507,6 @@ def test_rankers_saw_the_same_candidates_and_none_won():
 def test_language_model_claims():
     graph = [LLM["suites"][s]["minus_ltr_pool"] for s in SUITES]
     assert f"the differences are {span(graph[0])}, {span(graph[1])} and {span(graph[2])}" in REPORT
-    assert f"It reaches {three([LLM['suites'][s]['ndcg'] for s in SUITES])}" in REPORT
     seconds, ms = f"{LLM['seconds_per_request']['p50']:.0f}", f"{LATENCY['ltr']['p50_ms']:.0f}"
     assert f"takes about {seconds} seconds, against {ms} milliseconds" in REPORT
     assert f"needs {seconds} seconds per request instead of {ms} milliseconds" in REPORT
@@ -514,8 +515,6 @@ def test_language_model_claims():
     assert f"Its differences from learning to rank are {differences} and {signed(graph[2]['mean'])}" in SLIDES
     pool = [percent(LLM["baselines"][s]["pool_recall"]) for s in SUITES]
     assert f"The first 100 candidates of rank fusion hold {pool[0]}, {pool[1]} and {pool[2]} of the hidden papers" in REPORT
-    libraries = Counter(tuple(sorted(o["seeds"])) for o in AUTHOR["observations"])
-    assert f"In Test 2, {sum(n for n in libraries.values() if n > 1)} tasks share their prompt with another task" in REPORT
     over_fusion = [LLM["suites"][s]["minus_fusion"] for s in SUITES]
     assert over_fusion[0]["ci95"][0] > 0 and over_fusion[2]["ci95"][0] > 0 and within_noise(over_fusion[1])
     assert "above the order of rank fusion it was given on Tests 1 and 3, while its gain on Test 2 is within noise" in REPORT
@@ -528,14 +527,13 @@ def test_language_model_claims():
     assert ("Small and large language models that rerank the same candidates do not beat learning to rank by a rule "
             "fixed before the runs") in REPORT
     pool_ltr, full_ltr = ([LLM["baselines"][s][k]["ndcg"] for s in SUITES] for k in ("ltr_pool", "ltr"))
-    assert pool_ltr[2] > full_ltr[2]
-    assert (f"scores about as on the whole corpus in Tests 1 and 2, {f3(pool_ltr[0])} and {f3(pool_ltr[1])} against "
-            f"{f3(full_ltr[0])} and {f3(full_ltr[1])}, and higher in Test 3, {f3(pool_ltr[2])} against "
-            f"{f3(full_ltr[2])}") in REPORT
+    assert all(abs(p - f) < 0.005 for p, f in zip(pool_ltr[:2], full_ltr[:2])) and pool_ltr[2] > full_ltr[2]
+    assert ("On them, learning to rank scores about as on the whole corpus in Tests 1 and 2 and higher in Test 3"
+            in REPORT)
     small = slm(SLM, "1.5b")
     assert all(small["suites"][s]["minus_fusion"]["ci95"][1] < 0 for s in SUITES)
-    assert (f"The SLM reaches only {three([small['suites'][s]['ndcg'] for s in SUITES])}, below even the order of rank "
-            f"fusion it was given, at about {small['seconds_per_request']['p50']:.0f} seconds per request") in REPORT
+    assert ("The SLM falls below even the order of rank fusion it was given, with intervals below zero in all three "
+            "tests") in REPORT
     empty = sum(r["named"] == 0 for r in LLM["rows"])
     assert f"In {empty} of the {len(LLM['rows'])} tasks the reasoning used up the limit of 16,384 tokens" in REPORT
 
@@ -618,21 +616,6 @@ def opinion_claims():
                  if w.strip() and not w.startswith(";")) for name in ("positive-words.txt", "negative-words.txt")]
     yield f"with {words[0]:,} positive and {words[1]:,} negative words of general English"
     yield f"development reviews was {f3(opinion['dev_macro_f1'])}"
-    yield f"On the reviews it reaches macro F1 of {f3(lr['macro_f1'])}"
-    labels, matrix = opinion["labels"], lr["confusion_matrix"]
-    critical, mixed, positive = (labels.index(x) for x in ("critical", "mixed", "positive"))
-    opposite = matrix[critical][positive] + matrix[positive][critical]
-    ends = sum(matrix[critical]) + sum(matrix[positive])
-    yield f"{opposite} of the {ends} critical or positive reviews"
-    yield (f"{matrix[mixed][positive]} of the {sum(matrix[mixed])} mixed reviews were predicted positive, and "
-           f"{matrix[positive][mixed]} of the {sum(matrix[positive])} positive reviews were predicted mixed")
-    scored = opinion["aspect_scores"]
-    novelty, soundness, clarity = (scored["aspects"][a] for a in ("novelty", "soundness", "clarity"))
-    assert all(abs(a["balanced_accuracy"] - 0.5) < 0.05 for a in (novelty, clarity))
-    yield f"PeerRead also scores originality, soundness and clarity from 1 to 5 in {scored['reviews']} of our reviews"
-    yield (f"balanced accuracy of {novelty['balanced_accuracy']:.2f} for novelty over {novelty['low'] + novelty['high']} "
-           f"reviews and {clarity['balanced_accuracy']:.2f} for clarity over {clarity['low'] + clarity['high']}")
-    yield f"soundness sentences give a sign in only {soundness['low'] + soundness['high']} reviews"
     yield f"Peer reviews: the {RESULTS['opinion']['split_sizes']['test']} test reviews of PeerRead"
     rating = opinion["rating"]
     ridge, mean = ({s["method"]: s for s in rating["summary"]}[k] for k in ("tfidf_ridge", "train_mean"))
@@ -647,13 +630,14 @@ def opinion_claims():
            f"from {papers['train']}, {papers['dev']} and {papers['test']} papers")
     reviewed = sum(papers.values())
     assert len(REVIEWED) == reviewed
-    yield f"{reviewed - LINKED} of the {reviewed} reviewed papers have no citation links in the corpus"
-    yield f"but only the {reviewed} ICLR 2017 papers have them, too few to train or test a ranking signal"
-    yield f"and the peer reviews of the {reviewed} PeerRead papers"
-    yield f"gave citation links to {LINKED} of the {reviewed}"
+    yield f"and {reviewed - LINKED} of their {reviewed} papers have no citation links in the corpus"
+    yield f"but only {len(REVIEWED | NEURIPS)} papers of the corpus have them, too few to train or test a ranking signal"
+    yield f"which gives {LINKED} of them citation links"
     shown = ltr_suggestions()
-    with_reviews = sum(p in REVIEWED for p in shown)
-    yield (f"In the three tests, {with_reviews} of the {len(shown):,} suggestions of learning to rank "
+    assert not NEURIPS & set(shown) and len(NEURIPS) == 9
+    yield "Only nine corpus papers have NeurIPS reviews, and none of them is among the suggestions of the tests"
+    with_reviews = sum(p in REVIEWED | NEURIPS for p in shown)
+    yield (f"so {with_reviews} of the {len(shown):,} suggestions of learning to rank "
            f"{'has' if with_reviews == 1 else 'have'} reviews, {review_reach()}")
 
 
@@ -737,6 +721,58 @@ def test_opinion_table_review_row(cells):
     assert has_row(REPORT, [*cells[:2], f3(s["macro_f1"]), f"[{f3(low)}, {f3(high)}]", f3(s["accuracy"])])
 
 
+@pytest.mark.parametrize("cells", [
+    ["Review sentences", "Most common label", "majority"], ["", "Athar's polar phrases", "polar_phrases"],
+    ["", "Our review words", "review_words"], ["", "Hu and Liu lexicon", "hu_liu"],
+    ["", "TF-IDF + logistic regression", "tfidf_logreg"]])
+def test_opinion_table_review_sentence_row(cells):
+    s = SECTIONS["polarity"]["summary"][cells[2]]
+    low, high = s["macro_f1_ci95"]
+    assert has_row(REPORT, [*cells[:2], f3(s["macro_f1"]), f"[{f3(low)}, {f3(high)}]", f3(s["accuracy"])])
+
+
+def review_section_claims():
+    """The crawl of the NeurIPS 2020 review pages and the test of the opinion rules on their sentences."""
+    from scripts.crawl_neurips_reviews import DELAY
+    assert DELAY == 1 and CRAWL["pages"] == CRAWL["papers_listed"] and not CRAWL["pages_missing"]
+    assert len(CRAWL["sections"]) == 8 and set(CRAWL["sections"].values()) == {CRAWL["reviews"]}
+    assert not ROBOTS["reviews"]["disallowed"] and ROBOTS["reviews"]["urls"] == CRAWL["pages"] + 1  # and the index
+    reviews = f"{CRAWL['reviews']:,}"
+    yield f"{reviews} reviews from the NeurIPS 2020 proceedings"
+    yield f"in eight sections and without scores & {reviews} reviews"
+    yield f"missing abstracts from arXiv and {reviews} reviews of NeurIPS 2020"
+    yield (f"one for each of their {CRAWL['papers_listed']:,} papers, through the HTTP client of the conference "
+           "crawler at one page a second")
+    yield f"The {reviews} reviews each have eight sections"
+    yield "Nine of the papers are in our corpus by title"
+    polarity, aspects = SECTIONS["polarity"], SECTIONS["aspects"]["aspects"]
+    words = {k: polarity["summary"][k]["macro_f1"] for k in ("polar_phrases", "review_words", "hu_liu")}
+    assert max(words, key=words.get) == "hu_liu" and polarity["classifier_wins"]
+    assert all(d["ci95"][0] > 0 for d in polarity["tfidf_logreg_minus"].values())
+    lr, best, test = f3(polarity["summary"]["tfidf_logreg"]["macro_f1"]), f3(words["hu_liu"]), polarity["sentences"]["test"]
+    assert SECTIONS["papers"]["test"] == sum(SECTIONS["papers"].values()) // 5  # a random fifth of the papers
+    yield (f"Review sentences: the {test:,} sentences of three sections in the {SECTIONS['papers']['test']} test "
+           "papers of NeurIPS 2020")
+    yield f"the classifier reaches macro F1 of {lr} and the word lists {f3(min(words.values()))} to {best}"
+    yield f"Its gain over the best of them, the lexicon of Hu and Liu, is {span(polarity['tfidf_logreg_minus']['hu_liu'])}"
+    yield (f"On {test:,} sentences of these reviews, labeled by the section they come from, the same kind of "
+           f"classifier reaches {lr} against at most {best} for word lists")
+    yield (f"and {lr} on sentences of NeurIPS 2020 reviews labeled by their sections, against at most {best} for word "
+           "lists")
+    yield f"Citation sentences reach {citation_reach()} of the suggestions, against {review_reach()} for reviews"
+    assert SECTIONS["aspects"]["rules_beat_chance"] == ["soundness", "clarity", "novelty"]
+    accuracy = {a: f"{f3(s['balanced_accuracy'])} [{f3(s['balanced_accuracy_ci95'][0])}, "
+                   f"{f3(s['balanced_accuracy_ci95'][1])}]" for a, s in aspects.items()}
+    yield (f"balanced accuracies of {accuracy['soundness']} for soundness, {accuracy['clarity']} for clarity and "
+           f"{accuracy['novelty']} for novelty")
+
+    def shares(key):
+        p = [f"{100 * aspects[a][key]:.0f}\\%" for a in ("soundness", "clarity", "novelty")]
+        return f"{p[0]}, {p[1]} and {p[2]}"
+    yield (f"In these three sections, {shares('precision')} of the sentences a rule marks come from its own section, "
+           f"but it finds only {shares('recall')} of the sentences there")
+
+
 def ltr_suggestions():
     """The top ten of learning to rank on every task of the three tests."""
     return [pid for test in TESTS for o in test["observations"] for pid in o["methods"]["ltr"]["top10"]]
@@ -744,7 +780,7 @@ def ltr_suggestions():
 
 def review_reach():
     shown = ltr_suggestions()
-    return f"{100 * sum(p in REVIEWED for p in shown) / len(shown):.1f}\\%"
+    return f"{100 * sum(p in REVIEWED | NEURIPS for p in shown) / len(shown):.1f}\\%"
 
 
 def search_and_speed_claims():
@@ -762,13 +798,10 @@ def search_and_speed_claims():
            f"rank, while nDCG@10 changes by {span(mmr['walk', 0.15]['minus_no_mmr'])} and "
            f"{span(mmr['ltr', 0.15]['minus_no_mmr'])}")
     lat = {x["method"]: x for x in RESULTS["latency"]["summary"]}
-    yield (f"takes {lat['bm25']['p50_ms']:.1f} ms at the median with BM25 and {lat['bm25_embedding']['p50_ms']:.1f} ms "
-           "with the merged search")
-    yield ("A recommendation takes {:.1f} ms at the median and {:.1f} ms at the 95th percentile with the walk, and "
-           "{:.1f} and {:.1f} ms with learning to rank").format(LATENCY["walk"]["p50_ms"], LATENCY["walk"]["p95_ms"],
-                                                               LATENCY["ltr"]["p50_ms"], LATENCY["ltr"]["p95_ms"])
-    yield (f"takes {CATALOG['latency']['p50_ms']:.1f} ms at the median and {CATALOG['latency']['p95_ms']:.1f} ms "
-           f"at the 95th percentile over {CATALOG['latency']['queries']} queries")
+    yield (f"At the median, a search of the corpus takes {lat['bm25_embedding']['p50_ms']:.1f} ms with the merged search, "
+           f"which embeds the query on the CPU, a recommendation {LATENCY['ltr']['p50_ms']:.1f} ms with learning to rank "
+           f"and {LATENCY['walk']['p50_ms']:.1f} ms with the walk, and a search of the {CATALOG['papers']:,} papers of the "
+           f"catalog {CATALOG['latency']['p50_ms']:.1f} ms")
 
 
 def data_and_graph_claims():
@@ -785,7 +818,7 @@ def data_and_graph_claims():
     yield f"It finds {FOUND} of the {len(REVIEWED)} papers, and their OpenAlex records bring the references"
     yield f"and {MERGED} OpenAlex records were merged this way"
     yield f"We drop the {DROPPED} records without authors"
-    yield f"{SHARED_TITLES} titles belong to two or more records, {SHARED_RECORDS} records in all"
+    yield f"Some titles are still shared, {SHARED_TITLES} titles by {SHARED_RECORDS} records"
     yield "shows one search result per title"
     yield f"rebuilt from the API's word index & {RESULTS['graph']['sources']['OpenAlex']:,} papers"
     sources = RESULTS["graph"]["sources"]
@@ -798,7 +831,7 @@ def data_and_graph_claims():
     yield f"({f3(g['pagerank_external_citations_spearman'])})"
     yield f"{g['papers']:,} papers on AI and machine learning with {g['edges']:,} citation links"
     yield f"The result is {CATALOG['papers']:,} papers, {CATALOG['abstracts']:,} of them with an abstract"
-    yield f"A check of the {ROBOTS['urls']} URLs of the final crawl against the robots.txt of their hosts finds none"
+    yield f"A check of the {ROBOTS['catalog']['urls']} URLs of the final crawl against the robots.txt of their hosts finds none"
     yield f"a catalog of {CATALOG['papers']:,} papers from eight AI conferences"
     yield f"{CATALOG['papers']:,} in the catalog; an app"
     yield f"OpenAlex API for AAAI and missing fields & {CATALOG['papers']:,} papers"
@@ -810,7 +843,6 @@ def data_and_graph_claims():
     yield (f"Crawl of {pages} HTML pages with the official paper lists of ICLR, NeurIPS, ICML and CVPR, "
            f"{hosts['raw.githubusercontent.com']} XML files of the ACL Anthology for ACL, EMNLP and NAACL, and "
            f"{hosts['api.openalex.org']} pages of the OpenAlex API")
-    yield f"A search in the conference catalog of {CATALOG['papers']:,} papers"
     yield f"changed the catalog from 129,596 papers to {CATALOG['papers']:,}"
     yield (f"The graph keeps only the {TEMPORAL['historical_papers']:,} papers published up to 2020, with "
            f"{TEMPORAL['historical_edges']:,} edges")
@@ -844,9 +876,7 @@ def arxiv_claims():
            f"{f3(check['recall'])}")
     yield (f"Among the {missing['papers']} papers without an abstract, it found {missing['matched']} on arXiv and "
            "filled their abstracts")
-    yield (f"For {missing['no_result']} the API returned no result, for {missing['other_titles']} only results with "
-           f"other titles, and for {missing['same_title_other_authors']} a result with the same title by other authors")
-    yield f"The arXiv crawler finds {missing['abstracts_filled']} of these abstracts"
+    yield f"of which the arXiv crawler finds {missing['abstracts_filled']}"
     yield f"OpenAlex gave no abstract for {missing['papers']} papers of the corpus"
     yield f"When we fill in the {ARXIV_TEST1['abstracts_filled']} abstracts and rerun Test 1"
     deltas = ARXIV_TEST1["arxiv_minus_snapshot"]
@@ -856,7 +886,7 @@ def arxiv_claims():
 
 
 @pytest.mark.parametrize("claim", [*result_claims(), *opinion_claims(), *citation_claims(), *search_and_speed_claims(),
-                                   *data_and_graph_claims(), *arxiv_claims()])
+                                   *data_and_graph_claims(), *arxiv_claims(), *review_section_claims()])
 def test_report_quotes_artifact(claim):
     assert claim in REPORT, f"report/main.tex should say {claim!r}; rerun the script or update the text"
 
@@ -932,30 +962,35 @@ def slide_claims():
     held = CITATIONS["held_out"]["summary"]
     gap = CITATIONS["held_out"]["tfidf_logreg_minus_polar_phrases"]
     assert gap["ci95"][0] < 0
-    yield f"\\bigmetric{{{f3(held['tfidf_logreg']['macro_f1'])}}}{{macro F1 on citation sentences}}"
-    yield f"Held out cited papers of Athar's {CITATIONS['sentences']:,} sentences labeled by hand."
-    yield (f"Polar phrases {f3(held['polar_phrases']['macro_f1'])}, within noise; most common label "
-           f"{f3(held['majority']['macro_f1'])}.")
-    yield f"\\bigmetric{{{citation_reach()}}}{{of suggestions have citation sentences}}"
+    yield f"\\bigmetric{{{f3(held['tfidf_logreg']['macro_f1'])}}}{{macro F1 on held out citation sentences}}"
+    yield f"Athar's {CITATIONS['sentences']:,} sentences labeled by hand."
+    yield f"Polar phrases {f3(held['polar_phrases']['macro_f1'])}, within noise."
+    yield f"Such sentences reach {citation_reach()} of suggestions, reviews {review_reach()}."
+    polarity = SECTIONS["polarity"]["summary"]
+    lr, best = f3(polarity["tfidf_logreg"]["macro_f1"]), f3(polarity["hu_liu"]["macro_f1"])
+    yield f"\\bigmetric{{{lr}}}{{macro F1 on review sentences}}"
+    yield (f"{SECTIONS['papers']['test']} held out NeurIPS 2020 papers, each sentence labeled by its section. Word "
+           f"lists {best} at most.")
     sentiment = LEARNERS["logistic_sentiment"]
     assert within_noise(sentiment["validation_minus_app"]) and all(
         within_noise(sentiment["test"][s]["minus_app"]) for s in SUITES)
-    yield (f"Citation sentences reach {citation_reach()} of suggestions, reviews {review_reach()}. Their classifier "
-           f"reaches macro F1 {f3(held['tfidf_logreg']['macro_f1'])}, within noise of polar phrases, and does not help "
-           "the ranking.")
-    yield (f"Reviews reach {review_reach()}. Their labels come from the reviewers' scores: macro F1 "
-           f"{f3(by['tfidf_logreg']['macro_f1'])}, RMSE {f3(rating['tfidf_ridge']['rmse'])}.")
-    yield f"{FOUND} found on OpenAlex by title, {LINKED} linked to the graph"
+    yield (f"Citation sentences reach {citation_reach()} of suggestions, reviews {review_reach()}. The classifier "
+           f"reaches macro F1 {f3(held['tfidf_logreg']['macro_f1'])} on citation sentences, within noise of polar "
+           f"phrases, and {lr} on review sentences, above every word list. It does not help the ranking.")
+    yield (f"PeerRead: macro F1 {f3(by['tfidf_logreg']['macro_f1'])} on score labels, RMSE "
+           f"{f3(rating['tfidf_ridge']['rmse'])}.")
+    yield f"\\bigmetric{{{CRAWL['reviews']:,}}}{{peer reviews}}"
     yield f"without the {DROPPED} records that have no authors"
-    yield f"\\bigmetric{{{RESULTS['opinion']['split_sizes']['train'] + RESULTS['opinion']['split_sizes']['dev'] + RESULTS['opinion']['split_sizes']['test']:,}}}"
+    yield f"PeerRead adds {sum(RESULTS['opinion']['split_sizes'].values()):,} scored ICLR 2017 reviews."
     yield f"\\bigmetric{{{g_sources()['OpenAlex']:,}}}{{papers}}"
-    yield f"{len(REVIEWED)} ICLR 2017 papers."
     g = RESULTS["graph"]
     yield f"{g['communities']} communities, modularity {f3(g['modularity'])}"
     yield f"(Spearman {f3(g['pagerank_indegree_spearman'])})"
     yield f"The corpus: {g['papers']:,} papers and {g['edges']:,} citation links, without the {DROPPED} records"
     yield f"\\bigmetric{{{CATALOG['papers']:,}}}"
-    yield f"The robots.txt files allow each of the {ROBOTS['urls']} pages fetched for the catalog"
+    assert not ROBOTS["catalog"]["disallowed"] and not ROBOTS["reviews"]["disallowed"]
+    yield (f"No robots.txt rule blocks any of the {ROBOTS['catalog']['urls']} catalog pages or the "
+           f"{CRAWL['pages']:,} review pages.")
     missing = ARXIV["without_abstract"]
     yield f"\\bigmetric{{{missing['abstracts_filled']}}}{{abstracts}}"
     yield f"Title search for the {missing['papers']} papers without an abstract."
@@ -986,7 +1021,9 @@ def test_slides_quote_artifact(claim):
 def test_robots_audit_covers_the_current_crawl():
     manifest = json.loads((ROOT / "data/conferences/manifest.json").read_text())
     urls = {u for source in manifest["sources"] for u in source.get("urls", [])}
-    assert ROBOTS["urls"] == len(urls) and ROBOTS["disallowed"] == []
+    assert ROBOTS["catalog"]["urls"] == len(urls) and ROBOTS["catalog"]["disallowed"] == []
+    assert ROBOTS["reviews"]["hosts"] == {"proceedings.neurips.cc": ROBOTS["reviews"]["urls"]}
+    assert ROBOTS["reviews"]["disallowed"] == []
     assert CATALOG["papers"] == manifest["papers"] and CATALOG["source_sha256"] == manifest["sha256"]
     assert not any("/static/" in u for u in urls)
     assert ROBOTS["api_endpoints"]["https://export.arxiv.org/api/query"] is False  # the report explains this case

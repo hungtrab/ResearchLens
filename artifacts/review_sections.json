@@ -1,0 +1,164 @@
+{
+  "protocol": "We fixed this protocol in the commit that added this script, before the crawl that it reads. To write it we fetched 60 pages, to see their format and how many sentences each section holds, and ran no method on them. The reviews are those of NeurIPS 2020 that scripts/crawl_neurips_reviews.py collects. A sentence is a piece of a section that the splitter of the review rules separates, with at least five words. Its label is the section it is in, which the reviewer chose, not an annotation of ours: Summary and Contributions gives objective, Strengths positive and Weaknesses negative, and Correctness gives soundness, Clarity clarity and Relation to Prior Work novelty. Reproducibility mostly holds one word answers, so we leave it out. A random fifth of the papers (seed 42) is the test set, every number is on its sentences, and the test runs once. Polarity. The classifier of the reviews and the citation sentences, TF-IDF of words and word pairs and a logistic regression with balanced class weights and C = 1, learns from the sentences of the three sections in the other papers. We compare it with always guessing the most common label of those sentences and with three word lists: Athar's 82 polar phrases, and our 24 review words and the lexicon of Hu and Liu with the negation rule of the review rules. A word list labels a sentence positive when its score is above zero, negative when it is below and objective otherwise. The metric is macro F1 with a 95% bootstrap interval over the test papers, and the classifier beats a word list when the interval of their difference lies above zero. Aspects. The aspect rules mark a sentence with each aspect whose word beginnings it holds. On the test sentences of the three aspect sections we give, for each aspect, the precision, the recall and the balanced accuracy, the mean of the recall and of the share of the other sentences left unmarked, with a 95% bootstrap interval over the test papers. Chance gives 0.5, and the rules beat chance on an aspect when its interval lies above 0.5. Use in the app. If the classifier beats all three word lists, it is fit again on the sentences of all papers and labels the aspect sentences of the PeerRead reviews, and the paper view shows each label next to its sentence. Otherwise review sentences keep only their aspects. The paper view also shows the Strengths and Weaknesses of the reviews of a corpus paper whose title these proceedings list.",
+  "papers": {
+    "train": 1519,
+    "test": 379
+  },
+  "reviews": 7271,
+  "section_sentences": {
+    "Summary and Contributions": 36722,
+    "Strengths": 28652,
+    "Weaknesses": 57196,
+    "Correctness": 13237,
+    "Clarity": 17613,
+    "Relation to Prior Work": 13131
+  },
+  "polarity": {
+    "sentences": {
+      "train": 97915,
+      "test": 24655
+    },
+    "test_label_counts": {
+      "objective": 7321,
+      "positive": 5721,
+      "negative": 11613
+    },
+    "summary": {
+      "majority": {
+        "macro_f1": 0.2134664166758575,
+        "accuracy": 0.471020077063476,
+        "macro_f1_ci95": [
+          0.20950263197857602,
+          0.217530340959549
+        ],
+        "f1": {
+          "negative": 0.6403992500275725,
+          "objective": 0.0,
+          "positive": 0.0
+        }
+      },
+      "polar_phrases": {
+        "macro_f1": 0.290062169318469,
+        "accuracy": 0.3338470898397891,
+        "macro_f1_ci95": [
+          0.28328787749983814,
+          0.29768454644740217
+        ],
+        "f1": {
+          "negative": 0.041617721094143315,
+          "objective": 0.4472850853479571,
+          "positive": 0.38128370151330665
+        }
+      },
+      "review_words": {
+        "macro_f1": 0.3436424024359808,
+        "accuracy": 0.3711620360981545,
+        "macro_f1_ci95": [
+          0.33542450306339067,
+          0.3519553839927622
+        ],
+        "f1": {
+          "negative": 0.18198955916473317,
+          "objective": 0.46562086562086563,
+          "positive": 0.3833167825223436
+        }
+      },
+      "hu_liu": {
+        "macro_f1": 0.38855244937807737,
+        "accuracy": 0.3875481646724802,
+        "macro_f1_ci95": [
+          0.3820011092387927,
+          0.395440434122867
+        ],
+        "f1": {
+          "negative": 0.3458428864486545,
+          "objective": 0.3809021675454013,
+          "positive": 0.4389122941401762
+        }
+      },
+      "tfidf_logreg": {
+        "macro_f1": 0.7196240620122127,
+        "accuracy": 0.7360373149462583,
+        "macro_f1_ci95": [
+          0.7116706548043208,
+          0.7265098785421352
+        ],
+        "f1": {
+          "negative": 0.8059554681212555,
+          "objective": 0.6880199122289906,
+          "positive": 0.6648968056863921
+        }
+      }
+    },
+    "tfidf_logreg_minus": {
+      "polar_phrases": {
+        "mean": 0.42956189269374373,
+        "ci95": [
+          0.41929603497667345,
+          0.4385120592552231
+        ]
+      },
+      "review_words": {
+        "mean": 0.3759816595762319,
+        "ci95": [
+          0.3656565295787642,
+          0.38637566676451046
+        ]
+      },
+      "hu_liu": {
+        "mean": 0.33107161263413537,
+        "ci95": [
+          0.3215239815799233,
+          0.33989860656295423
+        ]
+      }
+    },
+    "classifier_wins": true
+  },
+  "aspects": {
+    "sentences": 8931,
+    "aspects": {
+      "soundness": {
+        "section": "Correctness",
+        "sentences": 2675,
+        "marked": 1388,
+        "precision": 0.7600864553314121,
+        "recall": 0.394392523364486,
+        "balanced_accuracy": 0.6705818115543658,
+        "balanced_accuracy_ci95": [
+          0.6563439631649505,
+          0.6852587903375086
+        ]
+      },
+      "clarity": {
+        "section": "Clarity",
+        "sentences": 3685,
+        "marked": 1850,
+        "precision": 0.7172972972972973,
+        "recall": 0.36010854816824966,
+        "balanced_accuracy": 0.6302067712248034,
+        "balanced_accuracy_ci95": [
+          0.6183326036615848,
+          0.6427213465658289
+        ]
+      },
+      "novelty": {
+        "section": "Relation to Prior Work",
+        "sentences": 2571,
+        "marked": 299,
+        "precision": 0.6521739130434783,
+        "recall": 0.07584597432905485,
+        "balanced_accuracy": 0.5297468865355967,
+        "balanced_accuracy_ci95": [
+          0.5239427608380509,
+          0.5354675015778149
+        ]
+      }
+    },
+    "rules_beat_chance": [
+      "soundness",
+      "clarity",
+      "novelty"
+    ]
+  }
+}

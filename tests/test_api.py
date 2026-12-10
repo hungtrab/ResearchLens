@@ -286,3 +286,25 @@ def test_the_card_and_the_paper_view_show_sentences_in_one_order(app_config, pap
         ("P2", {"text": named, "label": "objective"}), ("P4", {"text": plain, "label": "objective"}), ("P6", None)]
     assert [s["text"] for s in paper["citation_sentences"]] == [named, plain, opinion, references]
     assert item["citation_labels"] == paper["citation_labels"] == {"positive": 1, "objective": 3}
+
+
+def test_neurips_reviews_and_sentence_labels_reach_the_paper_view(app_config):
+    """Crawled NeurIPS reviews carry sections and no score, and the labels of PeerRead aspect sentences show next to
+    their sentence. Both files are optional."""
+    data = app_config["data_dir"]
+    row = dict(hash="abc", title="Graph neural network benchmarks", paper_id="P2", url="https://example.org/abc",
+               reviews=[{"Strengths": "The benchmark is broad.", "Weaknesses": "No new method is proposed."}])
+    (data / "neurips_reviews.jsonl").write_text(json.dumps(row) + "\n")
+    (data / "review_sentence_labels.json").write_text(json.dumps(
+        {"r1": {"The evaluation is strong and the experiments are convincing.": "positive"}}))
+    with TestClient(create_app(**app_config)) as client:
+        reviews = client.get("/api/papers/P2/reviews").json()["items"]
+        assert [r["source"] for r in reviews if "sections" in r] == ["NeurIPS 2020"]
+        crawled = next(r for r in reviews if "sections" in r)
+        assert crawled["observed_label"] is None and crawled["sections"]["Weaknesses"] == "No new method is proposed."
+        evidence = client.get("/api/papers/P1/reviews").json()["items"][0]["analysis"]["evidence"]
+        assert [e["label"] for e in evidence] == ["positive"]
+        assert client.get("/api/reviews", params={"limit": 100}).json()["total"] == 6
+        items = client.post("/api/recommendations", json={"seeds": ["P1"], "method": "ppr", "limit": 5}).json()["items"]
+        counted = {i["id"]: (i["review_count"], i["review_labels"]) for i in items}
+        assert counted.get("P2") == (2, {"positive": 1})

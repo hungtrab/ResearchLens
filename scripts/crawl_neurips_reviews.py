@@ -75,7 +75,8 @@ def main():
         except httpx.HTTPStatusError:
             missing.append(key)
             continue
-        rows.append(dict(hash=key, title=title, paper_id=corpus.get(title_key(title)), reviews=reviews))
+        rows.append(dict(hash=key, title=title, paper_id=corpus.get(title_key(title)), url=review_url(key),
+                         reviews=reviews))
         if n % 100 == 0:
             print(f"{n}/{len(papers)} pages", flush=True)
     path = ROOT / "data/neurips_reviews.jsonl"

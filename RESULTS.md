@@ -183,6 +183,28 @@ In our corpus, Semantic Scholar gives a citation sentence for 4,340 of the 13,35
 
 Source: [citation_sentiment.json](artifacts/citation_sentiment.json).
 
+## Sentences of NeurIPS 2020 reviews, labeled by their section
+
+7,271 reviews of 1,898 papers, crawled from the proceedings. The test set holds the sentences of 379 papers. The section labels a sentence: Strengths positive, Weaknesses negative, Summary and Contributions objective. Intervals come from a bootstrap over test papers. Classifier minus each word list, macro F1: athar's polar phrases **+0.430 [0.419, 0.439]**; our review words **+0.376 [0.366, 0.386]**; lexicon of hu and liu **+0.331 [0.322, 0.340]**.
+
+| Method | Macro F1 | 95% interval | F1 positive | F1 negative | F1 objective |
+|---|---|---|---|---|---|
+| Most common label | 0.213 | [0.210, 0.218] | 0.000 | 0.640 | 0.000 |
+| Athar's polar phrases | 0.290 | [0.283, 0.298] | 0.381 | 0.042 | 0.447 |
+| Our review words | 0.344 | [0.335, 0.352] | 0.383 | 0.182 | 0.466 |
+| Lexicon of Hu and Liu | 0.389 | [0.382, 0.395] | 0.439 | 0.346 | 0.381 |
+| TF-IDF + logistic regression | 0.720 | [0.712, 0.727] | 0.665 | 0.806 | 0.688 |
+
+The aspect rules on the test sentences of three sections, sentence by sentence. Chance gives a balanced accuracy of 0.5.
+
+| Aspect | Section | Sentences | Precision | Recall | Balanced accuracy | 95% interval |
+|---|---|---|---|---|---|---|
+| soundness | Correctness | 2,675 | 0.760 | 0.394 | 0.671 | [0.656, 0.685] |
+| clarity | Clarity | 3,685 | 0.717 | 0.360 | 0.630 | [0.618, 0.643] |
+| novelty | Relation to Prior Work | 2,571 | 0.652 | 0.076 | 0.530 | [0.524, 0.535] |
+
+Source: [review_sections.json](artifacts/review_sections.json), [neurips_crawl.json](artifacts/neurips_crawl.json).
+
 ## Opinion mining of peer reviews
 
 PeerRead ICLR 2017 reviews, 1,082 training, 123 development and 115 test, split by paper. Labels from the reviewer's score: up to 4 critical, 5 or 6 mixed, from 7 positive. Intervals come from a bootstrap over test papers. Development macro F1 of the classifier: 0.447; of the aspect rules, 0.436 with our lexicon and 0.322 with the lexicon of Hu and Liu (2004).
@@ -255,6 +277,7 @@ Source: [results.json](artifacts/results.json), [review_predictions.jsonl](artif
 | Conference catalog papers, with an abstract | 132,097, 74,513 |
 | Catalog search, median and 95th percentile ms, one minute load average | 41.7, 145.1, 2.5 |
 | Catalog URLs checked against robots.txt, disallowed | 391, 0 |
+| NeurIPS review URLs checked against robots.txt, disallowed | 1,899, 0 |
 
 ## Largest communities
 

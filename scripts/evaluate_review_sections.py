@@ -36,7 +36,7 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
-from sklearn.metrics import f1_score
+from sklearn.metrics import accuracy_score, f1_score
 
 from researchlens.reviews import ASPECTS, sentences_of, word_score
 from scripts.collect import RAW
@@ -73,7 +73,7 @@ def polarity_test(train, test):
     predictions = {"majority": np.array([majority] * len(test)),
                    **{name: np.array([rule(r["text"]) for r in test]) for name, rule in word_lists.items()},
                    "tfidf_logreg": classifier(train).predict([r["text"] for r in test])}
-    summary = {name: {"macro_f1": macro_f1(gold, p),
+    summary = {name: {"macro_f1": macro_f1(gold, p), "accuracy": float(accuracy_score(gold, p)),
                       "macro_f1_ci95": cluster_interval(lambda i, p=p: macro_f1(gold[i], p[i]), test),
                       "f1": dict(zip(LABELS, f1_score(gold, p, labels=LABELS, average=None, zero_division=0).tolist()))}
                for name, p in predictions.items()}

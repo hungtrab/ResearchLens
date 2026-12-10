@@ -116,6 +116,20 @@ def check_citations(papers):
     return sum(len(s["contexts"]) for s in sentences)
 
 
+def check_neurips_reviews():
+    """The crawled NeurIPS 2020 reviews are the ones the crawl summary and the test of review sentences describe. The
+    reviews stay out of the repository, so a clone has them only after make reviews."""
+    if not (ROOT / "data/neurips_reviews.jsonl").exists():
+        return None
+    crawl, tested, papers = load("artifacts/neurips_crawl.json"), load("artifacts/review_sections.json"), rows(
+        "data/neurips_reviews.jsonl")
+    assert crawl["file_sha256"] == sha("data/neurips_reviews.jsonl")
+    assert len(papers) == crawl["pages"] == sum(tested["papers"].values())
+    assert sum(len(p["reviews"]) for p in papers) == crawl["reviews"] == tested["reviews"]
+    assert sorted(p["paper_id"] for p in papers if p["paper_id"]) == crawl["papers_in_corpus"]
+    return crawl["reviews"]
+
+
 def check_catalog():
     manifest = load("data/conferences/manifest.json")
     papers = rows("data/conferences/papers.jsonl")
@@ -142,13 +156,14 @@ def main():
     check_means(results)
     check_models()
     catalog = check_catalog()
-    fresh, sentences = check_fresh(papers), check_citations(papers)
+    fresh, sentences, neurips = check_fresh(papers), check_citations(papers), check_neurips_reviews()
     print(json.dumps(dict(verified=True, papers=len(papers), reviews=len(reviews), test3_tasks=tasks,
                           test3_hidden_links=hidden, catalog_papers=catalog, tasks_2026=fresh,
-                          citation_sentences=sentences,
+                          citation_sentences=sentences, neurips_reviews=neurips,
                           checks=["ids", "reviews", "data hashes", "review splits", "embedding vectors",
                                   "Test 3 split", "means of saved rows", "walk choice", "model signals",
-                                  "conference catalog", "papers of 2026", "citation sentences"]), indent=2))
+                                  "conference catalog", "papers of 2026", "citation sentences",
+                                  "NeurIPS reviews"]), indent=2))
 
 
 if __name__ == "__main__":

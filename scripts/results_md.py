@@ -323,7 +323,10 @@ def collection():
             ["Catalog search, median and 95th percentile ms, one minute load average",
              f"{catalog['latency']['p50_ms']:.1f}, {catalog['latency']['p95_ms']:.1f}, "
              f"{max(catalog['latency']['load_average_1min']):.1f}"],
-            ["Catalog URLs checked against robots.txt, disallowed", f"{robots['urls']}, {len(robots['disallowed'])}"]]
+            ["Catalog URLs checked against robots.txt, disallowed",
+             f"{robots['catalog']['urls']}, {len(robots['catalog']['disallowed'])}"],
+            ["NeurIPS review URLs checked against robots.txt, disallowed",
+             f"{robots['reviews']['urls']:,}, {len(robots['reviews']['disallowed'])}"]]
     communities = [[c["size"], ", ".join(c["terms"]), c["central"]["title"].replace(" - ", ": ")]
                    for c in g["community_summaries"]]
     leaders = [[i, f"{h['title']} ({h['year']})", f"{a['title']} ({a['year']})"]
@@ -364,6 +367,32 @@ def arxiv():
             source("arxiv_crawl.json", "temporal_recovery_arxiv.json")]
 
 
+def review_sections():
+    result = load("review_sections.json")
+    polarity, aspects = result["polarity"], result["aspects"]["aspects"]
+    names = {"majority": "Most common label", "polar_phrases": "Athar's polar phrases",
+             "review_words": "Our review words", "hu_liu": "Lexicon of Hu and Liu",
+             "tfidf_logreg": "TF-IDF + logistic regression"}
+    rows = [[label, f3(s["macro_f1"]), "[{:.3f}, {:.3f}]".format(*s["macro_f1_ci95"]),
+             *(f3(s["f1"][k]) for k in ("positive", "negative", "objective"))]
+            for k, label in names.items() for s in [polarity["summary"][k]]]
+    differences = "; ".join(f"{names[k].lower()} {span(d)}" for k, d in polarity["tfidf_logreg_minus"].items())
+    aspect_rows = [[aspect, a["section"], f"{a['sentences']:,}", f3(a["precision"]), f3(a["recall"]),
+                    f3(a["balanced_accuracy"]), "[{:.3f}, {:.3f}]".format(*a["balanced_accuracy_ci95"])]
+                   for aspect, a in aspects.items()]
+    return ["## Sentences of NeurIPS 2020 reviews, labeled by their section",
+            f"{result['reviews']:,} reviews of {sum(result['papers'].values()):,} papers, crawled from the proceedings. "
+            f"The test set holds the sentences of {result['papers']['test']} papers. The section labels a sentence: "
+            "Strengths positive, Weaknesses negative, Summary and Contributions objective. Intervals come from a "
+            f"bootstrap over test papers. Classifier minus each word list, macro F1: {differences}.",
+            table(["Method", "Macro F1", "95% interval", "F1 positive", "F1 negative", "F1 objective"], rows),
+            "The aspect rules on the test sentences of three sections, sentence by sentence. Chance gives a balanced "
+            "accuracy of 0.5.",
+            table(["Aspect", "Section", "Sentences", "Precision", "Recall", "Balanced accuracy", "95% interval"],
+                  aspect_rows),
+            source("review_sections.json", "neurips_crawl.json")]
+
+
 def render():
     sha = load("results.json")["corpus_sha256"]
     parts = ["# ResearchLens evaluation results",
@@ -371,7 +400,7 @@ def render():
              "The files hold the per task rows behind each mean. `make evaluate` reruns the experiments, "
              f"`make results` rewrites this page. Corpus snapshot SHA-256: `{sha}`.",
              *main_results(), *paired(), *walks(), *cut_years(), *fresh_test(), *learners(), *rankers(),
-             *citation_sentiment(), *opinion_and_search(),
+             *citation_sentiment(), *review_sections(), *opinion_and_search(),
              *collection(), *arxiv()]
     return "\n\n".join(parts) + "\n"
 
