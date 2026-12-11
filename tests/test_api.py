@@ -226,7 +226,8 @@ def test_opinion_predicts_a_reviewer_score(client):
     assert 1 <= prediction["rating"] <= 10
 
 
-@pytest.mark.parametrize("text", ["fuck", "zzxvv knzzx pvzzx wwzzx"])
+@pytest.mark.parametrize("text", ["fuck", "zzxvv knzzx pvzzx wwzzx",
+                                  "The sky is blue and the weather is pleasant today."])
 def test_opinion_skips_prediction_without_enough_words_or_vocabulary(client, text):
     response = client.post("/api/opinion", json={"text": text})
     assert response.status_code == 200

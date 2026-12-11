@@ -3,7 +3,7 @@
 \setmainfont{Latin Modern Roman}
 \setsansfont{Latin Modern Sans}
 \setmonofont{Latin Modern Mono}
-\usepackage[margin=2.4cm]{geometry}
+\usepackage[margin=2.2cm]{geometry}
 \usepackage{graphicx,booktabs,tabularx,array,amsmath,amssymb}
 \usepackage{caption,subcaption,float,placeins,enumitem}
 \usepackage[titles]{tocloft}
@@ -300,7 +300,7 @@ Packaging & uv lock file, Docker & Reproducible install, one command start\\\bot
 \end{tabularx}
 \end{table}
 
-The interface follows the demo flow of our proposal (Figure~\ref{fig:demo}). A reader searches the corpus by words and meaning and saves the papers already read (a). The Library page ranks the rest of the corpus with learning to rank and shows each suggestion with its evidence (Figure~\ref{fig:recommendations}). The reader can switch to any other method of Section~\ref{sec:methods} and turn on MMR with the slider. The paper view shows the abstract, what citing papers say and the peer reviews (Figure~\ref{fig:opinion}), the link analysis scores and the Louvain community named by its terms (b), and the citations. The second tab of the search page searches the conference catalog and imports a paper into the corpus (c). The graph page draws the papers with the highest PageRank, as in Figure~\ref{fig:network}, and a click opens a paper. The dashboard shows the corpus, the test results, the named communities and the HITS hubs and authorities. A last page runs the classifier and the regression on any review a reader pastes in.
+The interface follows the demo flow of our proposal (Figure~\ref{fig:demo}). A reader searches the corpus by words and meaning and saves the papers already read (a). The Library page ranks the rest of the corpus with learning to rank and shows each suggestion with its evidence (Figure~\ref{fig:recommendations}). The reader can switch to any other method of Section~\ref{sec:methods} and turn on MMR with the slider. The paper view shows the abstract, what citing papers say and the peer reviews (Figure~\ref{fig:opinion}), the link analysis scores and the Louvain community named by its terms (b), and the citations. The second tab of the search page searches the conference catalog and imports a paper into the corpus (c). The graph page draws the papers with the highest PageRank, as in Figure~\ref{fig:network}, and a click opens a paper. The dashboard shows the corpus, the test results, the named communities and the HITS hubs and authorities. A last page runs the classifier and the regression on a review a reader pastes in, and declines text that names no part of a paper, which the models would still score as a review. When no paper holds the words of a query, search says so and offers arXiv, even when the search by meaning still lists papers.
 
 \begin{figure}[htbp]\centering
 \begin{minipage}[t]{0.42\linewidth}\vspace{0pt}

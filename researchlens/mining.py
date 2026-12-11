@@ -130,6 +130,11 @@ def ltr_reason(score, row):
         parts.append(f"cited by {plural(cited_by_saved, 'saved paper')}")
     if cites_saved:
         parts.append(f"cites {plural(cites_saved, 'saved paper')}")
+    if not (cociting or cited_by_saved or cites_saved):  # no graph evidence: show what the score rests on instead
+        shared = round(math.expm1(signal["shared_references"]))
+        if shared:
+            parts.append(f"shares references with the saved papers {plural(shared, 'time')}")
+        parts.append(f"title and abstract similarity {signal['content']:.2f} of the best")
     parts.append(f"{plural(int(signal['age']), 'year')} old")
     return f"Learning to rank score {score:.2f}. Signals: " + ", ".join(parts) + "."
 
@@ -255,7 +260,7 @@ class MiningEngine:
         result = {"total": len(indices), "items": items}
         if one_per_title and method != "pagerank":
             terms = set(re.findall(r"\w+", clean.lower())) - ENGLISH_STOP_WORDS
-            if len(terms) >= 3:
+            if terms:  # a short query too, so a word no paper holds is not shown as close matches by meaning
                 required = math.ceil(len(terms) * 2 / 3)
 
                 def close_match(i):

@@ -102,3 +102,14 @@ def test_without_cocitation_or_model_automatic_ranks_by_content_instead_of_an_em
     client.app.state.ltr = None
     result = client.post("/api/recommendations", json={"seeds": ["P4"]}).json()
     assert result["method"] == "content" and result["items"] and "no cocitation evidence" in result["notice"]
+
+
+def test_a_reason_without_graph_evidence_names_what_the_score_rests_on():
+    from researchlens.mining import ltr_reason
+    row = dict(cocitation=0, walk=0, content=0.48, personalized_pagerank=0.1, cited_by_saved=0, cites_saved=0,
+               shared_references=np.log1p(2), citation_count=np.log1p(40), age=2)
+    reason = ltr_reason(0.9, [row[s] for s in SIGNALS])
+    assert "shares references with the saved papers 2 times" in reason
+    assert "title and abstract similarity 0.48 of the best" in reason and reason.endswith("2 years old.")
+    linked = dict(row, cited_by_saved=1)
+    assert "similarity" not in ltr_reason(0.9, [linked[s] for s in SIGNALS])

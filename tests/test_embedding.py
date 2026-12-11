@@ -59,3 +59,12 @@ def test_the_app_searches_by_words_and_meaning_unless_the_model_is_missing(app_c
         assert client.get("/api/health").json()["embedding"] is False
         assert client.get("/api/search", params={"q": "sentiment"}).json()["method"] == "bm25"
         assert client.get("/api/search", params={"q": "sentiment", "method": "embedding"}).status_code == 422
+
+
+def test_a_word_no_paper_holds_is_not_shown_as_close_matches(app_config):
+    """The merged search still lists the papers closest in meaning, but flags that none holds the query's words, so
+    the app offers arXiv instead of passing them off as matches."""
+    with TestClient(create_app(**app_config)) as client:
+        nonsense = client.get("/api/search", params={"q": "zzzxqpaperunfindable", "year_min": 2017}).json()
+        assert nonsense["method"] == "bm25_embedding" and nonsense["has_close_matches"] is False
+        assert client.get("/api/search", params={"q": "graph"}).json()["has_close_matches"] is True

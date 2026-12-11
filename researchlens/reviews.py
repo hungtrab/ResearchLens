@@ -81,6 +81,8 @@ def review_prediction(model, text, rating_model):
     words = set(vectorizer.build_tokenizer()(vectorizer.build_preprocessor()(text)))
     if len(words) < 4 or not any(word in vectorizer.vocabulary_ for word in words - ENGLISH_STOP_WORDS):
         return None, "Add a full sentence about the paper, such as its methods or results."
+    if not ABOUT_A_PAPER.search(text.lower()):  # the models learned from reviews and score any text as one
+        return None, "This text does not read as a review of a paper. Add a sentence about its methods or results."
     return predict(model, text, rating_model), None
 
 
@@ -99,6 +101,12 @@ POS = {"good", "excellent", "strong", "novel", "clear", "interesting", "convinci
 NEG = {"weak", "unclear", "limited", "missing", "poor", "incorrect", "confusing", "insufficient", "flaw", "problem",
        "lack", "lacks"}
 NEGATIONS = {"no", "not", "never", "hardly", "isn", "doesn", "wasn"}
+# Words a review of a paper uses: the aspect beginnings, the opinion words and the names of a paper's parts.
+ABOUT_A_PAPER = re.compile("|".join(ASPECTS.values()) + r"|\b(?:" + "|".join(sorted(POS | NEG)) + r")\b"
+                           + r"|\b(?:paper|method|model|approach|result|author|propos|work|algorithm|analys|submission"
+                           r"|study|task|perform|accura|section|figure|table|related|cit|data|train|learn|network|label|paramet|bound"
+                           r"|sampl|loss|optim|featur|metric|compar|evaluat|test|claim|clarif|discuss|limitation"
+                           r"|equation|lemma|prior|baseline|literature|reader|presentation|framework|privacy)")
 
 
 def polarity(score):

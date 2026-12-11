@@ -66,7 +66,8 @@ make evaluate   # all experiments except the language models
 make rankers    # language models: a local Qwen2.5 GGUF model, and LLM_BASE_URL, LLM_API_KEY, LLM_MODEL for the LLM
 make figures    # figures in artifacts/figures/
 make results    # rewrites RESULTS.md from artifacts/
-make documents  # report and slides with XeLaTeX, copied to deliverables/
+make documents  # report and slides with XeLaTeX, copied to deliverables/, at most 25 and 15 pages
+make package    # the documents, then the submission ZIP in deliverables/; the ZIP is not committed
 make test       # pytest with coverage
 make verify     # data hashes, split disjointness and aggregate metrics
 ```
