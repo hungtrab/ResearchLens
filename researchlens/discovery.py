@@ -20,9 +20,18 @@ class ImportInput(BaseModel):
     source: Literal["catalog", "arxiv"] = "catalog"
 
 
+def _norm_doi(value):
+    return (value or "").lower().removeprefix("https://doi.org/")
+
+
 def same_paper(a, b):
-    if a.get("doi") and b.get("doi"):
-        return a["doi"].lower().removeprefix("https://doi.org/") == b["doi"].lower().removeprefix("https://doi.org/")
+    doi_a, doi_b = _norm_doi(a.get("doi")), _norm_doi(b.get("doi"))
+    if doi_a and doi_b:
+        if doi_a == doi_b:
+            return True
+        # An arXiv DOI and a publisher DOI can refer to the same paper; fall through to title+year check.
+        if not (doi_a.startswith("10.48550/arxiv.") or doi_b.startswith("10.48550/arxiv.")):
+            return False
     key = title_key(a["title"])
     return len(key) >= 20 and key == title_key(b["title"]) and a.get("year") == b.get("year")
 
@@ -40,7 +49,7 @@ def resolve_references(papers, aliases):
 
 
 def enrich(state, paper):
-    """Replace official metadata by the matching OpenAlex record, which carries the references.
+    """Replace official or arXiv metadata by the matching OpenAlex record, which carries the references.
     Returns the paper to import and a warning when no match was found."""
     try:
         matches = state.online.search(paper["title"][:500])["items"]
@@ -49,9 +58,16 @@ def enrich(state, paper):
     match = next((x for x in matches if same_paper(paper, x)), None)
     if not match:
         return paper, "Imported official metadata. No exact OpenAlex match was found for citation enrichment."
-    merged = dict(match, conference=paper["conference"], venue=paper["venue"], collection_topic=paper["conference"],
-                  official_url=paper["url"], pdf_url=paper.get("pdf_url") or match.get("pdf_url"))
-    merged["abstract"] = merged.get("abstract") or paper.get("abstract", "")
+    conference = paper.get("conference")
+    merged = dict(
+        match,
+        conference=conference or match.get("conference"),
+        venue=paper["venue"] if conference else (match.get("venue") if match.get("venue") != "Unknown venue" else paper["venue"]),
+        collection_topic=conference or paper.get("collection_topic") or match.get("collection_topic"),
+        official_url=paper["url"],
+        pdf_url=paper.get("pdf_url") or match.get("pdf_url"),
+    )
+    merged["abstract"] = merged.get("abstract") or paper.get("abstract") or ""
     return merged, None
 
 
@@ -124,7 +140,7 @@ def discovery_router():
             message = "Paper not found on arXiv" if body.source == "arxiv" else "Paper not found in conference catalog"
             raise HTTPException(404, message)
         warning = None
-        if body.source == "catalog" and body.enrich and p["source"] != "OpenAlex":
+        if body.enrich and p.get("source") != "OpenAlex":
             p, warning = enrich(state, p)
         # Build a new engine and swap it in only after the import is stored; imports run one at a time.
         with state.import_lock:

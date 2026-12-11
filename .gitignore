@@ -29,13 +29,6 @@ llm_api/
 !deliverables/*.pdf
 deliverables/*.zip
 data/raw/
-# Citation sentences from Semantic Scholar: its API license grants access and display, not sharing (make citations)
-data/citation_contexts.jsonl
-# Reviews of NeurIPS 2020: the proceedings state no license for them (make reviews)
-data/neurips_reviews.jsonl
-# Sheets to label by hand, with texts from both sources above, and their key (make label-sheets)
-data/hand_labels/
-data/hand_labels_key.json
 data/scifact/
 data/conferences/raw/
 data/conferences/papers.jsonl

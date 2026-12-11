@@ -76,9 +76,9 @@ def architecture():
     def arrow(a, b):
         ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=14, color="black", lw=1.3))
 
-    box(0.15, 2.5, 2.3, 1.5, "Web sources", "OpenAlex, arXiv and\nSemantic Scholar APIs\nConferences, PeerRead")
+    box(0.15, 2.5, 2.3, 1.5, "Web sources", "OpenAlex and arXiv APIs\nConference indexes\nPeerRead paper list")
     box(3.0, 2.5, 2.45, 1.5, "Crawlers", "robots.txt, cache\nResume, deduplicate")
-    box(6.05, 2.5, 2.5, 1.5, "Mining core", "Link analysis\nRecommenders\nOpinion mining", key=True)
+    box(6.05, 2.5, 2.5, 1.5, "Mining core", "Link analysis\nRecommenders\nLearning to rank", key=True)
     box(9.15, 2.5, 2.6, 1.5, "Web app", "FastAPI, browser UI\nSQLite library")
     box(3.0, 0.2, 2.45, 1.3, "Conference catalog", "SQLite FTS5 index\nImport into corpus")
     box(6.05, 0.2, 2.5, 1.3, "Experiments", "Hidden citation tests\nBootstrap intervals")

@@ -1,4 +1,4 @@
-.PHONY: install run test collect citations reviews label-sheets hand-labels fresh arxiv conferences evaluate rankers figures results screenshots documents verify docker package clean
+.PHONY: install run test collect fresh arxiv conferences evaluate rankers figures results screenshots documents verify docker package clean
 
 install:
 	uv sync --frozen --extra dev
@@ -10,23 +10,6 @@ test:
 # Data collection from the web. Responses are cached, so a second run reads the cache.
 collect:
 	uv run python scripts/collect.py --per-topic 400
-# Citation sentences from Semantic Scholar, about one request a second, so a first run takes about an hour, then their
-# labels. The API license grants access and display, not sharing, so the repository holds only the results.
-citations:
-	uv run python -m scripts.collect_citations
-	uv run python -m scripts.evaluate_citations
-# Reviews of NeurIPS 2020, one page a second, so a first run takes about 40 minutes, then the test of the review
-# rules fixed before the crawl, see scripts/evaluate_review_sections.py, and the checks of its labels that came after
-# it. The proceedings state no license for the reviews, so the repository holds only the results.
-reviews:
-	uv run python -m scripts.crawl_neurips_reviews
-	uv run python -m scripts.evaluate_review_sections
-	uv run python -m scripts.check_review_labels
-# Labels by hand under the protocol of scripts/hand_labels.py: draw the sheets, then score them once filled in.
-label-sheets:
-	uv run python -m scripts.hand_labels sheets
-hand-labels:
-	uv run python -m scripts.hand_labels score
 # Papers of 2026 for the test fixed before they were fetched; see scripts/collect_fresh.py.
 fresh:
 	uv run python -m scripts.collect_fresh

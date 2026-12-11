@@ -220,7 +220,7 @@ Source: [temporal_recovery_fresh_2026.json](artifacts/temporal_recovery_fresh_20
 
 ## Learners for the learning to rank model
 
-Same candidates, signals and 2,006 training tasks. Validation uses the 233 tasks of cut year 2018, scored by models trained on the cut years 2010 to 2016, so that no citing paper is on both sides, and a hidden paper outside the candidates counts as missed, as in the tests. Gradient boosting and both XGBoost models are within noise of logistic regression there, so the app takes the simplest, logistic regression. The last three rows change its inputs; the sentiment signals count the positive and negative citation sentences about a candidate, an ablation we fixed before the sentences had labels. Every model is then refit on all cut years for the tests.
+Same candidates, signals and 2,006 training tasks. Validation uses the 233 tasks of cut year 2018, scored by models trained on the cut years 2010 to 2016, so that no citing paper is on both sides, and a hidden paper outside the candidates counts as missed, as in the tests. Gradient boosting and both XGBoost models are within noise of logistic regression there, so the app takes the simplest, logistic regression. The last two rows change its inputs. Every model is then refit on all cut years for the tests.
 
 | Learner | Validation | Test 1 | Test 2 | Test 3 |
 |---|---|---|---|---|
@@ -230,14 +230,12 @@ Same candidates, signals and 2,006 training tasks. Validation uses the 233 tasks
 | XGBoost, ranking objective | 0.233 | 0.276 | 0.145 | 0.254 |
 | Logistic regression, without the ranks | 0.227 | 0.272 | 0.139 | 0.291 |
 | Logistic regression, with two embedding signals | 0.240 | 0.272 | 0.171 | 0.242 |
-| Logistic regression, with two sentiment signals | 0.239 | 0.266 | 0.152 | 0.249 |
 | Walk score alone | 0.212 |  |  |  |
 | Gradient boosting − app model | 0.000 [−0.014, 0.014] | −0.009 [−0.026, 0.007] | −0.005 [−0.016, 0.007] | −0.013 [−0.038, 0.010] |
 | XGBoost classifier − app model | −0.007 [−0.021, 0.008] | −0.010 [−0.029, 0.008] | −0.008 [−0.019, 0.004] | −0.018 [−0.044, 0.007] |
 | XGBoost, ranking objective − app model | −0.004 [−0.016, 0.008] | +0.004 [−0.013, 0.021] | −0.009 [−0.019, 0.002] | +0.010 [−0.015, 0.035] |
 | Logistic regression, without the ranks − app model | **−0.011 [−0.021, −0.001]** | 0.000 [−0.013, 0.014] | **−0.015 [−0.024, −0.006]** | **+0.047 [0.025, 0.071]** |
 | Logistic regression, with two embedding signals − app model | +0.002 [−0.009, 0.013] | 0.000 [−0.010, 0.010] | **+0.017 [0.008, 0.027]** | −0.002 [−0.020, 0.017] |
-| Logistic regression, with two sentiment signals − app model | +0.002 [−0.005, 0.008] | −0.006 [−0.017, 0.004] | −0.002 [−0.008, 0.004] | +0.005 [−0.010, 0.021] |
 | Walk score alone − app model | **−0.025 [−0.045, −0.006]** |  |  |  |
 
 Source: [ltr_learners.json](artifacts/ltr_learners.json).
@@ -259,86 +257,6 @@ Every ranker reorders the same candidates, the first 100 papers of rank fusion. 
 | LLM − learning to rank | +0.008 [−0.016, 0.031] | **−0.025 [−0.043, −0.008]** | **+0.078 [0.045, 0.111]** |
 
 Source: [slm_ranker_pool100.json](artifacts/slm_ranker_pool100.json), [llm_ranker_graph_pool100.json](artifacts/llm_ranker_graph_pool100.json).
-
-## Sentiment of citation sentences
-
-Athar's corpus holds 8,736 citation sentences of the ACL Anthology labeled by hand (280 negative, 7,627 objective, 829 positive). The sentences about 38 of the 194 cited papers, 1,664 sentences, are held out. Intervals come from a bootstrap over the held out cited papers. Classifier minus polar phrases, macro F1: +0.058 [−0.001, 0.122].
-
-| Method | Macro F1 | 95% interval | Accuracy | F1 positive | F1 negative |
-|---|---|---|---|---|---|
-| Most common label | 0.313 | [0.309, 0.317] | 0.886 | 0.000 | 0.000 |
-| Athar's polar phrases | 0.483 | [0.428, 0.530] | 0.837 | 0.448 | 0.090 |
-| TF-IDF + logistic regression | 0.541 | [0.486, 0.591] | 0.868 | 0.491 | 0.202 |
-
-In our corpus, Semantic Scholar gives a citation sentence for 4,340 of the 13,358 citation links and for 1,276 of the 2,116 cited papers. The classifier, fit on all of Athar's sentences, labels its 10,380 sentences 451 negative, 8,753 objective, 1,176 positive. Of the 5,790 suggestions of learning to rank in the three tests, 76.8% have a citation sentence and 67.9% a positive or negative one.
-
-Source: [citation_sentiment.json](artifacts/citation_sentiment.json).
-
-## Sentences of NeurIPS 2020 reviews, labeled by their section
-
-7,271 reviews of 1,898 papers, crawled from the proceedings. The test set holds the sentences of 379 papers. The section labels a sentence: Strengths positive, Weaknesses negative, Summary and Contributions objective. Intervals come from a bootstrap over test papers. Classifier minus each word list, macro F1: Athar's polar phrases **+0.430 [0.419, 0.439]**; Our review words **+0.376 [0.366, 0.386]**; Lexicon of Hu and Liu **+0.331 [0.322, 0.340]**.
-
-| Method | Macro F1 | 95% interval | F1 positive | F1 negative | F1 objective |
-|---|---|---|---|---|---|
-| Most common label | 0.213 | [0.210, 0.218] | 0.000 | 0.640 | 0.000 |
-| Athar's polar phrases | 0.290 | [0.283, 0.298] | 0.381 | 0.042 | 0.447 |
-| Our review words | 0.344 | [0.335, 0.352] | 0.383 | 0.182 | 0.466 |
-| Lexicon of Hu and Liu | 0.389 | [0.382, 0.395] | 0.439 | 0.346 | 0.381 |
-| TF-IDF + logistic regression | 0.720 | [0.712, 0.727] | 0.665 | 0.806 | 0.688 |
-
-The aspect rules on the test sentences of three sections, sentence by sentence. Chance gives a balanced accuracy of 0.5.
-
-| Aspect | Section | Sentences | Precision | Recall | Balanced accuracy | 95% interval |
-|---|---|---|---|---|---|---|
-| soundness | Correctness | 2,675 | 0.760 | 0.394 | 0.671 | [0.656, 0.685] |
-| clarity | Clarity | 3,685 | 0.717 | 0.360 | 0.630 | [0.618, 0.643] |
-| novelty | Relation to Prior Work | 2,571 | 0.652 | 0.076 | 0.530 | [0.524, 0.535] |
-
-Source: [review_sections.json](artifacts/review_sections.json), [neurips_crawl.json](artifacts/neurips_crawl.json).
-
-## Checks added after the test of review sentences
-
-None of these was fixed in advance. On PeerRead reviews scored low (1 or 2) or high (4 or 5) on an aspect, the sign of the aspect sentences against that score, from the word rules and from the classifier's labels; chance gives a balanced accuracy of 0.5.
-
-| Aspect | PeerRead score | Word rules, low / high | Balanced accuracy | Classifier, low / high | Balanced accuracy |
-|---|---|---|---|---|---|
-| novelty | originality | 20 / 24 | 0.463 [0.379, 0.539] | 27 / 30 | 0.537 [0.390, 0.687] |
-| soundness | soundness_correctness | 3 / 6 | 0.667 [0.500, 1.000] | 3 / 10 | 0.467 [0.188, 0.863] |
-| clarity | clarity | 7 / 46 | 0.512 [0.338, 0.713] | 5 / 45 | 0.344 [0.186, 0.599] |
-
-Share of positive minus negative aspect sentences against the reviewer's score, Spearman over 1,258 reviews: word rules 0.372 [0.323, 0.420], classifier 0.406 [0.360, 0.454], difference +0.033 [−0.017, 0.084]. Questions among the NeurIPS test sentences: Summary and Contributions 0.2%, Strengths 0.2%, Weaknesses 9.8%. Without the 1,171 questions, the classifier reaches macro F1 0.716 [0.708, 0.723].
-
-Source: [review_label_check.json](artifacts/review_label_check.json).
-
-## Opinion mining of peer reviews
-
-PeerRead ICLR 2017 reviews, 1,082 training, 123 development and 115 test, split by paper. Labels from the reviewer's score: up to 4 critical, 5 or 6 mixed, from 7 positive. Intervals come from a bootstrap over test papers. Development macro F1 of the classifier: 0.447; of the aspect rules, 0.436 with our lexicon and 0.322 with the lexicon of Hu and Liu (2004).
-
-| Method | Macro F1 | 95% interval | Accuracy |
-|---|---|---|---|
-| Majority label | 0.181 | [0.143, 0.220] | 0.374 |
-| Aspect rules, our lexicon | 0.443 | [0.348, 0.531] | 0.452 |
-| Aspect rules, Hu and Liu lexicon | 0.382 | [0.280, 0.472] | 0.409 |
-| TF-IDF + logistic regression | 0.469 | [0.369, 0.553] | 0.461 |
-
-## Aspect rules against PeerRead's aspect scores
-
-PeerRead scores aspects from 1 to 5 in 234 of the reviews, all splits. A score of 1 or 2 is low and 4 or 5 high. Balanced accuracy of the sign of the aspect sentences, over the low and high reviews where the rules give a sign; chance is 0.5. The last column is the Spearman correlation between the aspect score and the reviewer's overall score.
-
-| Our aspect | PeerRead aspect | Reviews with a score | With a sentence on it | Low / high with a sign | Balanced accuracy | Spearman with overall score |
-|---|---|---|---|---|---|---|
-| novelty | originality | 141 | 84 | 20 / 24 | 0.463 | 0.008 |
-| soundness | soundness correctness | 109 | 27 | 3 / 6 | 0.667 | -0.048 |
-| clarity | clarity | 118 | 76 | 7 / 46 | 0.512 | -0.004 |
-
-## Reviewer score from the review text
-
-The RMSE of the proposal, on the reviewer's score from 1 to 10. The penalty was chosen on the development reviews, where it reached RMSE 1.289. Ridge minus mean, RMSE: **−0.199 [−0.306, −0.080]**.
-
-| Method | RMSE | 95% interval | MAE |
-|---|---|---|---|
-| Mean training score | 1.609 | [1.406, 1.816] | 1.371 |
-| TF-IDF + ridge regression, penalty 0.3 | 1.409 | [1.218, 1.593] | 1.191 |
 
 ## Diversity on Test 3
 
@@ -364,7 +282,7 @@ MMR reranks the best 150 papers; diversity is one minus the mean TF-IDF cosine b
 | Embedding | 0.721 | [0.680, 0.763] | 0.686 | 32.1 |
 | BM25 + embedding, merged | 0.697 | [0.655, 0.739] | 0.657 | 30.6 |
 
-Source: [results.json](artifacts/results.json), [review_predictions.jsonl](artifacts/review_predictions.jsonl), [retrieval_per_query.jsonl](artifacts/retrieval_per_query.jsonl), [random_split.json](artifacts/random_split.json).
+Source: [results.json](artifacts/results.json), [retrieval_per_query.jsonl](artifacts/retrieval_per_query.jsonl), [random_split.json](artifacts/random_split.json).
 
 ## Collection and citation graph
 
@@ -382,7 +300,6 @@ Source: [results.json](artifacts/results.json), [review_predictions.jsonl](artif
 | Conference catalog papers, with an abstract | 132,097, 74,513 |
 | Catalog search, median and 95th percentile ms, one minute load average | 41.7, 145.1, 2.5 |
 | Catalog URLs checked against robots.txt, disallowed | 391, 0 |
-| NeurIPS review URLs checked against robots.txt, disallowed | 1,899, 0 |
 
 ## Largest communities
 

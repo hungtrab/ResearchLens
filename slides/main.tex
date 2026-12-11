@@ -63,7 +63,6 @@
 \textbf{Crawling.} OpenAlex and arXiv APIs within their terms, paper lists of seven conferences within robots.txt.\par
 \textbf{Structure mining.} Citations as hyperlinks for PageRank, HITS and cocitation.\par
 \textbf{Recommender.} Citing papers are users, cited papers are items.\par
-\textbf{Opinion mining.} Sentiment of citation sentences, labels and aspects of peer reviews.\par
 \textbf{Project type.} Hybrid: a method with its evaluation, and a system.
 \end{columns}
 \end{frame}
@@ -72,26 +71,25 @@
 \footnotesize
 \begin{tabular}{@{}R{3.2cm}R{3.3cm}R{7.3cm}@{}}\toprule
 \textbf{Proposal} & \textbf{Planned} & \textbf{Built}\\\midrule
-M1 Data and IE & OpenReview, arXiv, OpenAlex & OpenAlex harvester, Semantic Scholar client, arXiv, conference and review crawlers\\
+M1 Data and IE & OpenReview, arXiv, OpenAlex & OpenAlex harvester, arXiv and conference crawlers\\
 M2 IR and query & BM25, TF-IDF, search & BM25 merged with embedding search, SQLite FTS5 for the catalog\\
 M3 Graph mining & PageRank, HITS, communities & PageRank, personalized PageRank, HITS, cocitation, random walks, Louvain\\
 M4 Recommendation & Recommender, dashboard & Eight recommenders in one web app with a dashboard\\
-Evaluation & Precision@K, MAP, RMSE & P@10, MAP@10, nDCG@10, Hit@10; RMSE of the reviewer's score\\
+Evaluation & Precision@K, MAP, RMSE & P@10, MAP@10, nDCG@10, Hit@10; paired bootstrap\\
 Scope & 2,000 to 5,000 papers & 3,439 papers, and 132,097 in the conference catalog\\\bottomrule
 \end{tabular}
 \par\vspace{.15cm}
-\takeaway{Unlike the proposal: no OpenReview crawl, RMSE on the reviewer's score, no user study.}
+\takeaway{Unlike the proposal: no OpenReview crawl or opinion mining, ranking metrics instead of RMSE, no user study.}
 \end{frame}
 
 \begin{frame}{Where the data comes from}
 \par\vspace{.2cm}
 \begin{columns}[T,onlytextwidth]
-\column{.24\textwidth}\bigmetric{3,015}{papers}\par\vspace{.2cm}\footnotesize\textbf{Crawled: OpenAlex API.} Eight topic queries. Each paper comes with its references.
-\column{.24\textwidth}\bigmetric{98}{abstracts}\par\vspace{.2cm}\footnotesize\textbf{Crawled: arXiv API.} Title search for the 778 papers without an abstract.
-\column{.24\textwidth}\bigmetric{7,271}{peer reviews}\par\vspace{.2cm}\footnotesize\textbf{Crawled: NeurIPS 2020.} One review page per paper, eight sections, no scores. PeerRead adds 1,320 scored ICLR 2017 reviews.
-\column{.26\textwidth}\bigmetric{132,097}{catalog papers}\par\vspace{.2cm}\footnotesize\textbf{Crawled: conference lists.} 31 HTML pages and 24 ACL Anthology XML files. AAAI from 336 OpenAlex pages.
+\column{.31\textwidth}\bigmetric{3,015}{papers}\par\vspace{.2cm}\footnotesize\textbf{Crawled: OpenAlex API.} Eight topic queries. Each paper comes with its references. PeerRead adds 424 ICLR 2017 papers linked on OpenAlex.
+\column{.31\textwidth}\bigmetric{98}{abstracts}\par\vspace{.2cm}\footnotesize\textbf{Crawled: arXiv API.} Title search for the 778 papers without an abstract.
+\column{.33\textwidth}\bigmetric{132,097}{catalog papers}\par\vspace{.2cm}\footnotesize\textbf{Crawled: conference lists.} 31 HTML pages and 24 ACL Anthology XML files. AAAI from 336 OpenAlex pages.
 \end{columns}
-\source{The corpus: 3,439 papers and 13,358 citation links, without the 63 records that have no authors. No robots.txt rule blocks any of the 391 catalog pages or the 1,898 review pages.}
+\source{The corpus: 3,439 papers and 13,358 citation links, without the 63 records that have no authors. No robots.txt rule blocks any of the 391 catalog pages.}
 \end{frame}
 
 \begin{frame}{Citations work like hyperlinks, so we use link analysis}
@@ -225,19 +223,6 @@ The LLM sees each candidate with the papers that cite it together with a saved p
 \source{nDCG@10 on the same candidates and the median time per request. Only the LLM ran remotely.}
 \end{frame}
 
-\begin{frame}{Opinion mining: what citing papers and reviewers say}
-\begin{columns}[T,onlytextwidth]
-\column{.49\textwidth}\par\vspace{.05cm}
-\includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{said}
-\column{.48\textwidth}\par\vspace{.05cm}\raggedright
-\bigmetric{0.541}{macro F1 on held out citation sentences}\par\vspace{.05cm}
-\footnotesize Athar's 8,736 sentences labeled by hand. Polar phrases 0.483, within noise. Such sentences reach 76.8\% of suggestions, reviews 2.1\%.\par\vspace{.08cm}
-\bigmetric{0.720}{macro F1 on review sentences}\par\vspace{.05cm}
-\footnotesize 379 held out NeurIPS 2020 papers, each sentence labeled by its section. Word lists 0.389 at most.
-\end{columns}
-\source{TF-IDF and logistic regression throughout. PeerRead: macro F1 0.469 on score labels, RMSE 1.409.}
-\end{frame}
-
 \begin{frame}{The demo: a suggestion and its evidence}
 \begin{columns}[T,onlytextwidth]
 \column{.6\textwidth}\par\vspace{.05cm}
@@ -246,8 +231,8 @@ The LLM sees each candidate with the papers that cite it together with a saved p
 Learning to rank orders the suggestions. Each one shows
 \begin{itemize}
 \item its score and the signals behind it,
-\item papers that cite it together with a saved paper, each with a sentence and its label,
-\item the labels of its peer reviews, from the reviewers' scores,
+\item direct citation links to saved papers,
+\item papers that cite it together with a saved paper,
 \item a note when its title matches a saved paper.
 \end{itemize}
 \end{columns}
@@ -257,12 +242,12 @@ Learning to rank orders the suggestions. Each one shows
 \vspace*{-.3cm}
 \begin{columns}[T,onlytextwidth]
 \column{.585\textwidth}
-\takeaway{RQ1}\small Cocitation is the best classic link signal. P3 with a time weight beats it on Tests 1 and 2, not on Test 3.\par\vspace{.12cm}
-\takeaway{RQ2}\small Learning to rank beats rank fusion on Tests 1 and 2 in 24~ms, and the walk on Test 2 and on the papers of 2026. The LLM wins only on Test 3, in 122~s.\par\vspace{.12cm}
-\takeaway{Opinion mining}\small Macro F1 0.541 on citation sentences, within noise of polar phrases, and 0.720 on review sentences, above every word list. Citation sentences reach 76.8\% of suggestions. No gain as a ranking signal.
+\takeaway{RQ1}\small Cocitation is the best classic link signal. P3 with a time weight beats it on Tests 1 and 2, not on Test 3.\par\vspace{.15cm}
+\takeaway{RQ2}\small Learning to rank beats rank fusion on Tests 1 and 2 in 24~ms, and the walk on Test 2 and on the papers of 2026. The LLM wins only on Test 3, in 122~s.\par\vspace{.15cm}
+\takeaway{System}\small Runs on a laptop CPU with one command: search, save, recommend with citation evidence, explore the graph and import from the conference catalog.
 \column{.385\textwidth}
-\takeaway{Limits}\small No user study, so citations stand in for reading. Tests 1 to 3 were read many times. Citation labels come from one field. Section labels are unchecked.\par\vspace{.2cm}
-\takeaway{Next}\small A user study, our own labels for citation sentences, an OpenReview account.\par\vspace{.2cm}
+\takeaway{Limits}\small No user study, so citations stand in for reading. Tests 1 to 3 were read many times. The corpus covers eight topic queries.\par\vspace{.2cm}
+\takeaway{Next}\small A user study and a larger citation graph built from the conference catalog.\par\vspace{.2cm}
 \takeaway{Code and results}\footnotesize\href{\RepoURL}{github.com/hungtrab/ResearchLens} and its \href{\ResultsURL}{RESULTS.md}
 \end{columns}
 \end{frame}

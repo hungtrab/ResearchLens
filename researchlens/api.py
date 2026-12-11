@@ -8,7 +8,6 @@ import os
 import secrets
 import threading
 import time
-from collections import defaultdict
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
@@ -18,24 +17,18 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from researchlens import citations, embedding
+from researchlens import embedding
 from researchlens.arxiv import Arxiv
 from researchlens.catalog import Catalog, title_key
 from researchlens.discovery import discovery_router, resolve_references
 from researchlens.evaluation import results_table
 from researchlens.ltr import LTRModel
 from researchlens.mining import RECOMMEND_METHODS, SEARCH_METHODS, MiningEngine
-from researchlens.reviews import (LABELS, deduplicate, opinion, rating_label, review_prediction, train_model, train_rating_model,
-                                  uncut_sentences)
 from researchlens.sources import OpenAlex
 from researchlens.store import Store
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).parent / "static"
-
-
-class TextInput(BaseModel):
-    text: str = Field(min_length=1, max_length=30000)
 
 
 class RecommendationInput(BaseModel):
@@ -81,8 +74,8 @@ def paper_vectors(papers):
 
 
 def load(state, data, db_path=None):
-    """Everything the routes read: the corpus and its graph, the saved papers, the rankers, the reviews, the
-    arXiv records and the citation sentences."""
+    """Everything the routes read: the corpus and its graph, the saved papers, the rankers, the catalog and the
+    arXiv records."""
     path = data / "papers.jsonl"
     if not path.exists():
         raise RuntimeError("Missing corpus. Run: uv run python scripts/collect.py")
@@ -111,14 +104,6 @@ def load(state, data, db_path=None):
     state.data_dir = data
     state.catalog = Catalog(Path(state.store.path).with_name("conference-catalog.sqlite"))
     state.catalog.sync(data / "conferences/papers.jsonl")
-    path = data / "reviews.jsonl"
-    reviews = deduplicate(read_jsonl(path)) if path.exists() else []
-    state.reviews = defaultdict(list)
-    for r in reviews + neurips_reviews(data / "neurips_reviews.jsonl"):
-        state.reviews[r["paper_id"]].append(r)
-    # Labels of the aspect sentences of PeerRead reviews, from scripts/evaluate_review_sections.py.
-    path = data / "review_sentence_labels.json"
-    state.sentence_labels = json.loads(path.read_text()) if path.exists() else {}
     # arXiv records found by scripts/crawl_arxiv.py; shown with a paper, never fed to the rankers.
     path = data / "arxiv.jsonl"
     state.arxiv = {r["id"]: r for r in read_jsonl(path)} if path.exists() else {}
@@ -126,25 +111,6 @@ def load(state, data, db_path=None):
     state.abstract_notes = json.loads(path.read_text()) if path.exists() else {}
     crawl = ROOT / "artifacts/arxiv_crawl.json"
     state.arxiv_crawl = json.loads(crawl.read_text()) if crawl.exists() else None
-    citation_path = data / "citation_contexts.jsonl"
-    state.citation_contexts_loaded = citation_path.is_file()
-    state.sentences = citations.load(citation_path, state.engine.by_id)
-    state.model = train_model(reviews)
-    state.rating_model = train_rating_model(reviews)
-    state.review_count = len(reviews)
-
-
-def neurips_reviews(path):
-    """The NeurIPS 2020 reviews of corpus papers, from scripts/crawl_neurips_reviews.py. They have sections and no
-    score."""
-    rows = read_jsonl(path) if path.exists() else []
-    return [dict(id=f"{row['hash']}-{n}", paper_id=row["paper_id"], rating=None, sections=review,
-                 text="\n".join(review.values()), source="NeurIPS 2020", source_url=row["url"])
-            for row in rows if row["paper_id"] for n, review in enumerate(row["reviews"], 1)]
-
-
-def observed_label(review):
-    return rating_label(review["rating"]) if review["rating"] is not None else None
 
 
 def with_arxiv(items, arxiv):
@@ -156,30 +122,10 @@ def with_arxiv(items, arxiv):
     return items
 
 
-def with_reviews(items, reviews):
-    """How many reviews a suggested paper has, and how many of each label by the reviewers' own scores. The
-    classifier only labels a text that has no score, a pasted review."""
+def with_top_cociting(items, limit=3):
+    """Show up to three newest papers that cite the suggestion together with a saved paper."""
     for item in items:
-        mine = reviews.get(item["id"], [])
-        by_score = [rating_label(r["rating"]) for r in mine if r["rating"] is not None]
-        item["review_count"] = len(mine)
-        item["review_labels"] = {label: by_score.count(label) for label in LABELS if label in by_score}
-    return items
-
-
-def with_citations(items, sentences):
-    """Three papers of the evidence, each with its first whole sentence about the suggestion in the order of
-    citations.telling. Papers come in the order of their sentences, and those without one last. Also counts the
-    citation sentences of each label that the suggestion has."""
-    for item in items:
-        said = sentences.get(item["id"], [])
-        first = {}
-        for s in (s for s in said if s["readable"]):
-            first.setdefault(s["paper_id"], dict(text=s["text"], label=s["label"]))
-        place = {pid: i for i, pid in enumerate(first)}
-        evidence = sorted(item.get("cociting") or [], key=lambda c: place.get(c["paper_id"], len(place)))
-        item["cociting"] = [dict(c, sentence=first.get(c["paper_id"])) for c in evidence[:3]]
-        item["citation_labels"] = citation_labels(said)
+        item["cociting"] = (item.get("cociting") or [])[:limit]
     return items
 
 
@@ -196,17 +142,6 @@ def with_seed_citations(items, seeds, engine):
                                       direction=direction, source_url=source))
         item["direct_citations"] = links
     return items
-
-
-def citation_labels(said):
-    labels = [s["label"] for s in said]
-    return {label: labels.count(label) for label in citations.LABELS if label in labels}
-
-
-def citation_sentences(said, papers):
-    """What the corpus papers that cite a paper say about it, in the order of citations.telling."""
-    return [dict(s, title=papers[s["paper_id"]]["title"], year=papers[s["paper_id"]].get("year"))
-            for s in said if s["paper_id"] in papers]
 
 
 def with_title_notes(items, seeds, engine):
@@ -261,8 +196,8 @@ def create_app(data_dir=None, db_path=None):
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "papers": len(engine().ids), "review_model": app.state.model is not None,
-                "ltr_model": app.state.ltr is not None, "embedding": engine().vectors is not None}
+        return {"status": "ok", "papers": len(engine().ids), "ltr_model": app.state.ltr is not None,
+                "embedding": engine().vectors is not None}
 
     @app.get("/api/search")
     def search(q: str = Query("", max_length=500),
@@ -288,38 +223,11 @@ def create_app(data_dir=None, db_path=None):
         e = engine()
         p = e.by_id[known(pid)]
         arxiv = app.state.arxiv.get(pid)
-        said = app.state.sentences.get(pid, [])
         return dict(p, metrics=e.summary(e.pos[pid]), keywords=e.keywords(pid), arxiv=arxiv,
                     abstract_note=app.state.abstract_notes.get(p.get("doi")),
-                    citation_contexts_loaded=app.state.citation_contexts_loaded,
                     community=e.community_summary(e.communities[pid]),
                     references=[e.summary(e.pos[r]) for r in e.graph.successors(pid)],
-                    cited_by=[e.summary(e.pos[r]) for r in e.graph.predecessors(pid)],
-                    review_count=len(app.state.reviews[pid]), citation_sentences=citation_sentences(said, e.by_id),
-                    citation_labels=citation_labels(said))
-
-    @app.get("/api/papers/{pid}/reviews")
-    def paper_reviews(pid: str):
-        items = []
-        for r in app.state.reviews[known(pid)]:
-            analysis = opinion(r["text"])
-            labels, uncut = app.state.sentence_labels.get(r["id"], {}), uncut_sentences(r["text"])
-            analysis["evidence"] = [dict(f, label=labels.get(f["text"])) for f in analysis["evidence"]
-                                    if f["text"] in uncut]
-            items.append(dict(r, observed_label=observed_label(r), analysis=analysis))
-        return {"items": items}
-
-    @app.get("/api/reviews")
-    def reviews(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
-        rows = [r for rs in app.state.reviews.values() for r in rs]
-        items = [dict(r, title=engine().by_id[r["paper_id"]]["title"], observed_label=observed_label(r))
-                 for r in rows[offset:offset + limit]]
-        return {"total": len(rows), "items": items}
-
-    @app.post("/api/opinion")
-    def analyze(body: TextInput):
-        prediction, notice = review_prediction(app.state.model, body.text, app.state.rating_model)
-        return dict(opinion(body.text), prediction=prediction, prediction_notice=notice)
+                    cited_by=[e.summary(e.pos[r]) for r in e.graph.predecessors(pid)])
 
     @app.get("/api/graph")
     def graph(paper_id: str | None = None, limit: int = Query(70, ge=1, le=200)):
@@ -330,8 +238,7 @@ def create_app(data_dir=None, db_path=None):
 
     @app.get("/api/stats")
     def stats():
-        return dict(engine().stats(), reviews=app.state.review_count, benchmark_papers=app.state.benchmark_count,
-                    arxiv=app.state.arxiv_crawl)
+        return dict(engine().stats(), benchmark_papers=app.state.benchmark_count, arxiv=app.state.arxiv_crawl)
 
     @app.get("/api/facets")
     def facets():
@@ -377,7 +284,7 @@ def create_app(data_dir=None, db_path=None):
             result = e.recommend(body.seeds, body.limit, method, body.diversity)
         if result.get("cold_start"):
             method = "pagerank"  # an empty library is ranked by global PageRank, whatever the method
-        items = with_citations(with_reviews(with_arxiv(result["items"], s.arxiv), s.reviews), s.sentences)
+        items = with_top_cociting(with_arxiv(result["items"], s.arxiv))
         with_seed_citations(items, dict.fromkeys(body.seeds), e)
         result = dict(result, method=method, items=with_title_notes(items, body.seeds, e))
         if notice:

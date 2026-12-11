@@ -132,39 +132,10 @@ def fresh_test():
             source("temporal_recovery_fresh_2026.json")]
 
 
-def citation_sentiment():
-    result = load("citation_sentiment.json")
-    held, corpus = result["held_out"], result["corpus"]
-    names = {"majority": "Most common label", "polar_phrases": "Athar's polar phrases",
-             "tfidf_logreg": "TF-IDF + logistic regression"}
-    rows = [[label, f3(s["macro_f1"]), "[{:.3f}, {:.3f}]".format(*s["macro_f1_ci95"]), f3(s["accuracy"]),
-             f3(s["f1"]["positive"]), f3(s["f1"]["negative"])]
-            for k, label in names.items() for s in [held["summary"][k]]]
-    counts = ", ".join(f"{n:,} {label}" for label, n in sorted(result["label_counts"].items()))
-    labels = ", ".join(f"{n:,} {label}" for label, n in sorted(corpus["sentence_labels"].items()))
-    share = corpus["suggestions_with_sentences"] / corpus["suggestions"]
-    polar = corpus["suggestions_with_polar_sentences"] / corpus["suggestions"]
-    return ["## Sentiment of citation sentences",
-            f"Athar's corpus holds {result['sentences']:,} citation sentences of the ACL Anthology labeled by hand "
-            f"({counts}). The sentences about {held['cited_papers']['test']} of the "
-            f"{sum(held['cited_papers'].values())} cited papers, {held['sentences']['test']:,} sentences, are held out. "
-            "Intervals come from a bootstrap over the held out cited papers. Classifier minus polar phrases, macro F1: "
-            f"{span(held['tfidf_logreg_minus_polar_phrases'])}.",
-            table(["Method", "Macro F1", "95% interval", "Accuracy", "F1 positive", "F1 negative"], rows),
-            f"In our corpus, Semantic Scholar gives a citation sentence for {corpus['links_with_sentences']:,} of the "
-            f"{corpus['links']:,} citation links and for {corpus['cited_papers_with_sentences']:,} of the "
-            f"{corpus['cited_papers']:,} cited papers. The classifier, fit on all of Athar's sentences, labels its "
-            f"{corpus['sentences']:,} sentences {labels}. Of the {corpus['suggestions']:,} suggestions of learning to "
-            f"rank in the three tests, {100 * share:.1f}% have a citation sentence and {100 * polar:.1f}% a positive "
-            "or negative one.",
-            source("citation_sentiment.json")]
-
-
 def learners():
     labels = {"logistic": "Logistic regression (app)", "hgb": "Gradient boosting", "xgb": "XGBoost classifier",
               "xgb_rank": "XGBoost, ranking objective", "logistic_no_ranks": "Logistic regression, without the ranks",
-              "logistic_embedding": "Logistic regression, with two embedding signals",
-              "logistic_sentiment": "Logistic regression, with two sentiment signals"}
+              "logistic_embedding": "Logistic regression, with two embedding signals"}
     data = load("ltr_learners.json")
     result, tasks = data["learners"], data["tasks_per_cutoff"]
     rows = [[label, f3(result[k]["validation_ndcg"]), *(f3(result[k]["test"][s]["ndcg"]) for s in SUITES)]
@@ -181,9 +152,7 @@ def learners():
             f"trained on the cut years {first} to {last}, so that no citing paper is on both sides, and a hidden paper "
             "outside the candidates counts as missed, as in the tests. Gradient boosting and both XGBoost models are "
             "within noise of logistic regression there, so the app takes the simplest, logistic regression. The last "
-            "three rows change its inputs; the sentiment signals count the positive and negative citation sentences "
-            "about a candidate, an ablation we fixed before the sentences had labels. Every model is then refit on "
-            "all cut years for the tests.",
+            "two rows change its inputs. Every model is then refit on all cut years for the tests.",
             table(["Learner", "Validation", "Test 1", "Test 2", "Test 3"], rows), source("ltr_learners.json")]
 
 
@@ -256,13 +225,8 @@ def rankers():
             source("slm_ranker_pool100.json", "llm_ranker_graph_pool100.json")]
 
 
-def opinion_and_search():
+def diversity_and_search():
     results = load("results.json")
-    opinion = {s["method"]: s for s in results["opinion"]["summary"]}
-    names = {"majority": "Majority label", "aspect_lexicon": "Aspect rules, our lexicon",
-             "aspect_lexicon_hu_liu": "Aspect rules, Hu and Liu lexicon", "tfidf_logreg": "TF-IDF + logistic regression"}
-    rows = [[label, f3(opinion[k]["macro_f1"]), "[{:.3f}, {:.3f}]".format(*opinion[k]["macro_f1_ci95"]),
-             f3(opinion[k]["accuracy"])] for k, label in names.items()]
     search = {s["method"]: s for s in results["retrieval"]["summary"]}
     search_rows = [[label, f3(search[k]["ndcg_at_10"]), "[{:.3f}, {:.3f}]".format(*search[k]["ndcg_at_10_ci95"]),
                     f3(search[k]["map"]), f"{search[k]['latency_ms']:.1f}"]
@@ -273,37 +237,7 @@ def opinion_and_search():
     diversity = [[METHODS[r["method"]], f"{r['weight']:g}", f3(r["ndcg"]),
                   span(r["minus_no_mmr"]) if r["weight"] else "", f3(r["diversity"]), f"{100 * r['coverage']:.2f}%"]
                  for r in load("random_split.json")["diversity"]]
-    lexicons = results["opinion"]["lexicon_dev_macro_f1"]
-    sizes = results["opinion"]["split_sizes"]
-    rating = results["opinion"]["rating"]
-    by = {s["method"]: s for s in rating["summary"]}
-    scored = results["opinion"]["aspect_scores"]
-    aspect_rows = [[aspect, a["peerread_aspect"].replace("_", " "), a["reviews"], a["with_sentence"],
-                    f"{a['low']} / {a['high']}", f3(a["balanced_accuracy"]), f3(a["spearman_with_rating"])]
-                   for aspect, a in scored["aspects"].items()]
-    rating_rows = [[label, f3(by[k]["rmse"]), "[{:.3f}, {:.3f}]".format(*by[k]["rmse_ci95"]), f3(by[k]["mae"])]
-                   for k, label in (("train_mean", "Mean training score"),
-                                    ("tfidf_ridge", f"TF-IDF + ridge regression, penalty {rating['alpha']:g}"))]
-    return ["## Opinion mining of peer reviews",
-            f"PeerRead ICLR 2017 reviews, {sizes['train']:,} training, {sizes['dev']} development and {sizes['test']} "
-            "test, split by paper. Labels from the reviewer's score: up to 4 critical, 5 or 6 mixed, from 7 positive. "
-            f"Intervals come from a bootstrap over test papers. Development macro F1 of the classifier: "
-            f"{f3(results['opinion']['dev_macro_f1'])}; of the aspect rules, {f3(lexicons['ours'])} with our lexicon "
-            f"and {f3(lexicons['hu_liu'])} with the lexicon of Hu and Liu (2004).",
-            table(["Method", "Macro F1", "95% interval", "Accuracy"], rows),
-            "## Aspect rules against PeerRead's aspect scores",
-            f"PeerRead scores aspects from 1 to 5 in {scored['reviews']} of the reviews, all splits. A score of 1 or 2 is "
-            "low and 4 or 5 high. Balanced accuracy of the sign of the aspect sentences, over the low and high reviews "
-            "where the rules give a sign; chance is 0.5. The last column is the Spearman correlation between the aspect "
-            "score and the reviewer's overall score.",
-            table(["Our aspect", "PeerRead aspect", "Reviews with a score", "With a sentence on it",
-                   "Low / high with a sign", "Balanced accuracy", "Spearman with overall score"], aspect_rows),
-            "## Reviewer score from the review text",
-            "The RMSE of the proposal, on the reviewer's score from 1 to 10. The penalty was chosen on the development "
-            f"reviews, where it reached RMSE {f3(rating['dev_rmse'][str(rating['alpha'])])}. Ridge minus mean, RMSE: "
-            f"{span(rating['ridge_minus_mean_rmse'])}.",
-            table(["Method", "RMSE", "95% interval", "MAE"], rating_rows),
-            "## Diversity on Test 3",
+    return ["## Diversity on Test 3",
             "MMR reranks the best 150 papers; diversity is one minus the mean TF-IDF cosine between the ten papers of a "
             "list, and coverage the share of the corpus in at least one top ten.",
             table(["Ranker", "MMR weight", "nDCG@10", "Change from no MMR", "Diversity", "Corpus coverage"], diversity),
@@ -318,7 +252,7 @@ def opinion_and_search():
             f"and {f3(prefix['model_card'])} with it. The times were measured at a one minute load average of "
             f"{max(results['latency']['load_average_1min']):.1f} or less.",
             table(["Scoring", "nDCG@10", "95% interval", "MAP", "ms per query"], search_rows),
-            source("results.json", "review_predictions.jsonl", "retrieval_per_query.jsonl", "random_split.json")]
+            source("results.json", "retrieval_per_query.jsonl", "random_split.json")]
 
 
 def collection():
@@ -335,9 +269,7 @@ def collection():
              f"{catalog['latency']['p50_ms']:.1f}, {catalog['latency']['p95_ms']:.1f}, "
              f"{max(catalog['latency']['load_average_1min']):.1f}"],
             ["Catalog URLs checked against robots.txt, disallowed",
-             f"{robots['catalog']['urls']}, {len(robots['catalog']['disallowed'])}"],
-            ["NeurIPS review URLs checked against robots.txt, disallowed",
-             f"{robots['reviews']['urls']:,}, {len(robots['reviews']['disallowed'])}"]]
+             f"{robots['catalog']['urls']}, {len(robots['catalog']['disallowed'])}"]]
     communities = [[c["size"], ", ".join(c["terms"]), c["central"]["title"].replace(" - ", ": ")]
                    for c in g["community_summaries"]]
     leaders = [[i, f"{h['title']} ({h['year']})", f"{a['title']} ({a['year']})"]
@@ -378,61 +310,6 @@ def arxiv():
             source("arxiv_crawl.json", "temporal_recovery_arxiv.json")]
 
 
-def review_sections():
-    result = load("review_sections.json")
-    polarity, aspects = result["polarity"], result["aspects"]["aspects"]
-    names = {"majority": "Most common label", "polar_phrases": "Athar's polar phrases",
-             "review_words": "Our review words", "hu_liu": "Lexicon of Hu and Liu",
-             "tfidf_logreg": "TF-IDF + logistic regression"}
-    rows = [[label, f3(s["macro_f1"]), "[{:.3f}, {:.3f}]".format(*s["macro_f1_ci95"]),
-             *(f3(s["f1"][k]) for k in ("positive", "negative", "objective"))]
-            for k, label in names.items() for s in [polarity["summary"][k]]]
-    differences = "; ".join(f"{names[k]} {span(d)}" for k, d in polarity["tfidf_logreg_minus"].items())
-    aspect_rows = [[aspect, a["section"], f"{a['sentences']:,}", f3(a["precision"]), f3(a["recall"]),
-                    f3(a["balanced_accuracy"]), "[{:.3f}, {:.3f}]".format(*a["balanced_accuracy_ci95"])]
-                   for aspect, a in aspects.items()]
-    return ["## Sentences of NeurIPS 2020 reviews, labeled by their section",
-            f"{result['reviews']:,} reviews of {sum(result['papers'].values()):,} papers, crawled from the proceedings. "
-            f"The test set holds the sentences of {result['papers']['test']} papers. The section labels a sentence: "
-            "Strengths positive, Weaknesses negative, Summary and Contributions objective. Intervals come from a "
-            f"bootstrap over test papers. Classifier minus each word list, macro F1: {differences}.",
-            table(["Method", "Macro F1", "95% interval", "F1 positive", "F1 negative", "F1 objective"], rows),
-            "The aspect rules on the test sentences of three sections, sentence by sentence. Chance gives a balanced "
-            "accuracy of 0.5.",
-            table(["Aspect", "Section", "Sentences", "Precision", "Recall", "Balanced accuracy", "95% interval"],
-                  aspect_rows),
-            source("review_sections.json", "neurips_crawl.json")]
-
-
-def review_label_check():
-    """Checks added after the test of review sentences, by scripts/check_review_labels.py."""
-    check = load("review_label_check.json")
-
-    def accuracy(s):
-        return f"{f3(s['balanced_accuracy'])} [{f3(s['balanced_accuracy_ci95'][0])}, {f3(s['balanced_accuracy_ci95'][1])}]"
-
-    rows = [[aspect, a["peerread_aspect"], f"{a['word_rules']['low']} / {a['word_rules']['high']}",
-             accuracy(a["word_rules"]), f"{a['classifier']['low']} / {a['classifier']['high']}",
-             accuracy(a["classifier"])] for aspect, a in check["aspect_scores"].items()]
-    overall, asks = check["overall_score"], check["questions"]
-    rho = {k: f"{f3(overall[k]['spearman'])} [{f3(overall[k]['spearman_ci95'][0])}, "
-              f"{f3(overall[k]['spearman_ci95'][1])}]" for k in ("word_rules", "classifier")}
-    shares = ", ".join(f"{s} {100 * v:.1f}%" for s, v in asks["share_by_section"].items())
-    return ["## Checks added after the test of review sentences",
-            "None of these was fixed in advance. On PeerRead reviews scored low (1 or 2) or high (4 or 5) on an "
-            "aspect, the sign of the aspect sentences against that score, from the word rules and from the "
-            "classifier's labels; chance gives a balanced accuracy of 0.5.",
-            table(["Aspect", "PeerRead score", "Word rules, low / high", "Balanced accuracy",
-                   "Classifier, low / high", "Balanced accuracy"], rows),
-            f"Share of positive minus negative aspect sentences against the reviewer's score, Spearman over "
-            f"{overall['reviews']:,} reviews: word rules {rho['word_rules']}, classifier {rho['classifier']}, "
-            f"difference {span(overall['classifier_minus_word_rules'])}. Questions among the NeurIPS test sentences: "
-            f"{shares}. Without the {asks['questions']:,} questions, the classifier reaches macro F1 "
-            f"{f3(asks['macro_f1_without_questions'])} [{f3(asks['macro_f1_without_questions_ci95'][0])}, "
-            f"{f3(asks['macro_f1_without_questions_ci95'][1])}].",
-            source("review_label_check.json")]
-
-
 def render():
     sha = load("results.json")["corpus_sha256"]
     parts = ["# ResearchLens evaluation results",
@@ -440,8 +317,7 @@ def render():
              "The files hold the per task rows behind each mean. `make evaluate` reruns the experiments, "
              f"`make results` rewrites this page. Corpus snapshot SHA-256: `{sha}`.",
              *main_results(), *paired(), *walks(), *cut_years(), *fresh_test(), *learners(), *rankers(),
-             *citation_sentiment(), *review_sections(), *review_label_check(), *opinion_and_search(),
-             *collection(), *arxiv()]
+             *diversity_and_search(), *collection(), *arxiv()]
     return "\n\n".join(parts) + "\n"
 
 

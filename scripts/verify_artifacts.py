@@ -12,7 +12,6 @@ from researchlens.embedding import digest, paper_text
 from researchlens.evaluation import TEST_FILES
 from researchlens.ltr import SIGNALS
 from researchlens.mining import HALF_LIFE
-from researchlens.reviews import deduplicate
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,19 +29,12 @@ def sha(path):
     return hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
 
 
-def check_data(results, papers, reviews):
+def check_data(results, papers):
     ids = {p["id"] for p in papers}
     assert len(ids) == len(papers), "Duplicate paper ids"
-    assert all(r["paper_id"] in ids for r in reviews), "A review of a paper outside the corpus"
-    assert len(deduplicate(reviews)) == len(reviews), "Duplicate reviews"
     assert results["corpus_sha256"] == sha("data/papers.jsonl"), "The corpus changed since the evaluation"
-    assert results["reviews_sha256"] == sha("data/reviews.jsonl"), "The reviews changed since the evaluation"
     provenance = load("data/provenance.json")
-    for name in ("papers", "reviews"):
-        assert provenance["files"][name] == sha(f"data/{name}.jsonl"), f"{name}.jsonl differs from its provenance"
-    papers_in = {s: {r["paper_id"] for r in reviews if r["split"] == s} for s in ("train", "dev", "test")}
-    assert not (papers_in["train"] & papers_in["dev"] or papers_in["train"] & papers_in["test"]
-                or papers_in["dev"] & papers_in["test"]), "One paper has reviews in two review splits"
+    assert provenance["files"]["papers"] == sha("data/papers.jsonl"), "papers.jsonl differs from its provenance"
     vectors = np.load(ROOT / "artifacts/bge.npz")
     assert vectors["ids"].tolist() == [p["id"] for p in papers], "The embedding vectors do not follow the corpus"
     assert vectors["digests"].tolist() == [digest(paper_text(p)) for p in papers], "A text changed since embedding"
@@ -103,33 +95,6 @@ def check_fresh(papers):
     return run["tasks"]
 
 
-def check_citations(papers):
-    """Each citation sentence belongs to a citation link of the graph and has one label with its probability. The
-    sentences stay out of the repository, so a clone has them only after make citations."""
-    if not (ROOT / "data/citation_contexts.jsonl").exists():
-        return None
-    links = {(p["id"], r) for p in papers for r in p.get("references") or []}
-    sentences = rows("data/citation_contexts.jsonl")
-    assert len(sentences) == load("artifacts/citation_sentiment.json")["corpus"]["links_with_sentences"]
-    assert all((s["citing"], s["cited"]) in links and len(s["labels"]) == len(s["confidence"]) == len(s["contexts"])
-               for s in sentences)
-    return sum(len(s["contexts"]) for s in sentences)
-
-
-def check_neurips_reviews():
-    """The crawled NeurIPS 2020 reviews are the ones the crawl summary and the test of review sentences describe. The
-    reviews stay out of the repository, so a clone has them only after make reviews."""
-    if not (ROOT / "data/neurips_reviews.jsonl").exists():
-        return None
-    crawl, tested, papers = load("artifacts/neurips_crawl.json"), load("artifacts/review_sections.json"), rows(
-        "data/neurips_reviews.jsonl")
-    assert crawl["file_sha256"] == sha("data/neurips_reviews.jsonl")
-    assert len(papers) == crawl["pages"] == sum(tested["papers"].values())
-    assert sum(len(p["reviews"]) for p in papers) == crawl["reviews"] == tested["reviews"]
-    assert sorted(p["paper_id"] for p in papers if p["paper_id"]) == crawl["papers_in_corpus"]
-    return crawl["reviews"]
-
-
 def check_catalog():
     if not (ROOT / "data/conferences/papers.jsonl").is_file():
         return None
@@ -165,21 +130,20 @@ def check_reading_neighborhood(papers):
 
 def main():
     results = load("artifacts/results.json")
-    papers, reviews = rows("data/papers.jsonl"), rows("data/reviews.jsonl")
-    check_data(results, papers, reviews)
+    papers = rows("data/papers.jsonl")
+    check_data(results, papers)
     tasks, hidden = check_random_split(papers)
     check_means(results)
     check_models()
     neighborhood_papers, neighborhood_links = check_reading_neighborhood(papers)
     catalog = check_catalog()
-    fresh, sentences, neurips = check_fresh(papers), check_citations(papers), check_neurips_reviews()
-    optional = {"conference catalog": catalog, "citation sentences": sentences, "NeurIPS reviews": neurips}
-    print(json.dumps(dict(verified=True, papers=len(papers), reviews=len(reviews), test3_tasks=tasks,
+    fresh = check_fresh(papers)
+    optional = {"conference catalog": catalog}
+    print(json.dumps(dict(verified=True, papers=len(papers), test3_tasks=tasks,
                           test3_hidden_links=hidden, catalog_papers=catalog, tasks_2026=fresh,
-                          citation_sentences=sentences, neurips_reviews=neurips,
                           neighborhood_papers=neighborhood_papers, neighborhood_links=neighborhood_links,
                           optional_data_not_loaded=[name for name, value in optional.items() if value is None],
-                          checks=["ids", "reviews", "data hashes", "review splits", "embedding vectors",
+                          checks=["ids", "data hashes", "embedding vectors",
                                   "Test 3 split", "means of saved rows", "walk choice", "model signals",
                                   "papers of 2026", "reading neighborhood",
                                   *(name for name, value in optional.items() if value is not None)]), indent=2))

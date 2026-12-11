@@ -6,7 +6,7 @@ scripts/train_ltr.py trains the model on tasks built from older snapshots of the
 manual labels."""
 import pickle
 import warnings
-from functools import lru_cache
+from weakref import WeakKeyDictionary
 
 import numpy as np
 from sklearn.exceptions import InconsistentVersionWarning
@@ -15,19 +15,24 @@ from scipy.stats import rankdata
 SIGNALS = ("cocitation", "walk", "content", "personalized_pagerank", "cited_by_saved", "cites_saved",
            "shared_references", "citation_count", "age")
 POOL = 300  # candidates taken from the hybrid score
+_LINKS_CACHE: WeakKeyDictionary = WeakKeyDictionary()
 
 
-@lru_cache(maxsize=4)
 def citation_links(engine):
-    """References and citing papers inside the corpus, keyed by paper id. An engine never changes after it is built
-    (an import builds a new one), so the links are computed once per engine."""
+    """References and citing papers inside the corpus, keyed by paper id. Cached weakly per engine so replaced
+    engines after dynamic imports can be garbage-collected."""
+    cached = _LINKS_CACHE.get(engine)
+    if cached is not None:
+        return cached
     ids = set(engine.ids)
     refs = {p["id"]: set(p.get("references", [])) & ids for p in engine.papers}
     citers = {}
     for source, targets in refs.items():
         for target in targets:
             citers.setdefault(target, set()).add(source)
-    return refs, citers
+    result = (refs, citers)
+    _LINKS_CACHE[engine] = result
+    return result
 
 
 def candidates(engine, seeds, scores=None):

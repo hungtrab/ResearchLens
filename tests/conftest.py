@@ -48,17 +48,6 @@ def papers():
 
 
 @pytest.fixture
-def reviews():
-    return [
-        dict(id="r1", paper_id="P1", text="The evaluation is strong and the experiments are convincing.", rating=8, split="train"),
-        dict(id="r2", paper_id="P2", text="The evaluation is strong and the experiments are thorough.", rating=7, split="train"),
-        dict(id="r3", paper_id="P3", text="The evaluation is weak and the experiments are insufficient.", rating=3, split="train"),
-        dict(id="r4", paper_id="P4", text="The evaluation is weak and the experiments are missing.", rating=4, split="train"),
-        dict(id="r5", paper_id="P5", text="The evaluation describes experiments with balanced observations.", rating=5, split="test"),
-    ]
-
-
-@pytest.fixture
 def engine(papers):
     return MiningEngine(papers)
 
@@ -69,11 +58,10 @@ def vector_engine(papers):
 
 
 @pytest.fixture
-def app_config(tmp_path, papers, reviews):
+def app_config(tmp_path, papers):
     data = tmp_path / "corpus"
     data.mkdir()
-    for name, rows in [("papers", papers), ("reviews", reviews)]:
-        (data / f"{name}.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    (data / "papers.jsonl").write_text("".join(json.dumps(row) + "\n" for row in papers))
     return dict(data_dir=data, db_path=tmp_path / "state" / "test.sqlite")
 
 

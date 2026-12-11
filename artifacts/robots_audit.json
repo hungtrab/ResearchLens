@@ -13,13 +13,6 @@
     },
     "disallowed": []
   },
-  "reviews": {
-    "urls": 1899,
-    "hosts": {
-      "proceedings.neurips.cc": 1899
-    },
-    "disallowed": []
-  },
   "api_endpoints": {
     "https://api.openalex.org/works": true,
     "https://export.arxiv.org/api/query": false

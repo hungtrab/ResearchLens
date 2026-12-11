@@ -1,7 +1,7 @@
 """Screenshots of the running app for the report and slides, taken with a fresh browser profile.
 
 They follow the demo flow of the project plan: search, save papers, get recommendations with their evidence, open a
-paper with what citing papers say about it and its reviews, and search the conference catalog. Each image is one part of a page in a narrow window, so that
+paper with its link analysis and citations, and search the conference catalog. Each image is one part of a page in a narrow window, so that
 its text stays readable when printed. The run fails when the browser reports an error, so it also checks that the flow
 works from end to end.
 
@@ -17,10 +17,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "artifacts/screenshots"
 BASE = os.environ.get("RESEARCHLENS_BASE_URL", "http://127.0.0.1:8765").rstrip("/")
 # Three papers on graph neural networks from 2018 and 2019, which the search below returns among its first ten
-# results. All three cite the paper of the paper view, whose ICLR 2017 reviews then show in the first suggestion.
+# results. All three cite the focal paper of the paper view.
 LIBRARY = ("W2965857891", "W2788512147", "W2787740662")
 QUERY = "graph neural network attention heterogeneous link prediction semi-supervised"
-REVIEWED_PAPER = "W2519887557"  # Semi-Supervised Classification with Graph Convolutional Networks, three test reviews
+FOCAL_PAPER = "W2519887557"  # Semi-Supervised Classification with Graph Convolutional Networks
 NARROW, WIDE = 480, 780  # window widths in CSS pixels: a half page and a full page of the report
 
 
@@ -62,18 +62,10 @@ def main():
         page.locator("#results .save.saved").first.wait_for()
         region(page, page.locator(".tabs"), page.locator("#results .paper").nth(1), "search")
 
-        page.goto(f"{BASE}/#paper?id={REVIEWED_PAPER}")
+        page.goto(f"{BASE}/#paper?id={FOCAL_PAPER}")
         page.locator("aside h2", has_text="Link analysis").wait_for()
         region(page, page.locator("aside h2", has_text="Link analysis"),
                page.locator("aside a", has_text="Show its citations in the graph"), "paper")
-        page.get_by_role("link", name="Peer reviews", exact=False).click()
-        page.locator(".review .aspects").first.wait_for(timeout=60000)
-        review = page.locator(".review").first
-        region(page, review, review.locator(".aspects li").nth(1), "review", below=2)
-        page.get_by_role("link", name="Citation sentences", exact=False).click()
-        page.locator("ul.said li").first.wait_for()
-        region(page, page.locator("h2", has_text="What citing papers say"), page.locator("ul.said li").nth(1), "said",
-               below=4)  # the heading and two sentences, so that the slide can show them large
 
         page.goto(f"{BASE}/#search?q=citation%20recommendation&conference=ACL&source=catalog")
         page.locator("#results .paper").first.wait_for(timeout=60000)

@@ -98,7 +98,6 @@ def test_co_citation_cold_start_preserves_existing_influence_fallback(cocitation
 def test_api_cocitation_counts_empty_support_and_validation(app_config, cocitation_papers):
     path = app_config["data_dir"] / "papers.jsonl"
     path.write_text("".join(json.dumps(p) + "\n" for p in cocitation_papers))
-    (app_config["data_dir"] / "reviews.jsonl").unlink()
     with TestClient(create_app(**app_config)) as client:
         response = client.post("/api/recommendations", json={"method": "cocitation", "seeds": ["S1", "S2"], "limit": 10, "diversity": 1})
         assert response.status_code == 200

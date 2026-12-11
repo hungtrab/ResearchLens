@@ -1,6 +1,6 @@
 'use strict';
 // ResearchLens in the browser. One page; the part after # in the address picks the view:
-// #search, #library, #paper?id=..., #graph, #reviews and #dashboard.
+// #search, #library, #paper?id=..., #graph and #dashboard.
 
 const main = document.getElementById('main');
 const feedback = document.getElementById('feedback');
@@ -346,48 +346,6 @@ const METHODS = {
   popular: 'Popularity (PageRank)',
 };
 
-function labelCounts(labels) {
-  return Object.entries(labels || {}).map(([label, n]) => `${n} <span class="label ${label}">${label}</span>`).join(', ');
-}
-
-function reviewLine(item) {
-  if (!item.review_count) return '';
-  const counts = labelCounts(item.review_labels);
-  const what = counts ? `${counts} by the reviewers' scores` : `${item.review_count} with strengths and weaknesses`;
-  return `<p class="meta">Peer reviews: ${what}.</p>`;
-}
-
-function citationLine(item) {
-  if (!Object.keys(item.citation_labels || {}).length) return '';
-  return `<p class="meta">Citation sentences in the corpus: ${labelCounts(item.citation_labels)}. <a href="${href('paper', { id: item.id })}">Read them</a></p>`;
-}
-
-const LABEL_NOTE = 'A label from our classifier belongs to the sentence, which may also speak of other papers.';
-
-function quote(sentence, n = 160) {
-  if (!sentence) return '';
-  const chip = sentence.label
-    ? `<span class="label ${sentence.label}" title="${LABEL_NOTE}">${sentence.label}</span> ` : '';
-  // PDF glyph codes such as (cid:15) go, so does the hyphen of a line break before a ligature, as in "bene-ﬁt", and a
-  // sentence that starts after a comma of a list or inside a citation marker, as in "2018) both capture", starts at
-  // its first word
-  const text = sentence.text.replace(/\(cid:\d+\)\s*/g, '').replace(/-(?=[\ufb00-\ufb04])/g, '')
-    .replace(/^[\s,;:]*(\d{4}[a-z]?\))?[\s,;:]*/, '');
-  return `${chip}<q>${esc(short(text, n))}</q>`;
-}
-
-function saidList(said) {
-  // The first three sentences of each label in the order of the API, positive ones first, and the rest behind a click.
-  const first = said.some(s => s.label)
-    ? ['positive', 'negative', 'objective'].flatMap(label => said.filter(s => s.label === label).slice(0, 3))
-    : said.slice(0, 9);
-  const rest = said.filter(s => !first.includes(s));
-  const items = list => list.map(s =>
-    `<li>${quote(s, 300)} ${paperLink(s.paper_id, s.title, 90)} <span class="muted">${s.year || ''}</span></li>`).join('');
-  return `<ul class="plain said">${items(first)}</ul>` + (rest.length
-    ? `<details><summary>${rest.length} more sentences</summary><ul class="plain said">${items(rest)}</ul></details>` : '');
-}
-
 function titleNote(item) {
   return item.same_title_as_saved ? '<p class="meta">Same title as a saved paper, so it may be another version of it or a review of it.</p>' : '';
 }
@@ -395,7 +353,7 @@ function titleNote(item) {
 function evidence(item) {
   if (!item.cociting?.length) return '';
   const rows = item.cociting.map(c =>
-    `<li>${paperLink(c.paper_id, c.paper_title, 90)} cites this paper together with ${paperLink(c.seed_id, c.seed_title, 70)} from your library.${c.sentence ? '<div class="citation-quote">' + quote(c.sentence) + '</div>' : ''}</li>`);
+    `<li>${paperLink(c.paper_id, c.paper_title, 90)} cites this paper together with ${paperLink(c.seed_id, c.seed_title, 70)} from your library.</li>`);
   const more = item.cociting_count > rows.length ? `<li class="muted">and ${item.cociting_count - rows.length} more</li>` : '';
   return `<ul class="evidence">${rows.join('')}${more}</ul>`;
 }
@@ -482,48 +440,20 @@ function recommendationDetails(p) {
   const support = p.cociting_count
     ? `${plural(p.cociting_count, 'paper')} ${p.cociting_count === 1 ? 'cites' : 'cite'} both`
     : p.direct_citations?.length ? plural(p.direct_citations.length, 'direct citation') : '';
-  const reviews = p.review_count ? plural(p.review_count, 'peer review') : '';
   return `<div class="recommendation-details">
       <details>
         <summary><span>Why this paper?</span>${support ? ` <span class="citation-count">${support}</span>` : ''}</summary>
-        <div class="recommendation-evidence">${directEvidence(p)}${titleNote(p)}<p class="reason">${esc(p.reason)}</p>${evidence(p)}${citationLine(p)}${reviewLine(p)}</div>
+        <div class="recommendation-evidence">${directEvidence(p)}${titleNote(p)}<p class="reason">${esc(p.reason)}</p>${evidence(p)}</div>
       </details>
-      ${reviews ? `<a class="review-link" href="${href('paper', { id: p.id, section: 'peer-reviews' })}">${reviews}</a>` : ''}
     </div>`;
 }
 
 // ---------- one paper ----------
 
-function reviewBlock(r) {
-  if (r.sections) {
-    const part = (name, label) => r.sections[name]
-      ? `<p class="section"><span class="label ${label}">${name.toLowerCase()}</span> ${esc(short(r.sections[name], 400))}</p>` : '';
-    return `<article class="review">
-      <p class="meta">${r.source}, <a href="${r.source_url}" target="_blank" rel="noopener">review page</a></p>
-      ${part('Strengths', 'positive')}${part('Weaknesses', 'negative')}
-    </article>`;
-  }
-  const score = r.rating != null
-    && `Reviewer score ${r.rating} of 10, <span class="label ${r.observed_label}">${r.observed_label}</span>`;
-  const prediction = r.prediction
-    && `predicted <span class="label ${r.prediction.label}">${r.prediction.label}</span>, score ${r.prediction.rating}`;
-  // The aspect, and the label of the sentence when the classifier of review sentences has one
-  // (scripts/evaluate_review_sections.py). The sign of the word rules is not shown.
-  const aspects = r.analysis.evidence.map(e =>
-    `<li><span class="muted">${e.aspects.join(', ')}:</span> ${e.label ? `<span class="label ${e.label}">${e.label}</span> ` : ''}${esc(short(e.text, 240))}</li>`).join('');
-  return `<article class="review">
-    <p class="meta">${meta(score, prediction)}</p>
-    ${aspects ? `<ul class="aspects">${aspects}</ul>` : ''}
-    <p>${esc(short(r.text, 600))}</p>
-  </article>`;
-}
-
 async function showPaper(params, isCurrent) {
-  const path = '/papers/' + encodeURIComponent(params.get('id'));
-  const [p, reviews] = await Promise.all([api(path), api(path + '/reviews')]);
+  const p = await api('/papers/' + encodeURIComponent(params.get('id')));
   if (!isCurrent()) return;
   const m = p.metrics;
-  const said = p.citation_sentences || [];
   const abstract = p.abstract || p.arxiv?.abstract || '';
   const note = !abstract && p.abstract_note;
   const names = (p.authors || []).map(a => `<a href="${href('search', { author: a })}">${esc(a)}</a>`).join(', ');
@@ -536,25 +466,12 @@ async function showPaper(params, isCurrent) {
     p.year,
     p.arxiv && `<a href="https://arxiv.org/abs/${esc(p.arxiv.arxiv_id)}" target="_blank" rel="noopener">arXiv ${esc(p.arxiv.arxiv_id)}</a>`);
   const summary = note || p.abstract_source?.startsWith('ResearchLens summary');
-  const sections = { abstract: summary ? 'Summary' : 'Abstract' };
-  if (said.length) sections['citation-sentences'] = `Citation sentences (${said.length})`;
-  if (reviews.items.length) sections['peer-reviews'] = `Peer reviews (${reviews.items.length})`;
-  const section = Object.hasOwn(sections, params.get('section')) ? params.get('section') : 'abstract';
-  const sectionLink = (id, label) => `<a href="${href('paper', { id: p.id, section: id })}" ${id === section ? 'class="active" aria-current="true"' : ''}>${label}</a>`;
-  const content = {
-    abstract: note ? `<h2>Summary</h2><p>${esc(note.summary)}</p>
+  const abstractBlock = note ? `<h2>Summary</h2><p>${esc(note.summary)}</p>
       <p class="meta">Based on the publisher's abstract. <a href="${esc(note.url)}" target="_blank" rel="noopener">Read the original abstract</a></p>`
-      : `<h2>${summary ? 'Summary' : 'Abstract'}</h2>
+    : `<h2>${summary ? 'Summary' : 'Abstract'}</h2>
       <p>${abstract ? esc(abstract) : '<span class="muted">The collection does not have the abstract.</span>'}
         ${!p.abstract && abstract ? '<span class="muted">(from arXiv)</span>' : ''}</p>
-      ${summary ? `<p class="meta">${esc(p.abstract_source)}</p>` : ''}`,
-    'citation-sentences': `<h2>What citing papers say (${said.length})</h2>
-      ${said.length ? `<p class="meta">${labelCounts(p.citation_labels)}. Source: Semantic Scholar.</p>
-        <p class="meta">${LABEL_NOTE}</p>${saidList(said)}` : '<p class="muted">No citation sentences available.</p>'}`,
-    'peer-reviews': `<h2>Peer reviews (${reviews.items.length})</h2>
-      ${reviews.items.some(r => r.analysis.evidence.some(e => e.label)) ? '<p class="meta">Aspect labels come from a classifier trained on NeurIPS 2020 reviews. Its performance on ICLR 2017 reviews still needs validation.</p>' : ''}
-      ${reviews.items.length ? reviews.items.map(reviewBlock).join('') : '<p class="muted">No reviews available.</p>'}`,
-  };
+      ${summary ? `<p class="meta">${esc(p.abstract_source)}</p>` : ''}`;
   main.innerHTML = `
     <div class="page-heading paper-heading">
       <h1>${esc(p.title)}</h1>
@@ -564,12 +481,9 @@ async function showPaper(params, isCurrent) {
         ${p.url ? `<a class="button" href="${esc(p.url)}" target="_blank" rel="noopener">Open paper</a>` : ''}
         ${saveButton(p.id)}
       </div>
-      ${Object.keys(sections).length > 1 ? `<div class="tabs paper-sections" aria-label="On this page">
-        ${Object.entries(sections).map(([id, label]) => sectionLink(id, label)).join('')}
-      </div>` : ''}
     </div>
     <div class="columns paper-content">
-      <section class="reading-section">${content[section]}</section>
+      <section class="reading-section">${abstractBlock}</section>
       <aside class="paper-sidebar">
         <h2>Link analysis</h2>
         <dl>
@@ -581,8 +495,6 @@ async function showPaper(params, isCurrent) {
           ? `In a Louvain community of ${fmt(p.community.size)} papers, named by its terms ${esc(p.community.terms.join(', '))}.`
           : 'No citation links in the corpus, so it forms a community of its own.'}</p>
         <p><a href="${href('graph', { id: p.id })}">Show its citations in the graph</a></p>
-        ${!p.citation_contexts_loaded ? '<p class="meta">Citation sentence snapshot is not loaded.</p>'
-          : !said.length && (p.references.length || p.cited_by.length) ? '<p class="meta">No citation sentences in this snapshot for this paper.</p>' : ''}
         <details><summary>Keywords and topics</summary>
           <p>${p.keywords.map(k => esc(k.term)).join(', ') || 'No keywords available.'}</p>
           ${topics ? `<p>${topics}</p>` : ''}
@@ -611,50 +523,6 @@ async function showGraph(params, isCurrent) {
   drawGraph(document.getElementById('network'), graph, id, node => { location.hash = href('paper', { id: node.id }); });
 }
 
-// ---------- reviews ----------
-
-async function showReviews(params, isCurrent) {
-  const offset = Number(params.get('offset') || 0);
-  const page = await api('/reviews?limit=10&offset=' + offset);
-  if (!isCurrent()) return;
-  const pager = [
-    offset > 0 ? `<a class="button secondary" href="${href('reviews', { offset: Math.max(0, offset - 10) })}">Previous</a>` : '',
-    offset + 10 < page.total ? `<a class="button secondary" href="${href('reviews', { offset: offset + 10 })}">Next</a>` : '',
-  ].join(' ');
-  main.innerHTML = `
-    <h1>Reviews</h1>
-    <p class="lead">Paste a review to see its predicted score, sentiment and the sentences that discuss each aspect.</p>
-    <form id="analyze" class="analyze">
-      <textarea name="text" rows="5" placeholder="Paste a review to analyze it" required></textarea>
-      <button type="submit">Analyze</button>
-    </form>
-    <div id="analysis"></div>
-    <h2>Peer reviews (${fmt(page.total)})</h2>
-    ${page.items.map(r => `<article class="review">
-      <p class="meta">${paperLink(r.paper_id, r.title, 120)} · score ${r.rating} of 10,
-        <span class="label ${r.observed_label}">${r.observed_label}</span></p>
-      <p>${esc(short(r.text, 400))}</p></article>`).join('')}
-    <p>${pager}</p>`;
-  const form = document.getElementById('analyze');
-  form.onsubmit = async event => {
-    event.preventDefault();
-    const output = document.getElementById('analysis');
-    const button = form.querySelector('button');
-    const text = form.elements.text.value;
-    button.disabled = true;
-    try {
-      const result = await api('/opinion', { method: 'POST', body: JSON.stringify({ text }) });
-      output.innerHTML = result.prediction_notice
-        ? `<p class="empty muted" role="status">${esc(result.prediction_notice)}</p>`
-        : reviewBlock({ text, analysis: result, prediction: result.prediction });
-    } catch (error) {
-      output.innerHTML = `<p class="error" role="status">${esc(error.message)}</p>`;
-    } finally {
-      button.disabled = false;
-    }
-  };
-}
-
 // ---------- dashboard ----------
 
 const METRICS = { ndcg: 'nDCG@10', precision: 'P@10', map: 'MAP@10', hit: 'Hit@10' };
@@ -671,7 +539,6 @@ async function showDashboard(params, isCurrent) {
     <div class="tiles">
       <div><b>${fmt(s.papers)}</b>papers in the workspace</div>
       <div><b>${fmt(s.edges)}</b>citations in the workspace</div>
-      <div><b>${fmt(s.reviews)}</b>peer reviews</div>
       <div><b>${catalog.papers || catalog.catalog_snapshot_present ? fmt(catalog.papers) : 'Not loaded'}</b>conference catalog</div>
     </div>
     <section>
@@ -695,13 +562,10 @@ async function showDashboard(params, isCurrent) {
       <section><h2>HITS hubs</h2>${leaders(s.hubs)}</section>
       <section><h2>HITS authorities</h2>${leaders(s.authorities)}</section>
     </div>
-    <div class="columns even">
-      <section><h2>Review labels on the test reviews</h2>
-        ${table(results.opinion?.summary || [], [['method', 'Method'], ['macro_f1', 'Macro F1'], ['accuracy', 'Accuracy']])}
-        ${table(results.opinion?.rating?.summary || [], [['method', 'Score regression'], ['rmse', 'RMSE'], ['mae', 'MAE']])}</section>
-      <section><h2>Search on SciFact</h2>
-        ${table(results.retrieval?.summary || [], [['method', 'Method'], ['ndcg_at_10', 'nDCG@10'], ['map', 'MAP']])}</section>
-    </div>`;
+    <section>
+      <h2>Search on SciFact</h2>
+      ${table(results.retrieval?.summary || [], [['method', 'Method'], ['ndcg_at_10', 'nDCG@10'], ['map', 'MAP']])}
+    </section>`;
   const metric = document.getElementById('metric');
   const draw = () => {
     document.getElementById('tests').innerHTML = table(results.tests || [], [['label', 'Method'],
@@ -713,8 +577,7 @@ async function showDashboard(params, isCurrent) {
 
 // ---------- routing ----------
 
-const VIEWS = { search: showSearch, library: showLibrary, paper: showPaper, graph: showGraph, reviews: showReviews,
-  dashboard: showDashboard };
+const VIEWS = { search: showSearch, library: showLibrary, paper: showPaper, graph: showGraph, dashboard: showDashboard };
 
 async function route() {
   const [name, query] = location.hash.slice(1).split('?');

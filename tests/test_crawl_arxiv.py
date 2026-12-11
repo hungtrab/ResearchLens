@@ -65,6 +65,7 @@ def test_live_arxiv_results_can_be_saved_in_the_workspace(client, monkeypatch):
 
     monkeypatch.setattr(arxiv.httpx, "get", fetch)
     monkeypatch.setattr(arxiv, "INTERVAL", 0)
+    monkeypatch.setattr(client.app.state.online, "search", lambda *args, **kwargs: {"items": []})
     response = client.get("/api/arxiv/search", params={"q": "graph neur", "year_min": 2018})
     assert response.status_code == 200
     assert response.json()["total"] == 2
@@ -78,3 +79,21 @@ def test_live_arxiv_results_can_be_saved_in_the_workspace(client, monkeypatch):
     assert client.post(f"/api/library/{pid}").status_code == 200
     assert client.get("/api/library").json()["ids"] == [pid]
     assert client.get(f"/api/papers/{pid}").json()["abstract"] == first["abstract"]
+
+
+def test_arxiv_import_enriches_citations_from_openalex_when_matched(client, monkeypatch):
+    feed = FEED.replace("  <entry>", '  <totalResults xmlns="http://a9.com/-/spec/opensearch/1.1/">2</totalResults>\n  <entry>', 1)
+    monkeypatch.setattr(arxiv.httpx, "get", lambda url, **kwargs: httpx.Response(200, content=feed, request=httpx.Request("GET", url)))
+    monkeypatch.setattr(arxiv, "INTERVAL", 0)
+    matched = {
+        "id": "W999999", "title": "How Powerful are Graph Neural Networks?", "abstract": "", "year": 2018,
+        "authors": ["Keyulu Xu", "Stefanie Jegelka"], "venue": "ICLR", "doi": "https://doi.org/10.1234/iclr.2019.gin",
+        "url": "https://doi.org/10.1234/iclr.2019.gin", "pdf_url": None, "open_access": True, "topics": ["GNN"],
+        "collection_topic": "ICLR", "citations": 500, "references": ["P1", "P3"], "source": "OpenAlex",
+        "conference": "ICLR", "metadata_url": "https://api.openalex.org/works/W999999",
+    }
+    monkeypatch.setattr(client.app.state.online, "search", lambda *args, **kwargs: {"items": [matched]})
+    result = client.post("/api/discovery/import", json={"id": "arxiv-1810.00826", "source": "arxiv"})
+    assert result.status_code == 200 and result.json()["id"] == "W999999" and result.json()["warning"] is None
+    assert client.app.state.engine.graph.has_edge("W999999", "P1")
+    assert client.app.state.engine.by_id["W999999"]["abstract"].startswith("Graph Neural Networks")

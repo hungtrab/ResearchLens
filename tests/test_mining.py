@@ -5,7 +5,6 @@ import numpy as np
 import pytest
 
 from researchlens.mining import HALF_LIFE, MiningEngine, graph_metrics, query_parts, tokens
-from researchlens.reviews import opinion
 
 
 def ids(result):
@@ -171,29 +170,6 @@ def test_recommendation_rejects_invalid_options(engine, kwargs):
         engine.recommend(**kwargs)
 
 
-@pytest.mark.parametrize("text,label", [
-    ("The evaluation is strong.", "positive"),
-    ("The evaluation is not strong.", "critical"),
-    ("The evaluation is not weak.", "positive"),
-    ("The writing is unclear.", "critical"),
-    ("The evaluation is described.", "mixed"),
-])
-def test_opinion_polarity_and_negation(text, label):
-    result = opinion(text)
-    assert result["label"] == label
-    assert result["evidence"][0]["text"] == text
-
-
-def test_opinion_evidence_preserves_sentences_and_aspects():
-    text = "The experiments are thorough. The code is missing. A general observation."
-    result = opinion(text)
-    assert len(result["evidence"]) == 2
-    assert result["evidence"][0]["aspects"] == ["evaluation"]
-    assert result["evidence"][1]["aspects"] == ["reproducibility"]
-    assert all(e["text"] in text for e in result["evidence"])
-    assert opinion("")["evidence"] == []
-
-
 def test_empty_corpus_rejected():
     with pytest.raises(ValueError, match="paper"):
         MiningEngine([])
@@ -231,3 +207,16 @@ def test_and_uses_token_boundaries_in_multiline_query(engine):
     expected = ids(engine.search("graph AND retrieval"))
     assert expected and ids(engine.search("graph OR retrieval")) != expected
     assert ids(engine.search("graph\tAND\nretrieval")) == expected
+
+
+def test_lowercase_and_stays_natural_language_instead_of_boolean_and(engine):
+    assert query_parts("graph and retrieval")[3] is False
+    assert query_parts("graph AND retrieval")[3] is True
+    assert set(ids(engine.search("graph and retrieval"))) == set(ids(engine.search("graph retrieval")))
+
+
+def test_null_abstract_and_missing_year_are_handled_safely(papers):
+    papers[0]["abstract"] = None
+    papers[5]["year"] = None
+    eng = MiningEngine(papers)
+    assert eng.years[5] == pytest.approx(2019.0)  # median of [2017, 2018, 2019, 2020, 2021], not max (2021)

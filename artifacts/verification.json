@@ -1,31 +1,23 @@
 {
   "verified": true,
   "papers": 3439,
-  "reviews": 1320,
   "test3_tasks": 120,
   "test3_hidden_links": 434,
-  "catalog_papers": null,
+  "catalog_papers": 132097,
   "tasks_2026": 263,
-  "citation_sentences": null,
-  "neurips_reviews": null,
   "neighborhood_papers": 12,
   "neighborhood_links": 17,
-  "optional_data_not_loaded": [
-    "conference catalog",
-    "citation sentences",
-    "NeurIPS reviews"
-  ],
+  "optional_data_not_loaded": [],
   "checks": [
     "ids",
-    "reviews",
     "data hashes",
-    "review splits",
     "embedding vectors",
     "Test 3 split",
     "means of saved rows",
     "walk choice",
     "model signals",
     "papers of 2026",
-    "reading neighborhood"
+    "reading neighborhood",
+    "conference catalog"
   ]
 }

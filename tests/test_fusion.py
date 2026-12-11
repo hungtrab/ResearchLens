@@ -89,7 +89,6 @@ def test_an_unknown_method_is_rejected(fusion_engine, method):
 
 def test_the_api_ranks_with_the_walk_when_the_model_is_missing(app_config, fusion_papers):
     (app_config["data_dir"] / "papers.jsonl").write_text("".join(json.dumps(p) + "\n" for p in fusion_papers))
-    (app_config["data_dir"] / "reviews.jsonl").unlink()
     with TestClient(create_app(**app_config)) as client:
         client.app.state.ltr = None
         result = client.post("/api/recommendations", json={"seeds": ["S"]}).json()

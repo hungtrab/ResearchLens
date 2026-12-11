@@ -8,7 +8,7 @@ function drawGraph(svg, graph, focusId, onClick) {
   const width = 1000, height = 520, pad = 40;
   const xs = graph.nodes.map(n => n.x), ys = graph.nodes.map(n => n.y);
   const scale = (v, lo, hi, size) => pad + (hi > lo ? (v - lo) / (hi - lo) : 0.5) * (size - 2 * pad);
-  const maxRank = Math.max(...graph.nodes.map(n => n.pagerank));
+  const maxRank = Math.max(...graph.nodes.map(n => n.pagerank), 1e-12);
   const nodes = {};
   graph.nodes.forEach(n => {
     nodes[n.id] = { ...n,

@@ -241,6 +241,11 @@ def test_same_paper_doi_and_conservative_title_identity():
     assert same_paper(first, dict(title="GRAPH Structure Discovery in Research Papers!", year=2024))
     assert not same_paper(first, dict(first, year=2025))
     assert not same_paper(dict(title="Graph", year=2024), dict(title="Graph", year=2024))
+    # arXiv DOI paired with a publisher DOI falls through to title + year check; two distinct publisher DOIs do not.
+    assert same_paper(dict(first, doi="https://doi.org/10.48550/arXiv.2401.00001"),
+                      dict(first, doi="https://doi.org/10.1145/999999"))
+    assert not same_paper(dict(first, doi="https://doi.org/10.1145/111111"),
+                          dict(first, doi="https://doi.org/10.1145/999999"))
 
 
 def test_catalog_api_status_filters_and_benchmark_separation(client, app_config, catalog_rows):

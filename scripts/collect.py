@@ -1,7 +1,7 @@
-"""The API harvester: eight topic queries to OpenAlex, and the ICLR 2017 papers and reviews of PeerRead on GitHub.
+"""The API harvester: eight topic queries to OpenAlex, and the ICLR 2017 papers of PeerRead on GitHub.
 Each PeerRead paper is looked up on OpenAlex by its title, so that it joins the citation graph, and the records of
 one paper are merged. Every response is cached in data/raw, so a second run sends no request and writes the same
-files.
+file.
 
     uv run python scripts/collect.py
 """
@@ -19,7 +19,6 @@ from pathlib import Path
 import httpx
 
 from researchlens.catalog import title_key
-from researchlens.reviews import deduplicate
 from researchlens.sources import abstract
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,8 +29,6 @@ FIELDS = ("id,doi,title,publication_year,authorships,primary_location,abstract_i
           "cited_by_count,topics,open_access")
 PAGE = 200  # the largest page OpenAlex serves
 PEERREAD = "https://github.com/allenai/PeerRead/blob"
-# Scores from 1 to 5 that some PeerRead reviews give three aspects which our aspect rules also look for.
-ASPECT_SCORES = ("ORIGINALITY", "SOUNDNESS_CORRECTNESS", "CLARITY")
 AUTOCOMPLETE = "https://api.openalex.org/autocomplete/works"  # title lookups that cost no API credit
 
 
@@ -167,7 +164,7 @@ def openalex_works(ids):
 
 def peerread(papers):
     """Adds the ICLR 2017 papers of PeerRead to papers, each with the OpenAlex works that hold the same paper, and
-    returns their scored reviews and the PeerRead commit."""
+    returns the PeerRead commit."""
     tree = cached(RAW / "peerread-tree.json", "https://api.github.com/repos/allenai/PeerRead/git/trees/master",
                   {"recursive": 1})
     sha = tree["sha"]
@@ -178,7 +175,7 @@ def peerread(papers):
         url = f"https://raw.githubusercontent.com/allenai/PeerRead/{sha}/{path}"
         return path, cached(RAW / f"peerread-{path.split('/')[2]}-{Path(path).name}", url)
 
-    reviews, added = [], []
+    added = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
         for path, p in pool.map(fetch, files):
             url = f"{PEERREAD}/{sha}/{path}"
@@ -193,24 +190,11 @@ def peerread(papers):
                                "collection_topic": "peer review", "citations": 0, "references": [],
                                "source": "PeerRead"}
                 added.append(papers[pid])
-            for i, r in enumerate(p.get("reviews", [])):
-                # Only scored reviews: no author replies, meta reviews or public comments.
-                score, body = r.get("RECOMMENDATION"), r.get("comments", "").strip()
-                if score is None or not body or r.get("IS_META_REVIEW"):
-                    continue
-                try:
-                    score = float(score)
-                except (TypeError, ValueError):
-                    continue
-                reviews.append({"id": f"{pid}-r{i}", "paper_id": pid, "text": body, "rating": score,
-                                "aspect_scores": {k.lower(): int(r[k]) for k in ASPECT_SCORES if k in r},
-                                "split": path.split("/")[2], "source": "PeerRead ICLR 2017", "source_url": url})
     found = {wid for p in added for wid in openalex_matches(p)} - set(papers)
     for w in openalex_works(found):
         papers.setdefault(w["id"].rsplit("/", 1)[-1], dict(openalex_paper(w, "peer review"), source="PeerRead"))
-    reviews = deduplicate(reviews)
-    print("Unique scored reviews:", len(reviews), "OpenAlex works found for PeerRead papers:", len(found), flush=True)
-    return reviews, sha
+    print("OpenAlex works found for PeerRead papers:", len(found), flush=True)
+    return sha
 
 
 def write_jsonl(name, rows):
@@ -224,20 +208,19 @@ def write_jsonl(name, rows):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--per-topic", type=int, default=400)
-    parser.add_argument("--skip-reviews", action="store_true")
+    parser.add_argument("--skip-peerread", action="store_true")
     args = parser.parse_args()
     if not 1 <= args.per_topic <= 10000:
         parser.error("--per-topic must be between 1 and 10000")
     RAW.mkdir(parents=True, exist_ok=True)
     papers = harvest(args.per_topic)
-    reviews, sha = ([], None) if args.skip_reviews else peerread(papers)
-    records, kept = merge_duplicates(list(papers.values()))
+    sha = None if args.skip_peerread else peerread(papers)
+    records, _ = merge_duplicates(list(papers.values()))
     authored = drop_authorless(records)
-    reviews = [dict(r, paper_id=kept[r["paper_id"]]) for r in reviews]
-    files = {"papers": write_jsonl("papers", authored), "reviews": write_jsonl("reviews", reviews)}
+    files = {"papers": write_jsonl("papers", authored)}
     provenance = {"collected_at": datetime.now(timezone.utc).isoformat(), "papers": len(authored),
                   "dropped_without_authors": len(records) - len(authored),
-                  "reviews": len(reviews), "topics": TOPICS,
+                  "topics": TOPICS,
                   "selection": f"First {args.per_topic} relevance-ranked OpenAlex works per query, English, "
                                "publication date <= 2025-12-31; union with PeerRead ICLR 2017 and the OpenAlex "
                                "works of its papers; records with the same title and first author merged; records "

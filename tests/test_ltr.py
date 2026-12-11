@@ -113,3 +113,17 @@ def test_a_reason_without_graph_evidence_names_what_the_score_rests_on():
     assert "title and abstract similarity 0.48 of the best" in reason and reason.endswith("2 years old.")
     linked = dict(row, cited_by_saved=1)
     assert "similarity" not in ltr_reason(0.9, [linked[s] for s in SIGNALS])
+
+
+def test_citation_links_cache_does_not_leak_replaced_engines(papers):
+    import gc
+    import weakref
+    from researchlens.ltr import citation_links
+    from researchlens.mining import MiningEngine
+
+    temp = MiningEngine(papers)
+    ref = weakref.ref(temp)
+    citation_links(temp)
+    del temp
+    gc.collect()
+    assert ref() is None

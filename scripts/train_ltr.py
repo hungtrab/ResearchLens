@@ -9,22 +9,15 @@ progress report, and XGBoost score no better there than logistic regression, so 
 It is then refit on 2010-2018 and scored on the frozen tasks of Tests 1 to 3. Links hidden by Test 3 are removed from
 every training graph.
 
-One more ablation, fixed before the citation sentences had any label, adds two signals from them: the log of the
-number of positive and of negative sentences in which papers of the graph cite a candidate. Only links of the graph
-of a task count, so a hidden link gives no sentence. The app model stays as it is: the ablation only tells whether
-the opinions of citing papers would raise nDCG@10 on validation.
-
     uv run python -m scripts.train_ltr                     # the model of the app
-    uv run --with xgboost-cpu python -m scripts.train_ltr --compare-learners   # other learners and three ablations
+    uv run --with xgboost-cpu python -m scripts.train_ltr --compare-learners   # other learners and two ablations
 
-Run scripts/embed_corpus.py first, for the embedding signals, and make citations, for the sentiment signals."""
+Run scripts/embed_corpus.py first, for the embedding signals."""
 import argparse
 import json
 import pickle
 import random
 import time
-from collections import Counter
-from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -34,7 +27,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from researchlens.evaluation import bootstrap_mean, cut_engine, engine_with_vectors, ranking_metrics, year
-from researchlens.ltr import SIGNALS, candidates, citation_links, with_ranks
+from researchlens.ltr import SIGNALS, candidates, with_ranks
 from scripts.evaluate_author_next import authors
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,10 +37,8 @@ WINDOW = 2
 MASKS = ("a", "b", "c")
 HGB = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=100, l2_regularization=1.0)
 APP_LEARNER = "logistic"  # the simplest learner within noise of the best on validation, see artifacts/ltr_learners.json
-LEARNERS = ("logistic", "hgb", "xgb", "xgb_rank", "logistic_no_ranks", "logistic_embedding", "logistic_sentiment")
-EXTRA = {"logistic_embedding": [len(SIGNALS), len(SIGNALS) + 1],  # the columns that an ablation adds to the signals
-         "logistic_sentiment": [len(SIGNALS) + 2, len(SIGNALS) + 3]}
-SENTENCES = ROOT / "data/citation_contexts.jsonl"  # labeled citation sentences, from make citations
+LEARNERS = ("logistic", "hgb", "xgb", "xgb_rank", "logistic_no_ranks", "logistic_embedding")
+EXTRA = {"logistic_embedding": [len(SIGNALS), len(SIGNALS) + 1]}  # the columns that an ablation adds to the signals
 
 
 def masked_tasks(papers, engine, cutoff, last, masks):
@@ -95,27 +86,14 @@ def learner(name):
     return XGBRanker(objective="rank:ndcg", **xgb) if name == "xgb_rank" else XGBClassifier(**xgb)
 
 
-@lru_cache(maxsize=1)
-def sentence_labels():
-    """The labels of the citation sentences of each link, as {(citing id, cited id): Counter of labels}."""
-    if not SENTENCES.exists():
-        return {}
-    return {(r["citing"], r["cited"]): Counter(r["labels"]) for r in map(json.loads, SENTENCES.read_text().splitlines())}
-
-
 def signals(engine, seeds):
-    """Candidate ids and their signals, followed by the signals of two ablations: the cosine similarity of a
-    candidate's bge-small vector to the mean vector of the library and to the closest saved paper, and the log of the
-    number of positive and of negative sentences in which papers of the graph cite the candidate."""
+    """Candidate ids and their signals, followed by the embedding ablation: the cosine similarity of a
+    candidate's bge-small vector to the mean vector of the library and to the closest saved paper."""
     ids, x = candidates(engine, seeds)
     mine, library = engine.vectors[[engine.pos[p] for p in ids]], engine.vectors[[engine.pos[s] for s in seeds]]
     profile = library.mean(axis=0)
     profile /= np.linalg.norm(profile) or 1
-    _, citers = citation_links(engine)
-    labels = sentence_labels()
-    said = np.array([[sum(labels.get((c, pid), Counter())[label] for c in citers.get(pid, ()))
-                      for label in ("positive", "negative")] for pid in ids], float).reshape(len(ids), 2)
-    return ids, np.column_stack([x, mine @ profile, (mine @ library.T).max(axis=1), np.log1p(said)])
+    return ids, np.column_stack([x, mine @ profile, (mine @ library.T).max(axis=1)])
 
 
 def inputs(name, x):
@@ -211,8 +189,6 @@ def main():
     parser.add_argument("--compare-learners", action="store_true",
                         help="compare other learners, and the app learner without the ranks or with embedding signals")
     args = parser.parse_args()
-    if args.compare_learners and not sentence_labels():
-        raise SystemExit("The sentiment ablation needs labeled citation sentences: run make citations first")
     start = time.time()
     papers = [json.loads(line) for line in (ROOT / "data/papers.jsonl").open() if line.strip()]
     split = [json.loads(line) for line in (ROOT / "artifacts/recommendation_split.jsonl").open() if line.strip()]

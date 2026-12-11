@@ -7,8 +7,8 @@ COPY researchlens ./researchlens
 ENV HF_HOME=/app/models
 RUN python -c "from researchlens.embedding import embed; embed(['warm up'])"
 ENV HF_HUB_OFFLINE=1
-COPY data/papers.jsonl data/reviews.jsonl data/provenance.json data/arxiv.jsonl data/abstract_notes.json \
-     data/review_sentence_labels.json data/reading_neighborhood.jsonl ./data/
+COPY data/papers.jsonl data/provenance.json data/arxiv.jsonl data/abstract_notes.json \
+     data/reading_neighborhood.jsonl ./data/
 # The crawled catalog (make conferences) is optional; without it the conference library page is empty.
 COPY data/conferences/ ./data/conferences/
 COPY artifacts/results.json artifacts/temporal_recovery.json artifacts/author_next.json artifacts/random_split.json \

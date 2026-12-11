@@ -51,7 +51,7 @@ def query_parts(query):
     excluded = []
     phrases = []
     for p in parts:
-        if p.upper() in {"AND", "OR"}:
+        if p in {"AND", "OR"}:
             continue
         if p.startswith("-") and len(p) > 1:
             excluded.append(p[1:].lower())
@@ -59,7 +59,7 @@ def query_parts(query):
             positive.append(p)
             if " " in p:
                 phrases.append(p.lower())
-    and_mode = any(part.upper() == "AND" for part in parts)
+    and_mode = any(part == "AND" for part in parts)
     return " ".join(positive), excluded, phrases, and_mode
 
 
@@ -154,8 +154,8 @@ class MiningEngine:
         if len(self.pos) != len(papers):
             raise ValueError("Paper IDs must be unique.")
         self.by_id = {p["id"]: p for p in papers}
-        self.texts = [p["title"] + " " + p.get("abstract", "") for p in papers]
-        weighted = [p["title"] + " " + p["title"] + " " + p.get("abstract", "") for p in papers]
+        self.texts = [p["title"] + " " + (p.get("abstract") or "") for p in papers]
+        weighted = [p["title"] + " " + p["title"] + " " + (p.get("abstract") or "") for p in papers]
         self.vectorizer = CountVectorizer(analyzer=tokens, max_features=60000)
         if not any(tokens(text) for text in weighted):
             raise ValueError("Corpus must contain indexable words.")
@@ -177,7 +177,8 @@ class MiningEngine:
         rows, cols = zip(*edges) if edges else ((), ())
         self.links = sp.csr_matrix((np.ones(len(edges)), (rows, cols)), shape=(n, n))  # links[q, c]: q cites c
         self.years = np.array([p.get("year") or 0 for p in papers], dtype=float)
-        self.years[self.years == 0] = self.years.max()
+        known_years = self.years[self.years > 0]
+        self.years[self.years == 0] = float(np.median(known_years)) if len(known_years) else 0.0
         self.pr = np.array([self.pagerank[pid] for pid in self.ids])
         self.features = self.vectorizer.get_feature_names_out()
 
