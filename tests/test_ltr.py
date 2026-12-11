@@ -89,12 +89,16 @@ def test_automatic_ranking_uses_content_for_isolated_papers(client):
     assert "no citation links" in result["notice"] and result["items"]
 
 
-@pytest.mark.parametrize("ltr_loaded", [True, False])
-def test_automatic_ranking_uses_content_when_no_paper_cites_a_saved_one(client, ltr_loaded):
-    """P4 cites P3 but no paper cites P4, so there is no cocitation and the walk reaches nothing: Automatic must not
-    return an empty list or rank without evidence, with or without the trained model."""
-    if not ltr_loaded:
-        client.app.state.ltr = None
+
+@needs_model
+def test_without_cocitation_automatic_keeps_learning_to_rank_and_says_why(client):
+    """P4 cites P3 but no paper cites P4: the walk reaches nothing, while learning to rank still reads the direct link."""
     assert client.post("/api/recommendations", json={"seeds": ["P4"], "method": "walk"}).json()["items"] == []
     result = client.post("/api/recommendations", json={"seeds": ["P4"]}).json()
-    assert result["method"] == "content" and "no citation links" in result["notice"] and result["items"]
+    assert result["method"] == "ltr" and result["items"] and "no cocitation evidence" in result["notice"]
+
+
+def test_without_cocitation_or_model_automatic_ranks_by_content_instead_of_an_empty_walk(client):
+    client.app.state.ltr = None
+    result = client.post("/api/recommendations", json={"seeds": ["P4"]}).json()
+    assert result["method"] == "content" and result["items"] and "no cocitation evidence" in result["notice"]

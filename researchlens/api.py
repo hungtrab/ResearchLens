@@ -345,13 +345,22 @@ def create_app(data_dir=None, db_path=None):
         e = engine()
         if any(seed not in e.pos for seed in body.seeds):
             raise HTTPException(422, "Unknown seed paper")
-        # The walk and the cocitation signals of learning to rank need a paper that cites a saved paper together
-        # with another one. Without such a paper they have no evidence, so Automatic ranks by content instead.
-        graph_missing = bool(body.seeds) and not e.cociting_papers(body.seeds)
-        fallback = "content" if graph_missing else "walk"
-        method = body.method or (fallback if graph_missing or s.ltr is None else "ltr")
-        notice = ("Saved papers have no citation links that lead to other papers in this collection. "
-                  "Suggestions use title and abstract similarity." if not body.method and graph_missing else None)
+        # Saved papers without any citation link leave only their text, so Automatic ranks by content. Learning to rank
+        # also reads direct links and shared references, and on single saved papers of the 2026 test that have links
+        # but no cocitation it beat content, so it stays the default there. The walk needs a paper that cites a saved
+        # paper together with another one; without the model and without such a paper Automatic ranks by content.
+        isolated = bool(body.seeds) and not any(e.graph.degree(seed) for seed in body.seeds)
+        cocited = bool(body.seeds) and bool(e.cociting_papers(body.seeds))
+        fallback = "walk" if cocited else "content"
+        method = body.method or ("content" if isolated else "ltr" if s.ltr is not None else fallback)
+        notice = None
+        if not body.method and isolated:
+            notice = "Saved papers have no citation links in this collection. Suggestions use title and abstract similarity."
+        elif not body.method and body.seeds and not cocited:
+            notice = ("No paper in this collection cites a saved paper together with another paper, so there is no "
+                      "cocitation evidence. " + ("Learning to rank uses the direct citation links, shared references and "
+                      "text. Choose Content to rank by title and abstract only." if method == "ltr" else
+                      "Suggestions use title and abstract similarity."))
         if body.method == "ltr" and s.ltr is None:
             raise HTTPException(422, "The learning to rank model is unavailable. Choose Automatic or another method.")
         try:
