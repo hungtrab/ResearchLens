@@ -364,6 +364,8 @@ def create_app(data_dir=None, db_path=None):
             method = fallback
             notice = "Learning to rank is unavailable. Automatic ranking used another method."
             result = e.recommend(body.seeds, body.limit, method, body.diversity)
+        if result.get("cold_start"):
+            method = "pagerank"  # an empty library is ranked by global PageRank, whatever the method
         items = with_citations(with_reviews(with_arxiv(result["items"], s.arxiv), s.reviews), s.sentences)
         with_seed_citations(items, dict.fromkeys(body.seeds), e)
         result = dict(result, method=method, items=with_title_notes(items, body.seeds, e))

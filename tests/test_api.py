@@ -77,7 +77,8 @@ def test_api_recommendation_and_coldstart(client):
     assert not result["cold_start"] and result["items"][0]["id"] == "P2"
     assert len(result["items"]) == 3
     assert all(p["id"] != "P1" for p in result["items"])
-    assert client.post("/api/recommendations", json={}).json()["cold_start"]
+    cold = client.post("/api/recommendations", json={}).json()
+    assert cold["cold_start"] and cold["method"] == "pagerank"
 
 
 def test_library_export_and_session_isolation(client, app_config):

@@ -111,7 +111,7 @@ Scope & 2,000 to 5,000 papers & 3,439 papers, and 132,097 in the conference cata
 \par\vspace{.3cm}
 \begin{columns}[T,onlytextwidth]
 \column{.31\textwidth}\bigmetric{214}{papers after 2020}\par\vspace{.2cm}\small\textbf{Test 1, temporal split.} The graph keeps papers up to 2020. Hide a third of each later paper's references.
-\column{.31\textwidth}\bigmetric{245}{authors}\par\vspace{.2cm}\small\textbf{Test 2, author history.} From what an author cited up to 2020, predict what the author cites first after 2020.
+\column{.31\textwidth}\bigmetric{245}{authors}\par\vspace{.2cm}\small\textbf{Test 2, author history.} From an author's papers up to 2020 and what they cite, predict what the author cites first after 2020.
 \column{.31\textwidth}\bigmetric{434}{random links}\par\vspace{.2cm}\small\textbf{Test 3, random split.} Hide links of 120 papers. Newer papers stay in the graph.
 \end{columns}
 \par\vspace{.3cm}
@@ -158,7 +158,7 @@ P3, half life 4 & 0.248 & 0.253 & 0.131 & 0.289 \\
 \begin{tikzpicture}[node distance=.6cm]
 \node[box=3.9cm] (cand) {\textbf{Candidates}\\[2pt] Top 300 of the hybrid\\ Papers cited together with a saved paper\\ References and citing papers of the saved papers};
 \node[box=3.9cm,right=of cand] (sig) {\textbf{Nine signals and their ranks}\\[2pt] Cocitation, walk, content, PPR, links with the saved papers, shared references, citation count, age};
-\node[key=4.6cm,right=of sig] (model) {\textbf{Logistic regression}\\[2pt] Trained on 2,006 tasks that hide real citations in older snapshots, cut years 2010 to 2018\\ Ranks by the predicted probability};
+\node[key=4.6cm,right=of sig] (model) {\textbf{Logistic regression}\\[2pt] Trained on 2,006 tasks that hide real citations in older snapshots, cut years 2010 to 2018\\ Ranks by its score, not a calibrated probability};
 \draw[arrow] (cand) -- (sig); \draw[arrow] (sig) -- (model);
 \end{tikzpicture}
 \par\vspace{.4cm}
