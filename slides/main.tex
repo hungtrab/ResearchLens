@@ -50,10 +50,12 @@
 \node[box=2.15cm,right=of rl] (out) {\textbf{Output}\\ ten papers, each with its evidence};
 \draw[arrow] (in) -- (rl); \draw[arrow] (rl) -- (out);
 \end{tikzpicture}
-\par\vspace{.45cm}
-{\small\textbf{RQ1.} Which link signal finds the right papers: popularity, closeness in the citation network, cocitation, or a random walk from the recommender literature?
+\par\vspace{.2cm}
+{\small\textbf{Measured as:} no reader logs exist, so a suggestion is right if the library's owner cites it next.\par}
 \par\vspace{.12cm}
-\textbf{RQ2.} Does combining the signals beat the best single one: a fixed rule, learning to rank, or a language model?\par}
+{\small\textbf{RQ1.} Which link signal best recovers those citations: popularity, network closeness, cocitation, or a random walk?
+\par\vspace{.1cm}
+\textbf{RQ2.} Does combining signals beat the best one: a fixed rule, learning to rank, or an LLM?\par}
 \column{.37\textwidth}
 \par\vspace{.3cm}
 \takeaway{Why this is web mining}
@@ -61,7 +63,8 @@
 \textbf{Crawling.} OpenAlex and arXiv APIs within their terms, paper lists of seven conferences within robots.txt.\par
 \textbf{Structure mining.} Citations as hyperlinks for PageRank, HITS and cocitation.\par
 \textbf{Recommender.} Citing papers are users, cited papers are items.\par
-\textbf{Opinion mining.} Sentiment of citation sentences, labels and aspects of peer reviews.
+\textbf{Opinion mining.} Sentiment of citation sentences, labels and aspects of peer reviews.\par
+\textbf{Project type.} Hybrid: a method with its evaluation, and a system.
 \end{columns}
 \end{frame}
 

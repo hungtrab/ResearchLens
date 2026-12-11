@@ -1,20 +1,31 @@
 {
   "verified": true,
-  "papers": 3595,
+  "papers": 3439,
   "reviews": 1320,
-  "reference_tasks": 120,
-  "masked_edges": 442,
-  "checks": [
-    "IDs",
-    "orphan reviews",
-    "deduplication",
-    "data hashes",
-    "split disjointness",
-    "target partition",
-    "split hash",
-    "aggregate metrics"
+  "test3_tasks": 120,
+  "test3_hidden_links": 434,
+  "catalog_papers": null,
+  "tasks_2026": 263,
+  "citation_sentences": null,
+  "neurips_reviews": null,
+  "neighborhood_papers": 12,
+  "neighborhood_links": 17,
+  "optional_data_not_loaded": [
+    "conference catalog",
+    "citation sentences",
+    "NeurIPS reviews"
   ],
-  "conference_papers": 129596,
-  "coverage_cells": 56,
-  "catalog_latency_aggregates": true
+  "checks": [
+    "ids",
+    "reviews",
+    "data hashes",
+    "review splits",
+    "embedding vectors",
+    "Test 3 split",
+    "means of saved rows",
+    "walk choice",
+    "model signals",
+    "papers of 2026",
+    "reading neighborhood"
+  ]
 }
