@@ -1,4 +1,7 @@
 """The arXiv crawler's parsing and matching, offline, on a saved Atom feed."""
+import httpx
+
+from researchlens import arxiv
 from scripts.crawl_arxiv import entries, known_arxiv_id, match
 
 FEED = """<?xml version="1.0" encoding="UTF-8"?>
@@ -50,3 +53,28 @@ def test_known_arxiv_id_reads_dois_and_urls():
     assert known_arxiv_id({"doi": "https://doi.org/10.48550/arxiv.1706.03762"}) == "1706.03762"
     assert known_arxiv_id({"url": "https://arxiv.org/abs/1609.02907"}) == "1609.02907"
     assert known_arxiv_id({"doi": "https://doi.org/10.1109/cvpr.2016.90", "url": None}) is None
+
+
+def test_live_arxiv_results_can_be_saved_in_the_workspace(client, monkeypatch):
+    feed = FEED.replace("  <entry>", '  <totalResults xmlns="http://a9.com/-/spec/opensearch/1.1/">2</totalResults>\n  <entry>', 1)
+    sent = []
+
+    def fetch(url, *, params, **kwargs):
+        sent.append(params)
+        return httpx.Response(200, content=feed, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(arxiv.httpx, "get", fetch)
+    monkeypatch.setattr(arxiv, "INTERVAL", 0)
+    response = client.get("/api/arxiv/search", params={"q": "graph neur", "year_min": 2018})
+    assert response.status_code == 200
+    assert response.json()["total"] == 2
+    assert "ti:neur*" in sent[0]["search_query"] and "201801010000" in sent[0]["search_query"]
+    first = response.json()["items"][0]
+    assert first["abstract"] and first["workspace_id"] is None
+    pid = first["id"]
+    result = client.post("/api/discovery/import", json={"id": pid, "source": "arxiv"})
+    assert result.status_code == 200 and result.json()["added"]
+    assert sent[1] == {"id_list": "1810.00826"}
+    assert client.post(f"/api/library/{pid}").status_code == 200
+    assert client.get("/api/library").json()["ids"] == [pid]
+    assert client.get(f"/api/papers/{pid}").json()["abstract"] == first["abstract"]

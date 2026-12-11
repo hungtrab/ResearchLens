@@ -10,15 +10,23 @@
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="#search">ResearchLens</a>
-    <nav>
-      <a href="#search" data-view="search">Search</a>
-      <a href="#library" data-view="library">Library <span id="saved-count" class="count">0</span></a>
-      <a href="#graph" data-view="graph">Citation graph</a>
-      <a href="#reviews" data-view="reviews">Reviews</a>
-      <a href="#dashboard" data-view="dashboard">Dashboard</a>
-    </nav>
+    <div class="top-inner">
+      <a class="brand" href="#search">ResearchLens</a>
+      <nav aria-label="Main navigation">
+        <a href="#search" data-view="search">Find papers</a>
+        <a href="#library" data-view="library">Recommendations <span id="saved-count" class="count" aria-label="saved papers">0</span></a>
+        <details class="tool-menu">
+          <summary>Tools</summary>
+          <div class="tool-links">
+            <a href="#graph" data-view="graph">Citation graph</a>
+            <a href="#reviews" data-view="reviews">Review analysis</a>
+            <a href="#dashboard" data-view="dashboard">Evaluation dashboard</a>
+          </div>
+        </details>
+      </nav>
+    </div>
   </header>
+  <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
   <main id="main"></main>
   <footer>IT4868E Web Mining, Group 5, Hanoi University of Science and Technology</footer>
 </body>

@@ -13,19 +13,17 @@ import hashlib
 import json
 import re
 import time
-import xml.etree.ElementTree as ET
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
 
+from researchlens.arxiv import API, entries
 from researchlens.catalog import title_key
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "data/raw/arxiv"
-API = "https://export.arxiv.org/api/query"
-ATOM = {"a": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas/atom"}
 DELAY = 5
 KNOWN_ID = re.compile(r"(?:arxiv\.org/(?:abs|pdf)/|10\.48550/arxiv\.)(\d{4}\.\d{4,5})", re.I)
 
@@ -60,22 +58,6 @@ def fetch(title):
     response.raise_for_status()
     path.write_text(response.text)
     return response.text, True
-
-
-def entries(feed):
-    for entry in ET.fromstring(feed).findall("a:entry", ATOM):
-        arxiv_id = re.sub(r"v\d+$", "", entry.findtext("a:id", "", ATOM).rsplit("/abs/", 1)[-1])
-        yield {
-            "arxiv_id": arxiv_id,
-            "title": " ".join(entry.findtext("a:title", "", ATOM).split()),
-            "abstract": " ".join(entry.findtext("a:summary", "", ATOM).split()),
-            "authors": [a.findtext("a:name", "", ATOM) for a in entry.findall("a:author", ATOM)],
-            "primary_category": entry.find("arxiv:primary_category", ATOM).get("term"),
-            "categories": [c.get("term") for c in entry.findall("a:category", ATOM)],
-            "published": entry.findtext("a:published", "", ATOM)[:10],
-            "abs_url": f"https://arxiv.org/abs/{arxiv_id}",
-            "pdf_url": f"https://arxiv.org/pdf/{arxiv_id}",
-        }
 
 
 def match(paper, results):

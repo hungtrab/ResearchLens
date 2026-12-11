@@ -63,11 +63,15 @@ def main():
         region(page, page.locator(".tabs"), page.locator("#results .paper").nth(1), "search")
 
         page.goto(f"{BASE}/#paper?id={REVIEWED_PAPER}")
-        page.locator(".review .aspects").first.wait_for(timeout=60000)
+        page.locator("aside h2", has_text="Link analysis").wait_for()
         region(page, page.locator("aside h2", has_text="Link analysis"),
                page.locator("aside a", has_text="Show its citations in the graph"), "paper")
+        page.get_by_role("link", name="Peer reviews", exact=False).click()
+        page.locator(".review .aspects").first.wait_for(timeout=60000)
         review = page.locator(".review").first
         region(page, review, review.locator(".aspects li").nth(1), "review", below=2)
+        page.get_by_role("link", name="Citation sentences", exact=False).click()
+        page.locator("ul.said li").first.wait_for()
         region(page, page.locator("h2", has_text="What citing papers say"), page.locator("ul.said li").nth(1), "said",
                below=4)  # the heading and two sentences, so that the slide can show them large
 
@@ -76,15 +80,12 @@ def main():
         region(page, page.locator(".tabs"), page.locator("#results .paper").first, "catalog_search")
 
         page.goto(f"{BASE}/#library")
-        page.locator("#recommendations .evidence").first.wait_for(timeout=60000)
         card = page.locator("#recommendations .paper").first
-        region(page, card, card.locator(".evidence li").first, "suggestion", below=6)  # title, reason, one paper
+        card.get_by_text("Why this paper?", exact=True).click()
+        region(page, card, card.locator(".evidence:not(.direct-evidence) li").first, "suggestion", below=6)
 
         page.set_viewport_size({"width": WIDE, "height": 6000})
-        page.goto(f"{BASE}/#library")
-        page.locator("#recommendations .evidence").first.wait_for(timeout=60000)
-        region(page, page.locator(".section-head h2", has_text="What to read next"),
-               page.locator("#recommendations .paper").first, "recommendations", below=8)
+        region(page, page.get_by_role("heading", name="What to read next"), card, "recommendations", below=8)
         browser.close()
     if errors:
         raise SystemExit("Browser errors: " + "; ".join(errors))

@@ -225,6 +225,20 @@ def test_opinion_predicts_a_reviewer_score(client):
     assert 1 <= prediction["rating"] <= 10
 
 
+@pytest.mark.parametrize("text", ["fuck", "zzxvv knzzx pvzzx wwzzx"])
+def test_opinion_skips_prediction_without_enough_words_or_vocabulary(client, text):
+    response = client.post("/api/opinion", json={"text": text})
+    assert response.status_code == 200
+    assert response.json()["prediction"] is None
+    assert response.json()["prediction_notice"]
+
+
+def test_search_flags_broad_matches_without_discarding_them(client):
+    result = client.get("/api/search", params={"q": "graph cross modal distill"}).json()
+    assert result["total"] > 0
+    assert result["has_close_matches"] is False
+
+
 def test_a_suggestion_with_peer_reviews_counts_their_labels(client):
     result = client.post("/api/recommendations", json={"seeds": ["P1"], "method": "popular", "limit": 10}).json()
     items = {p["id"]: p for p in result["items"]}

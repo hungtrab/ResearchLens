@@ -2,6 +2,7 @@
 An import looks the paper up on OpenAlex to get its references, so it joins the citation graph."""
 import json
 import time
+from typing import Literal
 
 import numpy as np
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -16,6 +17,7 @@ from researchlens.sources import SourceUnavailable
 class ImportInput(BaseModel):
     id: str = Field(min_length=1, max_length=160, pattern=r"^[A-Za-z0-9_.-]+$")
     enrich: bool = True
+    source: Literal["catalog", "arxiv"] = "catalog"
 
 
 def same_paper(a, b):
@@ -27,8 +29,14 @@ def same_paper(a, b):
 
 def resolve_references(papers, aliases):
     """Point references at the corpus id of an imported paper; stored payloads stay unchanged."""
-    return [dict(p, references=list(dict.fromkeys(aliases.get(ref, ref) for ref in p.get("references", []))))
-            for p in papers]
+    resolved = []
+    for paper in papers:
+        refs = list(dict.fromkeys(aliases.get(ref, ref) for ref in paper.get("references", [])))
+        updated = dict(paper, references=refs)
+        if "reference_sources" in paper:
+            updated["reference_sources"] = {aliases.get(ref, ref): url for ref, url in paper["reference_sources"].items()}
+        resolved.append(updated)
+    return resolved
 
 
 def enrich(state, paper):
@@ -63,6 +71,7 @@ def discovery_router():
         path = state.data_dir / "conferences/manifest.json"
         manifest = json.loads(path.read_text()) if path.exists() else {}
         return dict(state.catalog.stats(), conferences=CONFERENCES, years=manifest.get("years", [2020, 2026]),
+                    catalog_snapshot_present=(path.parent / "papers.jsonl").is_file(),
                     collected_at=manifest.get("collected_at"),
                     sources=[{k: v for k, v in s.items() if k != "urls"} for s in manifest.get("sources", [])],
                     workspace_papers=len(state.engine.ids), benchmark_papers=state.benchmark_count)
@@ -88,17 +97,34 @@ def discovery_router():
             raise HTTPException(404, "Paper not found in conference catalog")
         return mark_imported(request, [p])[0]
 
+    @router.get("/arxiv/search")
+    def search_arxiv(request: Request, q: str = Query(..., min_length=1, max_length=500),
+                     year_min: int | None = Query(None, ge=1800, le=2100),
+                     year_max: int | None = Query(None, ge=1800, le=2100),
+                     offset: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=25)):
+        if year_min is not None and year_max is not None and year_min > year_max:
+            raise HTTPException(422, "Start year must not exceed end year.")
+        try:
+            papers, total = request.app.state.live_arxiv.search(q, year_min, year_max, offset, limit)
+        except SourceUnavailable as exc:
+            raise HTTPException(503, str(exc)) from exc
+        return {"items": mark_imported(request, [dict(paper) for paper in papers]), "total": total}
+
     @router.post("/discovery/import")
     def import_paper(body: ImportInput, request: Request):
         state = request.app.state
         existing = body.id if body.id in state.engine.pos else state.store.imported_alias(body.id)
         if existing in state.engine.pos:
             return {"id": existing, "added": False, "warning": None}
-        p = state.catalog.get(body.id)
+        try:
+            p = state.live_arxiv.paper(body.id) if body.source == "arxiv" else state.catalog.get(body.id)
+        except SourceUnavailable as exc:
+            raise HTTPException(503, str(exc)) from exc
         if not p:
-            raise HTTPException(404, "Paper not found in conference catalog")
+            message = "Paper not found on arXiv" if body.source == "arxiv" else "Paper not found in conference catalog"
+            raise HTTPException(404, message)
         warning = None
-        if body.enrich and p["source"] != "OpenAlex":
+        if body.source == "catalog" and body.enrich and p["source"] != "OpenAlex":
             p, warning = enrich(state, p)
         # Build a new engine and swap it in only after the import is stored; imports run one at a time.
         with state.import_lock:

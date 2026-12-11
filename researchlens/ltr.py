@@ -5,9 +5,11 @@ or by a paper that cites both. Each candidate gets nine signals from the citatio
 scripts/train_ltr.py trains the model on tasks built from older snapshots of the citation graph, so it needs no
 manual labels."""
 import pickle
+import warnings
 from functools import lru_cache
 
 import numpy as np
+from sklearn.exceptions import InconsistentVersionWarning
 from scipy.stats import rankdata
 
 SIGNALS = ("cocitation", "walk", "content", "personalized_pagerank", "cited_by_saved", "cites_saved",
@@ -74,6 +76,17 @@ class LTRModel:
         if tuple(saved["signals"]) != SIGNALS:
             raise ValueError("This learning to rank model was trained on other signals")
         return cls(saved["model"])
+
+    @classmethod
+    def load_for_serving(cls, path):
+        """Validate the serialized estimator and one prediction in the serving environment."""
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", InconsistentVersionWarning)
+            ranker = cls.load(path)
+        prediction = ranker.model.predict_proba(np.zeros((1, 2 * len(SIGNALS))))
+        if prediction.shape != (1, 2) or not np.isfinite(prediction).all():
+            raise ValueError("The ranking model returned an invalid probability")
+        return ranker
 
     def rank(self, engine, seeds, scores=None):
         """Candidate ids, the model's score and the signals behind each score."""

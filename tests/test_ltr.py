@@ -4,7 +4,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from fastapi.testclient import TestClient
+from sklearn.exceptions import InconsistentVersionWarning
 
+from researchlens.api import create_app
 from researchlens.ltr import SIGNALS, LTRModel, with_ranks
 
 MODEL = Path(__file__).resolve().parents[1] / "artifacts/ltr_model.pkl"
@@ -64,3 +67,23 @@ def test_without_the_model_the_api_ranks_with_the_walk(client):
     assert client.post("/api/recommendations", json=dict(seeds=["P1"], limit=3)).json()["method"] == "walk"
     response = client.post("/api/recommendations", json=dict(seeds=["P1"], method="ltr"))
     assert response.status_code == 422 and "learning to rank model" in response.json()["detail"]
+
+
+@needs_model
+def test_incompatible_model_is_disabled_at_startup(app_config, monkeypatch):
+    def incompatible(path):
+        raise InconsistentVersionWarning(estimator_name="LogisticRegression", current_sklearn_version="1.7.2",
+                                         original_sklearn_version="1.9.1")
+
+    monkeypatch.setattr(LTRModel, "load_for_serving", incompatible)
+    with TestClient(create_app(**app_config)) as client:
+        assert client.get("/api/health").json()["ltr_model"] is False
+        response = client.post("/api/recommendations", json={"seeds": ["P1"]})
+        assert response.status_code == 200 and response.json()["method"] == "walk"
+
+
+def test_automatic_ranking_uses_content_for_isolated_papers(client):
+    response = client.post("/api/recommendations", json={"seeds": ["P5"]})
+    result = response.json()
+    assert response.status_code == 200 and result["method"] == "content"
+    assert "no citation links" in result["notice"] and result["items"]

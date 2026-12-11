@@ -131,6 +131,8 @@ def check_neurips_reviews():
 
 
 def check_catalog():
+    if not (ROOT / "data/conferences/papers.jsonl").is_file():
+        return None
     manifest = load("data/conferences/manifest.json")
     papers = rows("data/conferences/papers.jsonl")
     assert manifest["sha256"] == sha("data/conferences/papers.jsonl")
@@ -148,6 +150,19 @@ def check_catalog():
     return len(papers)
 
 
+def check_reading_neighborhood(papers):
+    workspace = rows("data/reading_neighborhood.jsonl")
+    base_ids = {p["id"] for p in papers}
+    added_ids = {p["id"] for p in workspace}
+    assert len(added_ids) == len(workspace) and not base_ids & added_ids, "Duplicate reading neighborhood ID"
+    for paper in workspace:
+        sources = paper["reference_sources"] if paper["references"] else paper.get("reference_sources", {})
+        assert set(sources) == set(paper["references"]), "A reading neighborhood reference lacks provenance"
+        assert set(sources) <= base_ids | added_ids, "A reading neighborhood reference is outside the workspace"
+        assert all(url.startswith("https://") for url in sources.values()), "Invalid citation source URL"
+    return len(workspace), sum(len(p["references"]) for p in workspace)
+
+
 def main():
     results = load("artifacts/results.json")
     papers, reviews = rows("data/papers.jsonl"), rows("data/reviews.jsonl")
@@ -155,15 +170,19 @@ def main():
     tasks, hidden = check_random_split(papers)
     check_means(results)
     check_models()
+    neighborhood_papers, neighborhood_links = check_reading_neighborhood(papers)
     catalog = check_catalog()
     fresh, sentences, neurips = check_fresh(papers), check_citations(papers), check_neurips_reviews()
+    optional = {"conference catalog": catalog, "citation sentences": sentences, "NeurIPS reviews": neurips}
     print(json.dumps(dict(verified=True, papers=len(papers), reviews=len(reviews), test3_tasks=tasks,
                           test3_hidden_links=hidden, catalog_papers=catalog, tasks_2026=fresh,
                           citation_sentences=sentences, neurips_reviews=neurips,
+                          neighborhood_papers=neighborhood_papers, neighborhood_links=neighborhood_links,
+                          optional_data_not_loaded=[name for name, value in optional.items() if value is None],
                           checks=["ids", "reviews", "data hashes", "review splits", "embedding vectors",
                                   "Test 3 split", "means of saved rows", "walk choice", "model signals",
-                                  "conference catalog", "papers of 2026", "citation sentences",
-                                  "NeurIPS reviews"]), indent=2))
+                                  "papers of 2026", "reading neighborhood",
+                                  *(name for name, value in optional.items() if value is not None)]), indent=2))
 
 
 if __name__ == "__main__":

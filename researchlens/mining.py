@@ -252,7 +252,20 @@ class MiningEngine:
             indices = list(best.values())
         items = [dict(self.summary(i, float(score[i]), float(lexical[i])), same_title=same_title[i])
                  for i in indices[offset:offset + limit]]
-        return {"total": len(indices), "items": items}
+        result = {"total": len(indices), "items": items}
+        if one_per_title and method != "pagerank":
+            terms = set(re.findall(r"\w+", clean.lower())) - ENGLISH_STOP_WORDS
+            if len(terms) >= 3:
+                required = math.ceil(len(terms) * 2 / 3)
+
+                def close_match(i):
+                    words = set(re.findall(r"\w+", self.texts[i].lower()))
+                    matched = sum(term in words or (len(term) >= 5 and any(w.startswith(term) for w in words))
+                                  for term in terms)
+                    return matched >= required
+
+                result["has_close_matches"] = any(close_match(i) for i in indices)
+        return result
 
     def summary(self, i, score=None, lexical=None):
         p = self.papers[i]

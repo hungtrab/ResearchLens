@@ -19,12 +19,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from researchlens import citations, embedding
+from researchlens.arxiv import Arxiv
 from researchlens.catalog import Catalog, title_key
 from researchlens.discovery import discovery_router, resolve_references
 from researchlens.evaluation import results_table
 from researchlens.ltr import LTRModel
 from researchlens.mining import RECOMMEND_METHODS, SEARCH_METHODS, MiningEngine
-from researchlens.reviews import (LABELS, deduplicate, opinion, predict, rating_label, train_model, train_rating_model,
+from researchlens.reviews import (LABELS, deduplicate, opinion, rating_label, review_prediction, train_model, train_rating_model,
                                   uncut_sentences)
 from researchlens.sources import OpenAlex
 from researchlens.store import Store
@@ -86,18 +87,27 @@ def load(state, data, db_path=None):
     if not path.exists():
         raise RuntimeError("Missing corpus. Run: uv run python scripts/collect.py")
     papers = read_jsonl(path)
+    state.benchmark_count = len(papers)
+    neighborhood = data / "reading_neighborhood.jsonl"
+    if neighborhood.exists():
+        papers += read_jsonl(neighborhood)
     state.store = Store(db_path or os.environ.get("RESEARCHLENS_DB", ROOT / "data/researchlens.db"))
     state.store.ingest(papers)
-    state.benchmark_count = len(papers)
     base_ids = {p["id"] for p in papers}
     imported = [p for p in state.store.imported() if p["id"] not in base_ids]
     workspace = resolve_references(papers + imported, state.store.aliases())
     state.engine = MiningEngine(workspace, paper_vectors(workspace))
     # The learning to rank model ranks by default. Without the trained model the walk does.
     model = ROOT / "artifacts/ltr_model.pkl"
-    state.ltr = LTRModel.load(model) if model.exists() else None
+    state.ltr = None
+    if model.exists():
+        try:
+            state.ltr = LTRModel.load_for_serving(model)
+        except Exception as exc:
+            logging.getLogger(__name__).warning("Learning to rank unavailable. Install the locked dependencies: %s", exc)
     state.import_lock = threading.Lock()
     state.online = OpenAlex()
+    state.live_arxiv = Arxiv()
     state.data_dir = data
     state.catalog = Catalog(Path(state.store.path).with_name("conference-catalog.sqlite"))
     state.catalog.sync(data / "conferences/papers.jsonl")
@@ -112,9 +122,13 @@ def load(state, data, db_path=None):
     # arXiv records found by scripts/crawl_arxiv.py; shown with a paper, never fed to the rankers.
     path = data / "arxiv.jsonl"
     state.arxiv = {r["id"]: r for r in read_jsonl(path)} if path.exists() else {}
+    path = data / "abstract_notes.json"
+    state.abstract_notes = json.loads(path.read_text()) if path.exists() else {}
     crawl = ROOT / "artifacts/arxiv_crawl.json"
     state.arxiv_crawl = json.loads(crawl.read_text()) if crawl.exists() else None
-    state.sentences = citations.load(data / "citation_contexts.jsonl", state.engine.by_id)
+    citation_path = data / "citation_contexts.jsonl"
+    state.citation_contexts_loaded = citation_path.is_file()
+    state.sentences = citations.load(citation_path, state.engine.by_id)
     state.model = train_model(reviews)
     state.rating_model = train_rating_model(reviews)
     state.review_count = len(reviews)
@@ -166,6 +180,21 @@ def with_citations(items, sentences):
         evidence = sorted(item.get("cociting") or [], key=lambda c: place.get(c["paper_id"], len(place)))
         item["cociting"] = [dict(c, sentence=first.get(c["paper_id"])) for c in evidence[:3]]
         item["citation_labels"] = citation_labels(said)
+    return items
+
+
+def with_seed_citations(items, seeds, engine):
+    """Direct links to saved papers, with a bibliography link where provenance is available."""
+    for item in items:
+        links = []
+        for seed in seeds:
+            for citing, cited, direction in ((seed, item["id"], "cited_by_saved"),
+                                             (item["id"], seed, "cites_saved")):
+                if engine.graph.has_edge(citing, cited):
+                    source = engine.by_id[citing].get("reference_sources", {}).get(cited)
+                    links.append(dict(seed_id=seed, seed_title=engine.by_id[seed]["title"],
+                                      direction=direction, source_url=source))
+        item["direct_citations"] = links
     return items
 
 
@@ -261,6 +290,8 @@ def create_app(data_dir=None, db_path=None):
         arxiv = app.state.arxiv.get(pid)
         said = app.state.sentences.get(pid, [])
         return dict(p, metrics=e.summary(e.pos[pid]), keywords=e.keywords(pid), arxiv=arxiv,
+                    abstract_note=app.state.abstract_notes.get(p.get("doi")),
+                    citation_contexts_loaded=app.state.citation_contexts_loaded,
                     community=e.community_summary(e.communities[pid]),
                     references=[e.summary(e.pos[r]) for r in e.graph.successors(pid)],
                     cited_by=[e.summary(e.pos[r]) for r in e.graph.predecessors(pid)],
@@ -287,7 +318,8 @@ def create_app(data_dir=None, db_path=None):
 
     @app.post("/api/opinion")
     def analyze(body: TextInput):
-        return dict(opinion(body.text), prediction=predict(app.state.model, body.text, app.state.rating_model))
+        prediction, notice = review_prediction(app.state.model, body.text, app.state.rating_model)
+        return dict(opinion(body.text), prediction=prediction, prediction_notice=notice)
 
     @app.get("/api/graph")
     def graph(paper_id: str | None = None, limit: int = Query(70, ge=1, le=200)):
@@ -309,14 +341,35 @@ def create_app(data_dir=None, db_path=None):
 
     @app.post("/api/recommendations")
     def recommendations(body: RecommendationInput):
-        method = body.method or ("ltr" if app.state.ltr else "walk")
-        try:
-            result = engine().recommend(body.seeds, body.limit, method, body.diversity, app.state.ltr)
-        except ValueError as e:
-            raise HTTPException(422, str(e))
         s = app.state
+        e = engine()
+        if any(seed not in e.pos for seed in body.seeds):
+            raise HTTPException(422, "Unknown seed paper")
+        graph_missing = bool(body.seeds) and not any(e.graph.degree(seed) for seed in body.seeds)
+        fallback = "content" if graph_missing else "walk"
+        method = body.method or (fallback if graph_missing or s.ltr is None else "ltr")
+        notice = ("Saved papers have no citation links in this collection. Suggestions use title and abstract similarity."
+                  if not body.method and graph_missing else None)
+        if body.method == "ltr" and s.ltr is None:
+            raise HTTPException(422, "The learning to rank model is unavailable. Choose Automatic or another method.")
+        try:
+            result = e.recommend(body.seeds, body.limit, method, body.diversity, s.ltr)
+        except Exception as exc:
+            if method != "ltr":
+                raise
+            logging.getLogger(__name__).warning("Learning to rank prediction failed: %s", exc)
+            s.ltr = None
+            if body.method:
+                raise HTTPException(503, "The learning to rank model is unavailable. Choose Automatic or another method.") from exc
+            method = fallback
+            notice = "Learning to rank is unavailable. Automatic ranking used another method."
+            result = e.recommend(body.seeds, body.limit, method, body.diversity)
         items = with_citations(with_reviews(with_arxiv(result["items"], s.arxiv), s.reviews), s.sentences)
-        return dict(result, method=method, items=with_title_notes(items, body.seeds, engine()))
+        with_seed_citations(items, dict.fromkeys(body.seeds), e)
+        result = dict(result, method=method, items=with_title_notes(items, body.seeds, e))
+        if notice:
+            result["notice"] = notice
+        return result
 
     @app.get("/api/library")
     def library(request: Request):

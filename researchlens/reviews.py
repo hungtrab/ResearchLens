@@ -5,7 +5,7 @@ score itself, from 1 to 10. Both are fit on the train split of PeerRead only. A 
 about five aspects and the opinion words in them, which the app shows as evidence."""
 import re
 
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.pipeline import make_pipeline
 
@@ -71,6 +71,17 @@ def predict(model, text, rating_model=None):
     if rating_model is not None:
         result["rating"] = round(min(10.0, max(1.0, float(rating_model.predict([text])[0]))), 1)
     return result
+
+
+def review_prediction(model, text, rating_model):
+    """Skip interactive predictions when the review provides too little learned vocabulary."""
+    if model is None:
+        return None, "The review model is unavailable."
+    vectorizer = model.named_steps["tfidfvectorizer"]
+    words = set(vectorizer.build_tokenizer()(vectorizer.build_preprocessor()(text)))
+    if len(words) < 4 or not any(word in vectorizer.vocabulary_ for word in words - ENGLISH_STOP_WORDS):
+        return None, "Add a full sentence about the paper, such as its methods or results."
+    return predict(model, text, rating_model), None
 
 
 # Word beginnings, so that "code" does not match "decoder".

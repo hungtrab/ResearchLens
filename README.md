@@ -6,6 +6,7 @@ Recommending what to read next from a library of saved papers. Group 5, IT4868E 
 - Slides: [deliverables/Group05_Slide.pdf](deliverables/Group05_Slide.pdf)
 - Progress report: [deliverables/Group05_ProgressReport.pdf](deliverables/Group05_ProgressReport.pdf)
 - Evaluation results: [RESULTS.md](RESULTS.md)
+- Demo fixes and checks: [FIXES.md](FIXES.md)
 
 ![What to read next, with the papers that cite each suggestion together with a saved paper](artifacts/screenshots/recommendations.png)
 
@@ -50,7 +51,9 @@ docker compose up -d --build app    # http://127.0.0.1:8765, change the port wit
 
 Saved libraries live in SQLite, in the named volume `researchlens-state` under Docker. A browser profile gets an anonymous cookie; there are no accounts.
 
-The conference catalog (about 220 MB) is not in the repository. `make conferences` crawls it into `data/conferences/papers.jsonl`, then checks every URL it fetched against the robots.txt of its host and writes the result to `artifacts/robots_audit.json`. The app indexes the catalog on the next start. Without it the catalog tab of the search page is empty and everything else works.
+The conference catalog (about 220 MB) is collected with `make conferences` into `data/conferences/papers.jsonl`. The crawler then checks each fetched URL against robots.txt and writes the audit to `artifacts/robots_audit.json`. The app indexes the catalog on restart. The catalog and paper views show a message when their optional snapshots are missing. To demo citation sentences, prepare `data/citation_contexts.jsonl` on the presentation machine with `make citations`, then restart and open the demo paper before presenting.
+
+For cross-modal distillation, try the title *Cross-Modal Knowledge Distillation for Speech Large Language Models*. The app loads an additional [reading collection](data/reading_neighborhood.jsonl) of 12 papers and 17 sourced citation links. The 3,439-paper benchmark still uses `data/papers.jsonl`. Use `make install` to install the locked scikit-learn version before running the demo. If the saved learner cannot start, Automatic uses P3 for linked papers. For a library with no local citation links, Automatic uses title and abstract similarity and explains that choice.
 
 ## Reproduce the results
 
@@ -72,7 +75,7 @@ make verify     # data hashes, split disjointness and aggregate metrics
 
 ## Status
 
-The app, the experiments and the documents are complete, and `make test` and `make verify` pass. One check is still open: the labels by hand of `make label-sheets` have not been filled in yet, so `artifacts/hand_labels.json` does not exist and the report states no result for it. When the three sheets are filled in and saved as CSV under the same names, `make hand-labels` scores them, and the report, the slides and RESULTS.md take the result as the protocol prescribes.
+`make verify` checks the benchmark, model signals and reading collection on a clean clone. Its output lists optional snapshots that were unavailable for verification. One check is still open: the labels by hand of `make label-sheets` have not been filled in yet, so `artifacts/hand_labels.json` does not exist and the report states no result for it. When the three sheets are filled in and saved as CSV under the same names, `make hand-labels` scores them, and the report, the slides and RESULTS.md take the result as the protocol prescribes.
 
 ## Repository layout
 
