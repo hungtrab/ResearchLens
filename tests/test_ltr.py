@@ -87,3 +87,14 @@ def test_automatic_ranking_uses_content_for_isolated_papers(client):
     result = response.json()
     assert response.status_code == 200 and result["method"] == "content"
     assert "no citation links" in result["notice"] and result["items"]
+
+
+@pytest.mark.parametrize("ltr_loaded", [True, False])
+def test_automatic_ranking_uses_content_when_no_paper_cites_a_saved_one(client, ltr_loaded):
+    """P4 cites P3 but no paper cites P4, so there is no cocitation and the walk reaches nothing: Automatic must not
+    return an empty list or rank without evidence, with or without the trained model."""
+    if not ltr_loaded:
+        client.app.state.ltr = None
+    assert client.post("/api/recommendations", json={"seeds": ["P4"], "method": "walk"}).json()["items"] == []
+    result = client.post("/api/recommendations", json={"seeds": ["P4"]}).json()
+    assert result["method"] == "content" and "no citation links" in result["notice"] and result["items"]
