@@ -5,6 +5,7 @@
   "test3_hidden_links": 434,
   "catalog_papers": 132097,
   "tasks_2026": 263,
+  "core_citation_pairs": 607,
   "neighborhood_papers": 12,
   "neighborhood_links": 17,
   "optional_data_not_loaded": [],
@@ -16,6 +17,7 @@
     "means of saved rows",
     "walk choice",
     "model signals",
+    "core citations",
     "papers of 2026",
     "reading neighborhood",
     "conference catalog"

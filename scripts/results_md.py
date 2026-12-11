@@ -132,6 +132,64 @@ def fresh_test():
             source("temporal_recovery_fresh_2026.json")]
 
 
+def core_citations():
+    data = load("core_citation_eval.json")
+    diag = data["diagnostics_test1"]
+    t1 = data["test1_core"]
+    rows = [[label, *(f3(t1["summary"][m][k]) for k in ("ndcg", "hit", "precision", "map"))]
+            for m, label in METHODS.items()]
+    gaps = [[label, span(t1["paired"][key])] for label, key in (
+        ("Random walk \u2212 cocitation", "walk_minus_cocitation"),
+        ("Learning to rank \u2212 random walk", "ltr_minus_walk"),
+        ("Learning to rank \u2212 rank fusion", "ltr_minus_fusion"))]
+    ab = data["mask_ablation"]
+    suites = ("test1_core", "test1_random", "test2_author", "test3_random_split", "fresh_2026")
+    ab_rows = [
+        [
+            rec["description"],
+            f3(rec["val_random_ndcg"]),
+            f3(rec["val_core_ndcg"]),
+            *(f3(rec["suites"][s]["ndcg"]) for s in suites),
+            f3(rec["mean_ndcg_5suites"]),
+        ]
+        for rec in ab.values()
+    ]
+    sel = ab[data["selected_regime"]]
+    sel_gaps = [
+        [label, span(sel["suites"][s]["minus_random_3"])]
+        for s, label in (
+            ("test1_core", "Test 1 core"),
+            ("test1_random", "Test 1 random"),
+            ("test2_author", "Test 2 author"),
+            ("test3_random_split", "Test 3 random split"),
+            ("fresh_2026", "Papers of 2026"),
+        )
+    ]
+    return [
+        "## Core citation masking and training ablation",
+        f"GLM 5.3 Flash ({data['model']}) read the title and abstract of each citing paper together with its in-cutoff "
+        f"references (title, year and short abstract) and selected the exact one third most central references for all "
+        f"{data['clean_llm_selections']}/{data['unique_pairs']} unique citing paper and reference sets (zero fallbacks, "
+        "zero access to graph or recommender scores). On Test 1 (214 papers after 2020, "
+        f"{t1['hidden_edges']} hidden core links), the GLM core references overlap with the uniform random mask by "
+        f"{100 * diag['mean_overlap_with_random_mask']:.1f}%, have higher TF-IDF cosine similarity to the citing paper "
+        f"({f3(diag['core_mean_tfidf_sim_to_citing'])} vs {f3(diag['kept_mean_tfidf_sim_to_citing'])}), and have higher "
+        f"in-corpus citation degree at 2020 ({diag['core_mean_in_degree_at_2020']:.2f} vs "
+        f"{diag['kept_mean_in_degree_at_2020']:.2f}), at virtually the same mean publication year "
+        f"({diag['core_mean_pub_year']:.1f} vs {diag['kept_mean_pub_year']:.1f}).",
+        table(["Method", "Core nDCG@10", "Hit@10", "P@10", "MAP@10"], rows),
+        table(["Paired difference in Core nDCG@10", "Mean [95% interval]"], gaps),
+        "Training masking ablation across six regimes (all using the same logistic regression, nine signals with "
+        "percentile ranks, and author history tasks). The selected app model combines two uniform random one-third "
+        "masks with one GLM 5.3 Flash core mask per training citing paper and assigns 2x training weight to hidden "
+        "positive targets that belong to the paper's GLM core set.",
+        table(["Training masking regime", "Val rand", "Val core", "Test 1 core", "Test 1 rand", "Test 2",
+               "Test 3", "2026", "Mean 5"], ab_rows),
+        table(["Selected regime \u2212 three random masks (nDCG@10)", "Mean [95% interval]"], sel_gaps),
+        source("core_citation_eval.json", "core_mask_cache.jsonl"),
+    ]
+
+
 def learners():
     labels = {"logistic": "Logistic regression (app)", "hgb": "Gradient boosting", "xgb": "XGBoost classifier",
               "xgb_rank": "XGBoost, ranking objective", "logistic_no_ranks": "Logistic regression, without the ranks",
@@ -146,9 +204,10 @@ def learners():
              for k in labels if k != data["app_learner"]]
     rows += [["Walk score alone \u2212 app model", span(data["walk_alone"]["validation_minus_app"]), "", "", ""]]
     first, last = data["validation_training_cutoffs"][0], data["validation_training_cutoffs"][-1]
+    val_n = data.get("validation_tasks", tasks[str(data["validation_cutoff"])])
     return ["## Learners for the learning to rank model",
             f"Same candidates, signals and {sum(tasks.values()):,} training tasks. Validation uses the "
-            f"{tasks[str(data['validation_cutoff'])]} tasks of cut year {data['validation_cutoff']}, scored by models "
+            f"{val_n} tasks of cut year {data['validation_cutoff']}, scored by models "
             f"trained on the cut years {first} to {last}, so that no citing paper is on both sides, and a hidden paper "
             "outside the candidates counts as missed, as in the tests. Gradient boosting and both XGBoost models are "
             "within noise of logistic regression there, so the app takes the simplest, logistic regression. The last "
@@ -316,8 +375,8 @@ def render():
              "Every number below is read from a result file in [artifacts/](artifacts/) by `scripts/results_md.py`. "
              "The files hold the per task rows behind each mean. `make evaluate` reruns the experiments, "
              f"`make results` rewrites this page. Corpus snapshot SHA-256: `{sha}`.",
-             *main_results(), *paired(), *walks(), *cut_years(), *fresh_test(), *learners(), *rankers(),
-             *diversity_and_search(), *collection(), *arxiv()]
+             *main_results(), *paired(), *walks(), *cut_years(), *fresh_test(), *core_citations(), *learners(),
+             *rankers(), *diversity_and_search(), *collection(), *arxiv()]
     return "\n\n".join(parts) + "\n"
 
 

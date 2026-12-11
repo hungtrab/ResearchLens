@@ -128,6 +128,16 @@ def check_reading_neighborhood(papers):
     return len(workspace), sum(len(p["references"]) for p in workspace)
 
 
+def check_core_citations():
+    """Core-citation evaluation cache and summary match the 607 clean GLM 5.3 Flash selections."""
+    data = load("artifacts/core_citation_eval.json")
+    cache_rows = [r for r in rows("artifacts/core_mask_cache.jsonl") if not r.get("fallback")]
+    assert len(cache_rows) == data["unique_pairs"] == data["clean_llm_selections"]
+    assert data["fallbacks"] == 0
+    assert data["selected_regime"] in data["mask_ablation"]
+    return data["clean_llm_selections"]
+
+
 def main():
     results = load("artifacts/results.json")
     papers = rows("data/papers.jsonl")
@@ -135,17 +145,19 @@ def main():
     tasks, hidden = check_random_split(papers)
     check_means(results)
     check_models()
+    core_pairs = check_core_citations()
     neighborhood_papers, neighborhood_links = check_reading_neighborhood(papers)
     catalog = check_catalog()
     fresh = check_fresh(papers)
     optional = {"conference catalog": catalog}
     print(json.dumps(dict(verified=True, papers=len(papers), test3_tasks=tasks,
                           test3_hidden_links=hidden, catalog_papers=catalog, tasks_2026=fresh,
+                          core_citation_pairs=core_pairs,
                           neighborhood_papers=neighborhood_papers, neighborhood_links=neighborhood_links,
                           optional_data_not_loaded=[name for name, value in optional.items() if value is None],
                           checks=["ids", "data hashes", "embedding vectors",
                                   "Test 3 split", "means of saved rows", "walk choice", "model signals",
-                                  "papers of 2026", "reading neighborhood",
+                                  "core citations", "papers of 2026", "reading neighborhood",
                                   *(name for name, value in optional.items() if value is not None)]), indent=2))
 
 

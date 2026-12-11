@@ -14,6 +14,7 @@ every training graph.
 
 Run scripts/embed_corpus.py first, for the embedding signals."""
 import argparse
+import hashlib
 import json
 import pickle
 import random
@@ -35,23 +36,48 @@ TRAIN_CUTOFFS = range(2010, 2019)
 VALIDATION_CUTOFF = 2018
 WINDOW = 2
 MASKS = ("a", "b", "c")
+RANDOM_MASKS = ("a", "b")  # paired with 1 GLM 5.3 Flash core mask per citing paper
+CORE_MASK_CACHE = ROOT / "artifacts/core_mask_cache.jsonl"
+CORE_POSITIVE_WEIGHT = 2.0
 HGB = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=100, l2_regularization=1.0)
 APP_LEARNER = "logistic"  # the simplest learner within noise of the best on validation, see artifacts/ltr_learners.json
 LEARNERS = ("logistic", "hgb", "xgb", "xgb_rank", "logistic_no_ranks", "logistic_embedding")
 EXTRA = {"logistic_embedding": [len(SIGNALS), len(SIGNALS) + 1]}  # the columns that an ablation adds to the signals
 
 
-def masked_tasks(papers, engine, cutoff, last, masks):
-    """Test 1 style: hide a third of a later paper's references, with one random mask per name in masks. Yields the
-    paper, the library and the hidden papers."""
+def load_core_mask_cache():
+    """Load cached GLM 5.3 Flash core-citation masks keyed by '<paper_id>:<sha256_12(refs)>'."""
+    cache = {}
+    if CORE_MASK_CACHE.exists():
+        for line in CORE_MASK_CACHE.read_text().splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if not row.get("fallback"):
+                cache[row["key"]] = set(row["hidden"])
+    return cache
+
+
+def core_key(paper_id, refs):
+    digest = hashlib.sha256(",".join(refs).encode()).hexdigest()[:12]
+    return f"{paper_id}:{digest}"
+
+
+def masked_tasks(papers, engine, cutoff, last, masks, core_cache=None):
+    """Test 1 style: hide a third of a later paper's references. When core_cache is provided for training cutoffs,
+    pairs two uniform random masks with one GLM 5.3 Flash core mask and returns each paper's core reference set for
+    positive-example weighting. Yields (paper_id, seeds, hidden, core_refs)."""
     for p in papers:
         if not cutoff < year(p) <= last:
             continue
         refs = sorted(set(engine.ids) & set(p.get("references", [])))
         if len(refs) >= 6:
+            core_refs = core_cache.get(core_key(p["id"], refs), set()) if core_cache else set()
             for mask in masks:
                 hidden = set(random.Random(f"{mask}:{p['id']}").sample(refs, len(refs) // 3))
-                yield p["id"], sorted(set(refs) - hidden), hidden
+                yield p["id"], sorted(set(refs) - hidden), hidden, core_refs
+            if core_cache and core_refs:
+                yield p["id"], sorted(set(refs) - core_refs), set(core_refs), core_refs
 
 
 def author_tasks(papers, engine, cutoff, last):
@@ -103,13 +129,20 @@ def inputs(name, x):
 
 
 def fit(name, tasks):
-    """Train on (candidate ids, signals, targets) tasks: a candidate is a positive example when it is a target."""
+    """Train on (candidate ids, signals, targets, core_refs) tasks: a candidate is a positive example when it is a
+    target, and positive targets flagged as core references by GLM 5.3 Flash receive CORE_POSITIVE_WEIGHT."""
     model = learner(name)
-    x = np.vstack([inputs(name, x) for _, x, _ in tasks])
-    y = np.concatenate([[pid in targets for pid in ids] for ids, _, targets in tasks])
+    x = np.vstack([inputs(name, x) for _, x, _, _ in tasks])
+    y = np.concatenate([[pid in targets for pid in ids] for ids, _, targets, _ in tasks])
+    w = np.concatenate([
+        [CORE_POSITIVE_WEIGHT if (pid in targets and pid in core_refs) else 1.0 for pid in ids]
+        for ids, _, targets, core_refs in tasks
+    ])
     if name == "xgb_rank":  # one group per task
-        return model.fit(x, y, qid=np.repeat(np.arange(len(tasks)), [len(ids) for ids, _, _ in tasks]))
-    return model.fit(x, y)
+        return model.fit(x, y, qid=np.repeat(np.arange(len(tasks)), [len(ids) for ids, _, _, _ in tasks]))
+    if name.startswith("logistic"):
+        return model.fit(x, y, logisticregression__sample_weight=w)
+    return model.fit(x, y, sample_weight=w)
 
 
 def scores(name, model, x):
@@ -130,19 +163,26 @@ def top_ten(ids, score, source=None):
 
 def validation_ndcg(score_of, tasks):
     """nDCG@10 of every validation task, computed as in the tests: a target outside the candidates is a miss."""
-    return [ranking_metrics(top_ten(ids, score_of(x)), targets)["ndcg_at_10"] for ids, x, targets in tasks]
+    return [ranking_metrics(top_ten(ids, score_of(x)), targets)["ndcg_at_10"] for ids, x, targets, _ in tasks]
 
 
 def training_tables(papers):
-    """Every training task per cut year: its candidate ids, their signals and its targets."""
+    """Every training task per cut year: its candidate ids, their signals, its targets and its core reference set."""
+    core_cache = load_core_mask_cache()
     tables = {}
     start = time.time()
     for cutoff in TRAIN_CUTOFFS:
         engine = cut_engine(papers, cutoff, vectors=True)
         last = min(cutoff + WINDOW, 2020)
-        masks = MASKS if cutoff != VALIDATION_CUTOFF else MASKS[:1]
-        tasks = list(masked_tasks(papers, engine, cutoff, last, masks)) + list(author_tasks(papers, engine, cutoff, last))
-        tables[cutoff] = [(*signals(engine, seeds), set(targets)) for _, seeds, targets in tasks]
+        if cutoff == VALIDATION_CUTOFF:
+            m_tasks = list(masked_tasks(papers, engine, cutoff, last, MASKS[:1]))
+        elif core_cache:
+            m_tasks = list(masked_tasks(papers, engine, cutoff, last, RANDOM_MASKS, core_cache=core_cache))
+        else:
+            m_tasks = list(masked_tasks(papers, engine, cutoff, last, MASKS))
+        a_tasks = [(name, seeds, targets, set()) for name, seeds, targets in author_tasks(papers, engine, cutoff, last)]
+        tasks = m_tasks + a_tasks
+        tables[cutoff] = [(*signals(engine, seeds), set(targets), core_refs) for _, seeds, targets, core_refs in tasks]
         print(f"cut {cutoff}: {len(tasks)} tasks, {time.time() - start:.0f}s", flush=True)
     return tables
 
@@ -200,8 +240,17 @@ def main():
     counts = {cutoff: len(tasks) for cutoff, tasks in tables.items()}
     early = [c for c in TRAIN_CUTOFFS if c + WINDOW <= VALIDATION_CUTOFF]  # their tasks end before validation starts
     early_tasks = [task for c in early for task in tables[c]]
-    all_tasks = [task for c in TRAIN_CUTOFFS for task in tables[c]]
     validation_tasks = tables[VALIDATION_CUTOFF]
+    core_cache = load_core_mask_cache()
+    if core_cache:
+        eng2018 = cut_engine(without_test3, VALIDATION_CUTOFF, vectors=True)
+        m2018 = list(masked_tasks(without_test3, eng2018, VALIDATION_CUTOFF, 2020, RANDOM_MASKS, core_cache=core_cache))
+        a2018 = [(n, s, t, set()) for n, s, t in author_tasks(without_test3, eng2018, VALIDATION_CUTOFF, 2020)]
+        full_2018 = [(*signals(eng2018, s), set(t), c) for _, s, t, c in m2018 + a2018]
+        all_tasks = [task for c in TRAIN_CUTOFFS if c != VALIDATION_CUTOFF for task in tables[c]] + full_2018
+        counts[VALIDATION_CUTOFF] = len(full_2018)
+    else:
+        all_tasks = [task for c in TRAIN_CUTOFFS for task in tables[c]]
     frozen = test_tasks(papers, without_test3, split)
 
     results = {}
@@ -223,7 +272,8 @@ def main():
         app = results[APP_LEARNER]
         walk = validation_ndcg(lambda x: x[:, SIGNALS.index("walk")], validation_tasks)  # the walk score alone
         out = dict(signals=SIGNALS, app_learner=APP_LEARNER, tasks_per_cutoff=counts,
-                   validation_cutoff=VALIDATION_CUTOFF, validation_training_cutoffs=early,
+                   validation_cutoff=VALIDATION_CUTOFF, validation_tasks=len(validation_tasks),
+                   validation_training_cutoffs=early,
                    learners={n: public(r) for n, r in results.items()},
                    walk_alone=dict(validation_ndcg=float(np.mean(walk)),
                                    validation_minus_app=paired(walk, app["validation_per_task"])))
@@ -233,8 +283,12 @@ def main():
                 out["learners"][n]["test"][s]["minus_app"] = paired(t["per_task"], app["test"][s]["per_task"])
         (ROOT / "artifacts/ltr_learners.json").write_text(json.dumps(out, indent=2))
     else:
-        out = dict(signals=SIGNALS, learner=APP_LEARNER, weights=weights(results[APP_LEARNER]["model"]),
-                   tasks_per_cutoff=counts, validation_cutoff=VALIDATION_CUTOFF, validation_training_cutoffs=early,
+        out = dict(signals=SIGNALS, learner=APP_LEARNER,
+                   mask_regime="mixed_2_random_1_core_2x_core_weight" if core_cache else "random_3_masks",
+                   core_positive_weight=CORE_POSITIVE_WEIGHT if core_cache else 1.0,
+                   weights=weights(results[APP_LEARNER]["model"]),
+                   tasks_per_cutoff=counts, validation_cutoff=VALIDATION_CUTOFF,
+                   validation_tasks=len(validation_tasks), validation_training_cutoffs=early,
                    **public(results[APP_LEARNER]))
         (ROOT / "artifacts/ltr_model.json").write_text(json.dumps(out, indent=2))
         with (ROOT / "artifacts/ltr_model.pkl").open("wb") as handle:

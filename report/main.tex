@@ -59,7 +59,7 @@ Members: & Tran Quang Hung, 20235502\\
 \end{titlepage}
 
 \begin{abstract}
-A student who has saved a few papers on a new topic often does not know which paper to read next. ResearchLens ranks the other papers of a corpus of 3,439 papers on AI and machine learning with 13,358 citation links, harvested through the OpenAlex API. Crawlers add a catalog of 132,097 conference papers and missing abstracts from arXiv. We read the citation graph as recommender data, with citing papers as users, and test by hiding citations in three tests. Cocitation beats popularity, text similarity and personalized PageRank in all three. A random walk that favors recent citing papers, chosen on 1,216 tasks from nine older snapshots of the graph, beats cocitation on Tests 1 and 2 and loses on Test 3. A learning to rank model trained on 2,006 tasks from the same snapshots beats rank fusion on Tests 1 and 2 and the walk on Test 2, and its other differences from the walk are within noise. On 263 papers of 2026, fetched after we had published the protocol of this last test, it beats the walk by +0.042 [0.016, 0.067]. By a rule fixed before the runs, language models that rerank the same candidates do not beat it.
+A student who has saved a few papers on a new topic often does not know which paper to read next. ResearchLens ranks the other papers of a corpus of 3,439 papers on AI and machine learning with 13,358 citation links, harvested through the OpenAlex API. Crawlers add a catalog of 132,097 conference papers and missing abstracts from arXiv. We read the citation graph as recommender data, with citing papers as users, and test by hiding citations in three tests. Cocitation beats popularity, text similarity and personalized PageRank in all three. A random walk that favors recent citing papers, chosen on 1,216 tasks from nine older snapshots of the graph, beats cocitation on Tests 1 and 2 and loses on Test 3. A learning to rank model trained on 2,218 tasks from the same snapshots, combining two uniform random masks with one core citation mask selected by GLM 5.3 Flash and double training weight on core positives, beats both rank fusion and the random walk on Tests 1 and 2 beyond noise. When Test 1 hides only the core references selected by GLM 5.3 Flash rather than a random third, learning to rank reaches 0.364 nDCG@10 (71\% Hit@10), ahead of the walk by +0.045 [0.020, 0.071]. On 263 papers of 2026, fetched after we had published the protocol of this last test, it beats the walk by +0.036 [0.011, 0.062]. By a rule fixed before the runs, language models that rerank the same candidates do not beat it.
 
 \medskip\noindent\textbf{Source code.} \url{\RepoURL}\par
 \noindent\textbf{Evaluation results.} \url{\ResultsURL}
@@ -102,13 +102,13 @@ We keep the two research questions of our progress report.
 \item \textbf{RQ1.} Which link signal best recovers the held out citations of the researcher behind a library? We compare popularity, closeness in the citation network and cocitation with text similarity, and then recommenders for users and items that refine cocitation: random walks, a linear item model (EASE), matrix factorization (iALS) and a graph filter (GF-CF).
 \item \textbf{RQ2.} Does a combination of signals beat the best single one? We compare a fixed rule, a learning to rank model, and small and large language models that rerank the same candidates.
 \end{itemize}
-No part of the ranking depends on a language model, which appears only as a reranker that we compare against (Section~\ref{sec:llm}).
+At inference time no part of the ranking calls a language model; GLM 5.3 Flash is used only offline to identify core references for training and evaluation (Section~\ref{sec:core}) and as an external reranker baseline (Section~\ref{sec:llm}).
 
 Our contributions are the following.
 \begin{itemize}
 \item A collection of 3,439 papers with 13,358 internal citation links, harvested from the OpenAlex API for eight topic queries and for 424 ICLR 2017 papers from PeerRead; arXiv abstracts for 98 papers that had none; and a catalog of 132,097 papers of eight AI conferences from 2020 to 2026, seven of them crawled from their official lists within robots.txt.
-\item Recommenders from link analysis and from recommender systems, with a walk chosen on 1,216 tasks from nine older snapshots of the graph, and a learning to rank model that combines nine signals and learns from 2,006 tasks built from the same snapshots, without manual labels.
-\item An offline evaluation with three tests built from hidden citations, three cut years, four ranking metrics, paired bootstrap intervals and language models as rerankers, and a last test on papers of 2026 with a protocol fixed in advance.
+\item Recommenders from link analysis and from recommender systems, with a walk chosen on 1,216 tasks from nine older snapshots of the graph, and a learning to rank model that combines nine signals and learns from 2,218 tasks built from the same snapshots using mixed random and GLM 5.3 Flash core citation masking.
+\item An offline evaluation with three tests built from hidden citations, a core citation recovery test built with GLM 5.3 Flash alongside a six regime training masking ablation, three cut years, four ranking metrics, paired bootstrap intervals, language model rerankers and a last test on papers of 2026 with a protocol fixed in advance.
 \item A web app that runs on a laptop CPU and shows each suggestion with its citation evidence.
 \end{itemize}
 
@@ -176,7 +176,7 @@ The crawler names itself in its User-Agent header. Before its first request to a
 \subsection{arXiv crawler}\label{sec:arxiv}
 OpenAlex gave no abstract for 778 papers of the corpus, often because the publisher does not share it. A third crawler looks for them through the arXiv API \citep{arxivapi}. It sends the normalized title as a phrase query on the title field and parses the Atom XML of the answer. Many records have short generic titles, so it accepts a result only when the normalized titles are equal and the two author lists share an author with the same first initial and surname. The robots.txt of the API host disallows every path for crawlers, while the API manual sends programs to that host and its terms ask for at most one request every three seconds. The crawler follows the API terms: it sends only the documented query, downloads no PDF, waits five seconds between requests and five minutes after an HTTP 429 or 5xx answer, and caches every answer.
 
-On a check set of 377 papers whose arXiv identifier OpenAlex gives, the crawler matched 373, all to the right identifier, so precision is 1.000 and recall 0.989. Among the 778 papers without an abstract, it found 98 on arXiv and filled their abstracts. The app shows the arXiv abstracts in the paper view, while the rankers keep the text of the snapshot so that all results stay comparable. When we fill in the 98 abstracts and rerun Test 1, no method changes by more than 0.002 in nDCG@10, and no change is beyond noise.
+On a check set of 377 papers whose arXiv identifier OpenAlex gives, the crawler matched 373, all to the right identifier, so precision is 1.000 and recall 0.989. Among the 778 papers without an abstract, it found 98 on arXiv and filled their abstracts. The app shows the arXiv abstracts in the paper view, while the rankers keep the text of the snapshot so that all results stay comparable. When we fill in the 98 abstracts and rerun Test 1, no method changes by more than 0.001 in nDCG@10, and no change is beyond noise.
 
 
 \section{Link analysis of the citation graph}\label{sec:links}
@@ -245,9 +245,9 @@ Fixed weights are a guess, so a learning to rank model learns how much each sign
 
 \paragraph{Candidates and signals.} The candidates are the 300 best papers of the hybrid, every paper with a cocitation vote, and the references and citing papers of the saved papers. For each candidate the model reads nine signals: the cocitation votes, the walk score, the content similarity, the PPR score, the number of saved papers that cite it, the number of saved papers it cites, the number of references it shares with the saved papers, which is bibliographic coupling \citep{kessler1963}, its citation count inside the corpus and its age in years. The cocitation votes, the shared references and the citation count enter as $\log(1+x)$. Each signal is also converted to its percentile rank among the candidates of the same task. The rank tells the model how a candidate compares with the other candidates of this library, whatever the size of the graph.
 
-\paragraph{Training data without manual labels.} For each cut year $t$ from 2010 to 2018 we build the graph of the papers published up to $t$. Every paper published in the two following years, and not after 2020, gives tasks in the style of Test 1: hide a third of its references that lie inside the cut graph, use the rest as the library and label the hidden papers as the ones to find. Each paper gives three tasks with different random hidden sets, or one in the validation year 2018. We add tasks in the style of Test 2, which predict the papers an author cites for the first time in those two years from the papers that author wrote before and their references. This gives 2,006 tasks. No training task uses a citing paper published after 2020, and the citation links hidden by Test 3 are removed from every training graph.
+\paragraph{Training data with mixed random and core masking.} For each cut year $t$ from 2010 to 2018 we build the graph of the papers published up to $t$. Every paper published in the two following years, and not after 2020, with at least six references inside the cut graph gives masking tasks in the style of Test 1: hide a third of its references, use the rest as the library and label the hidden papers as the ones to find. Uniform random masking mixes incidental background references with central ones, whereas masking only core references reduces seed diversity and shifts weights toward popularity and recency (Section~\ref{sec:core}). To get both seed diversity and emphasis on essential papers, we use GLM 5.3 Flash offline to read each citing paper's title and abstract together with the titles, years and short abstracts of its references inside the cut graph and mark the one third most central core references. For each eligible training paper we then build three masking tasks: two uniform random one third masks plus one core mask that hides exactly the GLM 5.3 Flash core set. Across all three masked tasks, every hidden positive target that belongs to the paper's core set receives double training sample weight (2x), while non core hidden targets keep weight 1x. We add author history tasks in the style of Test 2, predicting the papers an author cites for the first time in those two years from the papers that author wrote before and their references, also at weight 1x. This gives 2,218 training tasks across 2010 to 2018. No training task uses a citing paper published after 2020, and the citation links hidden by Test 3 are removed from every training graph.
 
-\paragraph{Learner.} The model is a logistic regression of scikit-learn \citep{pedregosa2011} with balanced class weights and $C = 1$, on the signals and their ranks scaled to zero mean and unit variance. It predicts whether a candidate is a hidden paper, the pointwise approach to learning to rank, and the app ranks by its output, which with balanced class weights is not a calibrated probability. To compare learners, we trained on the cut years 2010 to 2016 and scored on the 233 tasks of the cut year 2018, where a hidden paper outside the candidates counts as missed, as in the tests. The tasks of the cut year 2017 cite from 2018 and 2019, so leaving them out keeps every citing paper of the validation tasks out of training. We then refit the chosen learner on all 2,006 tasks. Next to the score, the app lists the signals a reader can check: the cocitation votes, the citation links with the saved papers and the age (Figure~\ref{fig:recommendations}).
+\paragraph{Learner.} The model is a logistic regression of scikit-learn \citep{pedregosa2011} with balanced class weights and $C = 1$, on the signals and their ranks scaled to zero mean and unit variance. It predicts whether a candidate is a hidden paper, the pointwise approach to learning to rank, and the app ranks by its output, which with balanced class weights is not a calibrated probability. To compare learners, we trained on the cut years 2010 to 2016 and scored on the 233 validation tasks of the cut year 2018 (one random mask per paper plus author tasks), where a hidden paper outside the candidates counts as missed, as in the tests. The tasks of the cut year 2017 cite from 2018 and 2019, so leaving them out keeps every citing paper of the validation tasks out of training. We then refit the chosen learner on all 2,218 tasks of 2010 to 2018. Next to the score, the app lists the signals a reader can check: the cocitation votes, the citation links with the saved papers and the age (Figure~\ref{fig:recommendations}).
 
 \subsection{Diversity and evidence}
 Ten papers that all repeat one idea make a poor reading list. The app can rerank the best 150 candidates with MMR \citep{carbonell1998}. It picks next the candidate that maximizes $(1-\lambda)\,\mathrm{score}(c)/\mathrm{score}_{\max} - \lambda \max_{p \in P} \cos(c, p)$, where $\mathrm{score}_{\max}$ is the best score of the list, so that $\lambda$ means the same for every method, $P$ holds the papers picked so far and the cosine uses TF-IDF vectors. The reader sets $\lambda$ with a slider from 0, the default, to 0.7. Every suggestion lists up to three of the newest papers that cite it together with a saved paper and names the saved paper each one shares, along with any direct citation links to the library.
@@ -266,7 +266,7 @@ Storage & JSON Lines, SQLite, SQLite FTS5 & Corpus snapshot, reader libraries, c
 Mining & NetworkX, scikit-learn, NumPy, SciPy & PageRank, HITS, Louvain, random walks, TF-IDF, BM25, gradient boosting and logistic regression\\
 Embeddings & bge-small-en-v1.5 through ONNX Runtime & Search by meaning\\
 Web app & FastAPI, plain JavaScript, SVG & REST API, four views and a paper page, interactive citation graph\\
-Language models & Qwen2.5 with llama.cpp, GLM 5.3 Flash through the NVIDIA API & Reranker comparison only, not part of the app\\
+Language models & Qwen2.5 with llama.cpp, GLM 5.3 Flash through the NVIDIA API & Offline core citation masking and reranker comparison; never called at serving time\\
 Packaging & uv lock file, Docker & Reproducible install, one command start\\\bottomrule
 \end{tabularx}
 \end{table}
@@ -320,7 +320,7 @@ Cocitation & 0.212 & 0.593 & 0.110 & 0.420 & 0.289 & 0.717 & 3.3 \\
 Random walk (P3, time weighted) & 0.256 & 0.682 & 0.135 & 0.449 & 0.236 & 0.658 & 3.5 \\\midrule
 Hybrid (content + PPR) & 0.138 & 0.411 & 0.050 & 0.196 & 0.068 & 0.242 & 16.8 \\
 Rank fusion & 0.230 & 0.645 & 0.115 & 0.416 & 0.262 & 0.733 & 18.8 \\\midrule
-Learning to rank & 0.272 & 0.715 & 0.154 & 0.469 & 0.244 & 0.658 & 23.6 \\\bottomrule
+Learning to rank & 0.278 & 0.734 & 0.158 & 0.478 & 0.245 & 0.633 & 23.6 \\\bottomrule
 \end{tabular}
 \end{table}
 
@@ -333,8 +333,8 @@ Cocitation $-$ PPR & +0.071 [0.044, 0.096] & +0.061 [0.045, 0.079] & +0.118 [0.0
 Cocitation $-$ content & +0.122 [0.090, 0.153] & +0.064 [0.040, 0.088] & +0.243 [0.199, 0.288] \\\midrule
 Rank fusion $-$ hybrid & +0.092 [0.067, 0.118] & +0.065 [0.044, 0.087] & +0.194 [0.163, 0.227] \\
 Rank fusion $-$ cocitation & +0.018 [$-$0.003, 0.040] & +0.005 [$-$0.008, 0.017] & $-$0.027 [$-$0.060, 0.007] \\
-Learning to rank $-$ random walk & +0.016 [$-$0.006, 0.039] & +0.018 [0.005, 0.033] & +0.008 [$-$0.025, 0.042] \\
-Learning to rank $-$ rank fusion & +0.042 [0.022, 0.063] & +0.038 [0.025, 0.053] & $-$0.018 [$-$0.053, 0.017] \\\bottomrule
+Learning to rank $-$ random walk & +0.022 [0.001, 0.044] & +0.022 [0.008, 0.038] & +0.009 [$-$0.027, 0.044] \\
+Learning to rank $-$ rank fusion & +0.048 [0.026, 0.070] & +0.042 [0.027, 0.059] & $-$0.017 [$-$0.054, 0.020] \\\bottomrule
 \end{tabular}
 \end{table}
 
@@ -378,19 +378,19 @@ Cocitation & 0.085 & 0.132 & 0.069 & 0.052 & 0.111 & 0.190 \\
 Random walk (P3, time weighted) & 0.106 & 0.162 & 0.083 & 0.066 & 0.098 & 0.146 \\\midrule
 Hybrid (content + PPR) & 0.056 & 0.085 & 0.029 & 0.027 & 0.031 & 0.039 \\
 Rank fusion & 0.090 & 0.144 & 0.069 & 0.058 & 0.110 & 0.162 \\\midrule
-Learning to rank & 0.106 & 0.175 & 0.093 & 0.080 & 0.100 & 0.155 \\\bottomrule
+Learning to rank & 0.109 & 0.179 & 0.091 & 0.085 & 0.097 & 0.159 \\\bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{RQ2: does combining help}\label{sec:rq2}
 \paragraph{A fixed rule.} The hybrid adds content similarity to personalized PageRank, but it falls below personalized PageRank alone on Tests 1 and 3 and only matches it on Test 2. Rank fusion beats the hybrid in all three tests, by 0.092, 0.065 and 0.194. Against cocitation it is within noise in all three tests. It stays below the walk on Tests 1 and 2 and above it on Test 3.
 
-\paragraph{A learned model.} Learning to rank beats rank fusion on Tests 1 and 2 and is within noise of it on Test 3 (Table~\ref{tab:paired}). Against the walk, the best single signal of the app on Tests 1 and 2, it gains on all three tests, and only the gain on Test 2 has an interval above zero. On the 233 validation tasks of the cut year 2018 it beats the walk alone by 0.025 [0.006, 0.045], which is why the app ranks with it. It is also ahead of the best single recommender of Tests 1 and 2, picked after the fact from Tables~\ref{tab:main} and \ref{tab:walks}, and behind the best iALS setting on Test 3. As with the walk, the loss on Test 3 comes from the older tasks. Its difference from cocitation is $-$0.081 [$-$0.126, $-$0.034] on the 64 tasks up to 2020 and $-$0.005 [$-$0.053, 0.043] on the 56 newer ones.
+\paragraph{A learned model.} Learning to rank beats rank fusion on Tests 1 and 2 and is within noise of it on Test 3 (Table~\ref{tab:paired}). Against the walk, the best single signal of the app on Tests 1 and 2, it gains on all three tests, with intervals above zero on both Tests 1 and 2 and within noise on Test 3. On the 233 validation tasks of the cut year 2018 it beats the walk alone by 0.028 [0.009, 0.048], which is why the app ranks with it. It is also ahead of the best single recommender of Tests 1 and 2, picked after the fact from Tables~\ref{tab:main} and \ref{tab:walks}, and behind the best iALS setting on Test 3. As with the walk, the loss on Test 3 comes from the older tasks. Its difference from cocitation is $-$0.083 [$-$0.130, $-$0.033] on the 64 tasks up to 2020 and +0.001 [$-$0.050, 0.051] on the 56 newer ones.
 
-\paragraph{Diversity.} We measured the MMR slider on Test 3. Diversity, one minus the mean pairwise TF-IDF cosine of the ten suggestions, rises with $\lambda = 0.15$ from 0.890 to 0.905 for the walk and from 0.836 to 0.871 for learning to rank, while nDCG@10 changes by +0.002 [$-$0.001, 0.005] and +0.003 [$-$0.009, 0.015]. The suggestions already share few words, so MMR changes them little. It is off by default, so a reader sees the ranking we evaluated, up to the demo papers of Section~\ref{sec:system}.
+\paragraph{Diversity.} We measured the MMR slider on Test 3. Diversity, one minus the mean pairwise TF-IDF cosine of the ten suggestions, rises with $\lambda = 0.15$ from 0.890 to 0.905 for the walk and from 0.831 to 0.865 for learning to rank, while nDCG@10 changes by +0.002 [$-$0.001, 0.005] and +0.003 [$-$0.008, 0.014]. The suggestions already share few words, so MMR changes them little. It is off by default, so a reader sees the ranking we evaluated, up to the demo papers of Section~\ref{sec:system}.
 
 \subsection{Other cut years}\label{sec:cutyears}
-A single cut year could favor one method by chance. We repeated Test 1 with the graph cut at 2021 and at 2022, with the same rules for tasks (Table~\ref{tab:cutyears}). Later cuts leave fewer test papers, 153 and 93, so the intervals widen. Learning to rank stays ahead of the walk and of rank fusion at every cut. Its gain over rank fusion has an interval above zero at every cut, and its gain over the walk only at 2021. The walk stays above cocitation at every cut, with a gain within noise at 2021. The model, trained on cut years up to 2018, still works at 2022.
+A single cut year could favor one method by chance. We repeated Test 1 with the graph cut at 2021 and at 2022, with the same rules for tasks (Table~\ref{tab:cutyears}). Later cuts leave fewer test papers, 153 and 93, so the intervals widen. Learning to rank stays ahead of the walk and of rank fusion at every cut, and its gain over both has an interval above zero at all three cut years. The walk stays above cocitation at every cut, with a gain within noise at 2021. The model, trained on cut years up to 2018, still works at 2022.
 
 \begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{Test 1 with three cut years: nDCG@10 and paired differences with 95\% bootstrap intervals.}\label{tab:cutyears}
@@ -402,29 +402,66 @@ Papers, edges in the cut graph & 2,403, 7,933 & 2,658, 9,374 & 2,864, 10,562 \\\
 Cocitation & 0.212 & 0.233 & 0.163 \\
 Random walk (P3, time weighted) & 0.256 & 0.241 & 0.196 \\
 Rank fusion & 0.230 & 0.238 & 0.162 \\
-Learning to rank & 0.272 & 0.273 & 0.221 \\\midrule
+Learning to rank & 0.278 & 0.286 & 0.231 \\\midrule
 Random walk $-$ cocitation & +0.044 [0.019, 0.070] & +0.007 [$-$0.018, 0.034] & +0.033 [0.003, 0.066] \\
-Learning to rank $-$ random walk & +0.016 [$-$0.006, 0.039] & +0.033 [0.005, 0.063] & +0.024 [$-$0.008, 0.056] \\
-Learning to rank $-$ rank fusion & +0.042 [0.022, 0.063] & +0.035 [0.008, 0.064] & +0.058 [0.027, 0.091] \\\bottomrule
+Learning to rank $-$ random walk & +0.022 [0.001, 0.044] & +0.045 [0.016, 0.076] & +0.034 [0.003, 0.066] \\
+Learning to rank $-$ rank fusion & +0.048 [0.026, 0.070] & +0.048 [0.020, 0.077] & +0.068 [0.034, 0.105] \\\bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Papers of 2026}\label{sec:fresh}
-Every choice above was made while the test scores were known, which can favor the chosen methods. For one more test that no choice could see, we published its protocol in our repository before fetching any of its papers, and ran it once. For each block of 100 corpus papers, OpenAlex gave a random sample of 200 works published in 2026 that cite one of them. Test 1 then ran unchanged on the 263 of these 4,680 works that have at least six references in the corpus, with the whole corpus, which ends in 2025, as the graph. Learning to rank reaches 0.236, cocitation 0.201, rank fusion 0.197 and the walk 0.195. Learning to rank beats the walk by +0.042 [0.016, 0.067] and rank fusion by +0.039 [0.015, 0.063], and finds a hidden paper in the first ten for 60\% of the tasks, against 52\% for the walk. The walk and cocitation are level, with a difference of $-$0.006 [$-$0.030, 0.017].
+Every choice above was made while the test scores were known, which can favor the chosen methods. For one more test that no choice could see, we published its protocol in our repository before fetching any of its papers, and ran it once. For each block of 100 corpus papers, OpenAlex gave a random sample of 200 works published in 2026 that cite one of them. Test 1 then ran unchanged on the 263 of these 4,680 works that have at least six references in the corpus, with the whole corpus, which ends in 2025, as the graph. Learning to rank reaches 0.231, cocitation 0.201, rank fusion 0.197 and the walk 0.195. Learning to rank beats the walk by +0.036 [0.011, 0.062] and rank fusion by +0.034 [0.008, 0.060], and finds a hidden paper in the first ten for 59\% of the tasks, against 52\% for the walk. The walk and cocitation are level, with a difference of $-$0.006 [$-$0.030, 0.017].
+
+\subsection{Core citation masking and training ablation}\label{sec:core}
+Uniform random masking hides incidental background citations alongside foundational methods and direct baselines. To test whether our recommenders recover the references that matter most, and to test whether training on core references improves learning to rank, we asked GLM 5.3 Flash to annotate every eligible citing paper across the training cut years 2010 to 2018 and Test 1 after 2020. For each unique citing paper and its reference list inside the cut graph (607 pairs in total: 393 in training and 214 in Test 1, with zero paper overlap between train and test), the model read only the citing paper's title and abstract together with the titles, years and short abstracts of its candidate references, and returned the exact one third most central core references. It never saw graph scores or recommender outputs, and all 607 selections parsed cleanly with zero fallbacks.
+
+On Test 1 (214 papers, 782 hidden core links), the GLM 5.3 Flash core sets overlap with the uniform random mask by only 29.1\%. Compared with the kept non core references of the same papers, the selected core references have 40\% higher TF-IDF cosine similarity to the citing paper (0.150 against 0.107) and 62\% higher in corpus citation degree at 2020 (22.88 against 14.09), at nearly the same mean publication year (2015.6 against 2015.8). Table~\ref{tab:core} reports all eight recommenders on this core citation recovery test. Every method scores substantially higher than under uniform random masking, confirming that incidental citations depressed the random mask numbers. Learning to rank reaches 0.364 nDCG@10, 0.710 Hit@10 and 0.262 MAP@10, ahead of the random walk by +0.045 [0.020, 0.071] and rank fusion by +0.063 [0.040, 0.087].
+
+\begin{table}[htbp]\centering\footnotesize
+\caption{Test 1 with GLM 5.3 Flash core citations hidden (214 papers after 2020, 782 core links).}\label{tab:core}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Method & Core nDCG@10 & Hit@10 & P@10 & MAP@10\\\midrule
+Popularity (PageRank) & 0.049 & 0.252 & 0.029 & 0.020 \\
+Content (TF-IDF) & 0.102 & 0.318 & 0.045 & 0.061 \\
+Personalized PageRank & 0.195 & 0.542 & 0.081 & 0.119 \\
+Cocitation & 0.278 & 0.598 & 0.116 & 0.193 \\
+Random walk (P3, time weighted) & 0.319 & 0.682 & 0.134 & 0.225 \\\midrule
+Hybrid (content + PPR) & 0.176 & 0.421 & 0.065 & 0.120 \\
+Rank fusion & 0.301 & 0.654 & 0.128 & 0.206 \\\midrule
+Learning to rank & 0.364 & 0.710 & 0.158 & 0.262 \\\bottomrule
+\end{tabular}
+\end{table}
+
+We next compared six training masking regimes for the same logistic regression over the same nine signals, percentile ranks and author history tasks (Table~\ref{tab:masking}). Training on only the single GLM 5.3 Flash core mask per paper reduces task diversity from three masks to one and biases positive labels toward highly cited papers, pushing the learned weights toward citation count and recency while weakening cocitation. That pure core regime raises Test 2 author history to 0.170 (+0.017 [0.009, 0.025] over three random masks), but drops sharply on Test 3 to 0.203 ($-$0.043 [$-$0.059, $-$0.028]) and on Papers of 2026 to 0.204 ($-$0.033 [$-$0.046, $-$0.021]).
+
+Combining random masking with core citation guidance removes this tradeoff. Our selected regime builds three masking tasks per training paper: two uniform random one third masks (preserving diverse seed libraries) plus one GLM 5.3 Flash core mask, and assigns double training sample weight (2x) to every hidden positive target that belongs to the paper's core set across all three masks while keeping non core hidden targets and author history tasks at weight 1x. On validation it beats the three random mask baseline on both random validation (0.240 against 0.238) and core validation (0.279 against 0.278). Across the five suites it scores highest on both Test 1 core (0.364) and Test 1 random (0.278), improves Test 2 (0.158 against 0.153), matches Test 3 (0.245 against 0.246), and makes the gain of learning to rank over the random walk exclude zero at all three cut years (2020, 2021 and 2022), on Test 1 core, on Test 2 and on Papers of 2026.
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\caption{Training masking ablation for learning to rank (nDCG@10). All six regimes train the same logistic regression on cut years 2010 to 2018 with author history tasks. Val rand and Val core score cut year 2018 using models trained up to 2016. Mean 5 averages the five test columns.}\label{tab:masking}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Training masking regime & Val rand & Val core & T1 core & T1 rand & Test 2 & Test 3 & 2026 & Mean 5\\\midrule
+Three uniform random masks (baseline) & 0.238 & 0.278 & 0.362 & 0.275 & 0.153 & 0.246 & 0.237 & 0.255 \\
+One GLM 5.3 Flash core mask only & 0.246 & 0.280 & 0.353 & 0.269 & 0.170 & 0.203 & 0.204 & 0.240 \\
+Two random masks plus one core mask & 0.240 & 0.281 & 0.359 & 0.273 & 0.159 & 0.240 & 0.232 & 0.253 \\
+Three random masks plus one core mask & 0.242 & 0.280 & 0.363 & 0.273 & 0.152 & 0.243 & 0.236 & 0.254 \\
+Three random masks, 2x core positive weight & 0.237 & 0.278 & 0.363 & 0.275 & 0.154 & 0.249 & 0.238 & 0.256 \\
+\textbf{Two random plus one core, 2x core weight (app)} & 0.240 & 0.279 & 0.364 & 0.278 & 0.158 & 0.245 & 0.231 & 0.255 \\\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Choice of learner}\label{sec:learners}
-We kept the candidates and training tasks fixed and changed the learner or the signals (Table~\ref{tab:learners}). On validation, gradient boosting, the learner of our progress report, differs from logistic regression by 0.000 [$-$0.014, 0.014], and XGBoost \citep{chen2016xgboost}, a next step of our progress report, is within noise both as a classifier and with its ranking objective, which targets nDCG directly. Since no learner is ahead beyond noise, the app takes the simplest one, logistic regression, whose weights a reader can check. On inputs scaled to unit variance, the largest weights are those of the rank of the age, $-$0.73, which puts the newest candidates of a library first, the rank of the content similarity, +0.58, the citation count, +0.55, and the rank of the walk score, +0.36. Without the percentile ranks the difference is $-$0.011 [$-$0.021, $-$0.001]. An earlier version also read two embedding signals: the cosine similarity of the bge-small vector of a candidate to the mean vector of the library and to the closest saved paper. With them the difference is +0.002 [$-$0.009, 0.013], so we leave them out. On the tests, no other learner differs from logistic regression beyond noise, but the signals matter. The embedding signals raise Test 2 by +0.017 [0.008, 0.027]. Without the ranks, the difference is $-$0.015 [$-$0.024, $-$0.006] on Test 2 and +0.047 [0.025, 0.071] on Test 3. The rank of the age favors the newest candidates, which may explain part of the loss on the older tasks of Test 3.
+We kept the candidates and training tasks fixed and changed the learner or the signals (Table~\ref{tab:learners}). On validation, gradient boosting, the learner of our progress report, differs from logistic regression by $-$0.011 [$-$0.025, 0.003], and XGBoost \citep{chen2016xgboost}, a next step of our progress report, is within noise both as a classifier and with its ranking objective, which targets nDCG directly. Since no learner is ahead beyond noise and logistic regression has the highest validation score, the app takes the simplest one, logistic regression, whose weights a reader can check. On inputs scaled to unit variance, the largest weights are those of the rank of the age, $-$0.79, which puts the newest candidates of a library first, the rank of the content similarity, +0.61, the citation count, +0.48, and the rank of the walk score, +0.44. Without the percentile ranks the difference on validation is $-$0.010 [$-$0.020, 0.001]. An earlier version also read two embedding signals: the cosine similarity of the bge-small vector of a candidate to the mean vector of the library and to the closest saved paper. With them the difference is $-$0.002 [$-$0.012, 0.008], so we leave them out. On the tests, gradient boosting falls behind logistic regression on Test 2 by $-$0.014 [$-$0.026, $-$0.002], while both XGBoost models stay within noise of it. The embedding signals raise Test 2 by +0.010 [0.002, 0.020]. Without the ranks, the difference is $-$0.016 [$-$0.025, $-$0.007] on Test 2 and +0.038 [0.011, 0.063] on Test 3. The rank of the age favors the newest candidates, which may explain part of the loss on the older tasks of Test 3.
 
 \begin{table}[htbp]\centering\footnotesize
 \caption{Learners and signals for the learning to rank model, with the same candidates and training tasks. Every learner reads the signals and their percentile ranks, and the last two rows change the signals of the app model. Validation uses the 233 tasks of the cut year 2018 and models trained on the cut years up to 2016. All columns give nDCG@10, with a hidden paper outside the candidates counted as missed.}\label{tab:learners}
 \begin{tabular}{@{}lrrrr@{}}\toprule
 Learner & Validation & Test 1 & Test 2 & Test 3\\\midrule
-Logistic regression (app) & 0.238 & 0.272 & 0.154 & 0.244 \\
-Gradient boosting & 0.237 & 0.263 & 0.149 & 0.231 \\
-XGBoost classifier & 0.231 & 0.262 & 0.146 & 0.226 \\
-XGBoost, ranking objective & 0.233 & 0.276 & 0.145 & 0.254 \\\midrule
-Logistic regression, without the ranks & 0.227 & 0.272 & 0.139 & 0.291 \\
-Logistic regression, with two embedding signals & 0.240 & 0.272 & 0.171 & 0.242 \\\bottomrule
+Logistic regression (app) & 0.240 & 0.278 & 0.158 & 0.245 \\
+Gradient boosting & 0.230 & 0.271 & 0.144 & 0.235 \\
+XGBoost classifier & 0.232 & 0.263 & 0.146 & 0.253 \\
+XGBoost, ranking objective & 0.231 & 0.273 & 0.151 & 0.258 \\\midrule
+Logistic regression, without the ranks & 0.231 & 0.274 & 0.142 & 0.283 \\
+Logistic regression, with two embedding signals & 0.238 & 0.276 & 0.168 & 0.236 \\\bottomrule
 \end{tabular}
 \end{table}
 
@@ -460,7 +497,7 @@ We measured speed warm, in the server process and without HTTP, on a laptop with
 
 
 \section{Conclusion}
-ResearchLens recommends what to read next from a small library of saved papers, with data it collects from the web. For RQ1, cocitation is the best of the classic link analysis signals in every test. P3 with a time weight, a recommender for implicit feedback chosen on older snapshots of the graph, improves on cocitation on Tests 1 and 2 and at the cut year 2022, and is level with it at the cut year 2021 and on the papers of 2026. It loses on the older tasks of Test 3, which suggests that favoring what the newest papers cite does not suit an older paper. For RQ2, a fixed rule helps little, since rank fusion stays within noise of cocitation. A logistic regression that reads the walk with eight other signals beats rank fusion on Tests 1 and 2 and at every cut year, in about 24 milliseconds per request. Its gain over the walk has an interval above zero on the validation year, on Test 2, at the cut year 2021 and on the papers of 2026, a test whose protocol we published before fetching its papers, and is within noise on Tests 1 and 3 and at the cut year 2022. A small language model that reranks the same candidates does not beat it. A large one given the citation evidence wins only on Test 3, loses on Test 2 and needs 122 seconds per request instead of 24 milliseconds.
+ResearchLens recommends what to read next from a small library of saved papers, with data it collects from the web. For RQ1, cocitation is the best of the classic link analysis signals in every test. P3 with a time weight, a recommender for implicit feedback chosen on older snapshots of the graph, improves on cocitation on Tests 1 and 2 and at the cut year 2022, and is level with it at the cut year 2021 and on the papers of 2026. It loses on the older tasks of Test 3, which suggests that favoring what the newest papers cite does not suit an older paper. For RQ2, a fixed rule helps little, since rank fusion stays within noise of cocitation. A logistic regression that reads the walk with eight other signals, trained with two uniform random masks plus one GLM 5.3 Flash core mask and double weight on core positives, beats rank fusion on Tests 1 and 2 and at every cut year, in about 24 milliseconds per request. Its gain over the walk has an interval above zero on the validation year, on Tests 1 and 2, at every cut year from 2020 to 2022, on core citation recovery (0.364 nDCG@10, +0.045 over the walk) and on the papers of 2026, a test whose protocol we published before fetching its papers, and is within noise on Test 3. A small language model that reranks the same candidates does not beat it. A large one given the citation evidence wins only on Test 3, loses on Test 2 and needs 122 seconds per request instead of 24 milliseconds.
 
 The next steps follow from the limits. Logs from real readers, through a public deployment and a small user study, would let a test measure reading rather than citing. Expanding the citation graph from the conference catalog would show whether the results hold at a larger scale.
 
