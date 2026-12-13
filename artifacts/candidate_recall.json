@@ -1,0 +1,17 @@
+{
+  "temporal_recovery": {
+    "hidden": 782,
+    "in_pool": 755,
+    "recall": 0.9654731457800512
+  },
+  "author_next": {
+    "hidden": 1804,
+    "in_pool": 1238,
+    "recall": 0.6862527716186253
+  },
+  "random_split": {
+    "hidden": 434,
+    "in_pool": 420,
+    "recall": 0.967741935483871
+  }
+}

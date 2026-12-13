@@ -434,13 +434,18 @@ def test_the_weights_of_the_model_are_quoted():
 def test_training_setup_is_described():
     per_cut = LTR["tasks_per_cutoff"]
     assert len(SIGNALS) == 9 and "nine signals" in REPORT and "Nine signals" in SLIDES
-    assert f"The candidates are the {POOL} best papers of the hybrid" in REPORT
-    assert f"This gives {sum(per_cut.values()):,} tasks" in REPORT
+    assert f"$H_{{{POOL}}}$ holds the {POOL} papers with the highest hybrid score" in REPORT
+    assert f"This produces {sum(per_cut.values()):,} tasks" in REPORT
     from scripts.train_ltr import learner
     logistic = learner("logistic")[-1]
     assert logistic.C == 1 and logistic.class_weight == "balanced"
-    assert ("The model is a logistic regression of scikit-learn \\citep{pedregosa2011} with balanced class weights and "
-            "$C = 1$, on the signals and their ranks scaled to zero mean and unit variance") in REPORT
+    from sklearn.linear_model import LogisticRegression
+    from scripts.train_ltr import APP_LEARNER, learner
+    lr = learner(APP_LEARNER).steps[-1][1]
+    assert isinstance(lr, LogisticRegression) and lr.C == 1 and lr.penalty in ("l2", "deprecated") and not lr.l1_ratio and lr.solver == "lbfgs"
+    assert lr.class_weight == "balanced"
+    assert ("The model is a logistic regression of scikit-learn \\citep{pedregosa2011} with L2 regularization, $C = 1$, "
+            "the lbfgs solver and balanced class weights, applied after a standard scaler") in REPORT
     assert load("ltr_learners.json")["validation_training_cutoffs"] == list(range(2010, 2017))
     assert "we trained on the cut years 2010 to 2016 and scored on the 233 tasks of the cut year 2018" in REPORT
     assert f"Trained on {sum(per_cut.values()):,} tasks" in SLIDES
@@ -989,3 +994,12 @@ def test_hybrid_weights_claim():
         s = test["summary"]
         assert s["ppr"]["ndcg"] > s["content"]["ndcg"]
     assert "PPR alone scores higher than content similarity in every test" in REPORT
+
+
+def test_candidate_recall_claim():
+    cr = json.loads((ROOT / "artifacts/candidate_recall.json").read_text())
+    t1, t2, t3 = (100 * cr[k]["recall"] for k in ("temporal_recovery", "author_next", "random_split"))
+    assert cr["temporal_recovery"]["hidden"] == TEMPORAL["hidden_edges"]
+    assert cr["random_split"]["hidden"] == RANDOM["hidden_links"]
+    assert (f"it holds {t1:.1f}\\% of the hidden papers of Test 1, {t2:.1f}\\% of Test 2 and {t3:.1f}\\% of Test 3"
+            in REPORT)
