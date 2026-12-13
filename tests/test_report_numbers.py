@@ -881,6 +881,14 @@ def pptx_slides(path=ROOT / "slides/Group05_Slide.pptx"):
         return [" ".join(re.findall(r"<a:t>([^<]*)</a:t>", z.read("ppt/" + rels[r]).decode())) for r in order]
 
 
+def pptx_chart_values(path=ROOT / "slides/Group05_Slide.pptx"):
+    """Every number the charts of the deck plot."""
+    import zipfile
+    with zipfile.ZipFile(path) as z:
+        xml = " ".join(z.read(n).decode() for n in z.namelist() if re.match(r"ppt/charts/chart\d+\.xml$", n))
+    return {round(float(v), 3) for v in re.findall(r"<c:v>([0-9.]+)</c:v>", xml)}
+
+
 def test_pptx_deck_fits_the_limit_and_links_the_code():
     slides = pptx_slides()
     assert len(slides) <= 15
@@ -888,13 +896,21 @@ def test_pptx_deck_fits_the_limit_and_links_the_code():
 
 
 @pytest.mark.parametrize("method", METHODS)
-def test_pptx_results_table_quotes_artifact(method):
-    results = next(s for s in pptx_slides() if s.startswith("Results on the three tests"))
-    row = " ".join([TABLE[method]["label"], *(f3(v) for v in TABLE[method]["ndcg"])])
-    assert row in results, f"the results slide should hold {row!r}"
+def test_pptx_charts_plot_the_artifacts(method):
+    """The RQ1 and RQ2 charts plot nDCG@10 of the three tests, and the RQ2 chart also the papers of 2026."""
+    values = pptx_chart_values()
+    shown = {"popular", "content", "ppr", "cocitation", "walk", "hybrid", "fusion", "ltr"}
+    assert method in shown
+    for v in TABLE[method]["ndcg"]:
+        assert round(v, 3) in values
+    if method in {"hybrid", "fusion", "walk", "ltr"}:
+        assert round(FRESH["summary"][method]["ndcg"], 3) in values
 
 
 def test_pptx_quotes_the_fresh_papers():
     text = " ".join(pptx_slides())
-    assert f"Test 1 on {FRESH['tasks']} papers fetched after we had published its protocol" in text
-    assert "On the papers of 2026, learning to rank beats both the walk and rank fusion" in text
+    assert f"Test 1 on {FRESH['tasks']} papers fetched after we published the protocol" in text
+    assert f"{round(100 * FRESH['summary']['ltr']['hit'])}%" in text
+    paired = FRESH["paired"]
+    walk, fusion = paired["ltr_minus_walk"]["mean"], paired["ltr_minus_fusion"]["mean"]
+    assert f"+{walk:.3f} over the walk, +{fusion:.3f} over rank fusion" in text
