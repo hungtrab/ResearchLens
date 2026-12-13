@@ -53,7 +53,7 @@
 \ifPDFTeX\newcommand{\instructor}{Nguy\~{\^e}n Ki\^em Hi\'{\^e}u}\else\newcommand{\instructor}{Nguyen Kiem Hieu}\fi
 \title{ResearchLens}
 \subtitle{Recommending what to read next\\from a library of saved papers}
-\author{Vũ Thuong Tin -- 20230091 \qquad Tran Quang Hung -- 20235502\\
+\author{Vu Thuong Tin -- 20230091 \qquad Tran Quang Hung -- 20235502\\
         Dinh Quoc Bao -- 20235478 \qquad Chu Anh Duc -- 20230081}
         
 \institute{\textcolor{black}
@@ -87,7 +87,7 @@
 \draw[link] (q) -- node[right,color=muted] {cites} (c);
 \end{tikzpicture}
 \par\vspace{.2cm}\raggedright\small
-Papers cited together are usually read together: \textbf{cocitation}.
+Papers often cited together tend to be related: \textbf{cocitation}.
 \end{columns}
 \end{frame}
 
@@ -129,7 +129,7 @@ Corpus & Merged and cleaned & \textbf{3,439 papers}\\\bottomrule
   arr/.style={-stealth,thick,color=muted}]
 \node[box] (g) {\textbf{Citation graph}\\paper $\to$ its references};
 \node[box,right=of g] (c) {\textbf{Candidates}\\near the library};
-\node[box,right=of c] (s) {\textbf{Five signals}\\per candidate};
+\node[box,right=of c] (s) {\textbf{Nine signals}\\per candidate};
 \node[box,right=of s] (l) {\textbf{Learning to rank}\\weighs the signals};
 \node[box,right=of l,fill=hustprimary,text=white] (t) {\textbf{Top ten}\\with evidence};
 \foreach \a/\b in {g/c,c/s,s/l,l/t} \draw[arr] (\a) -- (\b);
@@ -175,7 +175,7 @@ Random walk (P3) & the same, newer citers first\\\bottomrule
   hidden/.style={circle,minimum size=.4cm,inner sep=0pt,draw=hustprimary,dashed,thick,fill=white,text=hustprimary},
   cite/.style={-stealth,color=ink!50}]
 \node[draw=hustprimary,fill=hustprimary!8,rounded corners=2pt,inner sep=3pt,align=center] (p) at (2.75,1.6)
-  {\textbf{a paper written later}\\[-1pt]{\color{muted}and its six references in the corpus}};
+  {\textbf{a paper written later}\\[-1pt]{\color{muted}and its references in the corpus}};
 \foreach \i in {0,...,3} \node[ref] (r\i) at (1.1*\i,0) {};
 \foreach \i in {4,5} \node[hidden] (r\i) at (1.1*\i,0) {\textbf{?}};
 \foreach \i in {0,...,5} \draw[cite] (p) -- (r\i);
@@ -216,7 +216,7 @@ Random walk (P3) & the same, newer citers first\\\bottomrule
 \textbf{Test} & \textbf{The library} & \textbf{To find} & \textbf{Size}\\\midrule
 1. Temporal split & two thirds of the references of a paper after 2020; graph frozen at 2020 & the other third & 214 papers\\
 2. Author history & what an author cited up to 2020 & what the author first cites after 2020 & 245 authors\\
-3. Random split & the other links of a paper & its hidden random links & 434 links\\\midrule
+3. Random split & the other links of a paper & its 434 hidden links & 120 papers\\\midrule
 Papers of 2026 & as Test 1, on papers fetched after we published its protocol & the other third & 263 papers\\\bottomrule
 \end{tabular}
 \par\vspace{.35cm}
@@ -337,7 +337,7 @@ LLM, GLM 5.3 Flash, with citation evidence & 0.280 & 0.128 & 0.330 & 122.21 s \\
 % ====================== Conclusion ======================
 \begin{frame}{Conclusion}
 \begin{itemize}\gap
-\item \textbf{RQ1:} citation links, not popularity or text, find what researchers read next.
+\item \textbf{RQ1:} citation links, not popularity or text, best find what researchers cite next.
 \item \textbf{RQ2:} Learning to rank beats rank fusion on Tests 1 and 2 in 24~ms, and the walk on Test 2 and on the papers of 2026. An LLM needs 122~s per request and does not beat it.
 \item \textbf{System:} a web app on a laptop CPU that searches the corpus, the catalog and arXiv, recommends, explains each suggestion and draws the citation graph.
 \item \textbf{Limits:} no user study, so citations stand in for reading; a new paper that nobody cites yet ranks low.
