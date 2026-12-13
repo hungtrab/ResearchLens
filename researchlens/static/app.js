@@ -286,8 +286,8 @@ function sameTitle(p) {
 
 function catalogItem(p) {
   const action = p.workspace_id
-    ? `<a class="button secondary" href="${href('paper', { id: p.workspace_id })}">Open in corpus</a>`
-    : `<button class="secondary" data-import="${esc(p.id)}">Import into corpus</button>`;
+    ? `<a class="button secondary catalog-action" href="${href('paper', { id: p.workspace_id })}">Open in corpus</a>`
+    : `<button class="secondary catalog-action" data-import="${esc(p.id)}">Import into corpus</button>`;
   return `<article class="paper">
     <div class="paper-head"><h3>${esc(p.title)}</h3>${action}</div>
     <p class="meta">${meta(esc(authors(p)), esc(p.venue), String(p.venue).includes(p.year) ? '' : p.year,
@@ -323,7 +323,7 @@ document.addEventListener('click', async event => {
       notify('Paper saved.');
       if (updateRecommendations) await updateRecommendations();
     } else {
-      button.outerHTML = `<a class="button secondary" href="${href('paper', { id: result.id })}">Open in corpus</a>`
+      button.outerHTML = `<a class="button secondary catalog-action" href="${href('paper', { id: result.id })}">Open in corpus</a>`
         + (result.warning ? `<p class="meta">${esc(result.warning)}</p>` : '');
     }
     stats = await api('/stats');

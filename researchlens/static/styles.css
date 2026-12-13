@@ -285,6 +285,18 @@ summary { cursor: pointer; color: var(--accent); font-weight: 625; }
 .paper:only-of-type, .review:only-of-type { border-radius: var(--radius); }
 .paper-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .paper h3 { font-size: 1.04rem; overflow-wrap: anywhere; }
+/* Every catalog result gets the same button, whatever its label says. */
+.catalog-action {
+  flex: none;
+  width: 156px;
+  min-height: 38px;
+  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  text-align: center;
+}
 .paper h3 a { color: var(--ink); text-decoration: none; }
 .paper h3 a:hover { color: var(--accent); text-decoration: underline; }
 .paper .meta {
@@ -442,6 +454,7 @@ td:not(:first-child), th:not(:first-child) { text-align: right; font-variant-num
   .top-inner { padding-bottom: 8px; }
   nav { width: 100%; min-width: 0; gap: 1px; flex-wrap: wrap; justify-content: space-between; font-size: .79rem; }
   nav a { padding: 7px 5px; }
+  .catalog-action { width: 128px; font-size: .8rem; }
   .count { min-width: 19px; padding-inline: 4px; }
   .page-heading { margin-bottom: 19px; }
   .search-panel { padding-inline: 12px; }
