@@ -20,7 +20,8 @@ from pydantic import BaseModel, Field
 from researchlens import embedding
 from researchlens.arxiv import Arxiv
 from researchlens.catalog import Catalog, title_key
-from researchlens.discovery import discovery_router, resolve_references
+from researchlens.corpus import expand_corpus, read_jsonl, resolve_references
+from researchlens.discovery import discovery_router
 from researchlens.evaluation import results_table
 from researchlens.ltr import LTRModel
 from researchlens.mining import RECOMMEND_METHODS, SEARCH_METHODS, MiningEngine
@@ -41,10 +42,6 @@ class RecommendationInput(BaseModel):
 class LibraryGraphInput(BaseModel):
     seeds: list[str] = Field(default_factory=list, max_length=10000)
     suggestions: list[str] = Field(default_factory=list, max_length=50)
-
-
-def read_jsonl(path):
-    return [json.loads(line) for line in path.read_text().split("\n") if line.strip()]
 
 
 def bibtex(papers):
@@ -84,19 +81,28 @@ def load(state, data, db_path=None):
     path = data / "papers.jsonl"
     if not path.exists():
         raise RuntimeError("Missing corpus. Run: uv run python scripts/collect.py")
-    papers = read_jsonl(path)
+    papers = list(read_jsonl(path))
     state.benchmark_count = len(papers)
     neighborhood = data / "reading_neighborhood.jsonl"
     if neighborhood.exists():
         papers += read_jsonl(neighborhood)
     state.store = Store(db_path or os.environ.get("RESEARCHLENS_DB", ROOT / "data/researchlens.db"))
-    state.store.ingest(papers)
     base_ids = {p["id"] for p in papers}
     imported = [p for p in state.store.imported() if p["id"] not in base_ids]
-    workspace = resolve_references(papers + imported, state.store.aliases())
-    state.engine = MiningEngine(workspace, paper_vectors(workspace))
-    # The learning to rank model ranks by default. Without the trained model the walk does.
-    model = ROOT / "artifacts/ltr_model.pkl"
+    catalog_path = data / "conferences/papers.jsonl"
+    state.expanded = catalog_path.is_file() and os.environ.get("RESEARCHLENS_EXPAND_CATALOG") != "0"
+    state.workspace_aliases = {}
+    if state.expanded:
+        workspace, state.workspace_aliases = expand_corpus(papers + imported, read_jsonl(catalog_path),
+                                                           state.store.aliases())
+    else:
+        workspace = resolve_references(papers + imported, state.store.aliases())
+    imported_ids = {p["id"] for p in imported}
+    state.store.ingest(p for p in workspace if p["id"] not in imported_ids)
+    # Full-catalog embedding generation is opt-in because the shipped cache covers the benchmark.
+    vectors = paper_vectors(workspace) if not state.expanded or os.environ.get("RESEARCHLENS_EMBEDDINGS") == "1" else None
+    state.engine = MiningEngine(workspace, vectors)
+    model = ROOT / "artifacts" / ("ltr_coupling.pkl" if state.expanded else "ltr_model.pkl")
     state.ltr = None
     if model.exists():
         try:
@@ -108,7 +114,7 @@ def load(state, data, db_path=None):
     state.live_arxiv = Arxiv()
     state.data_dir = data
     state.catalog = Catalog(Path(state.store.path).with_name("conference-catalog.sqlite"))
-    state.catalog.sync(data / "conferences/papers.jsonl")
+    state.catalog.sync(catalog_path)
     # arXiv records found by scripts/crawl_arxiv.py; shown with a paper, never fed to the rankers.
     path = data / "arxiv.jsonl"
     state.arxiv = {r["id"]: r for r in read_jsonl(path)} if path.exists() else {}
@@ -271,21 +277,23 @@ def create_app(data_dir=None, db_path=None):
         e = engine()
         if any(seed not in e.pos for seed in body.seeds):
             raise HTTPException(422, "Unknown seed paper")
-        # Saved papers without any citation link leave only their text, so Automatic ranks by content. Learning to rank
-        # also reads direct links and shared references, and on single saved papers of the 2026 test that have links
-        # but no cocitation it beat content, so it stays the default there. The walk needs a paper that cites a saved
-        # paper together with another one; without the model and without such a paper Automatic ranks by content.
+        # Shared outgoing references can have evidence even for a saved paper isolated in the local graph.
         isolated = bool(body.seeds) and not any(e.graph.degree(seed) for seed in body.seeds)
         cocited = bool(body.seeds) and bool(e.cociting_papers(body.seeds))
-        fallback = "walk" if cocited else "content"
-        method = body.method or ("content" if isolated else "ltr" if s.ltr is not None else fallback)
+        coupled = (not body.method and bool(body.seeds) and not cocited and (s.expanded or isolated)
+                   and bool(e.coupling_scores(body.seeds).any()))
+        fallback = "walk" if cocited else "coupling" if coupled else "content"
+        can_rank = s.ltr is not None and (not isolated or (coupled and s.ltr.uses_coupling))
+        method = body.method or ("ltr" if can_rank else fallback)
         notice = None
-        if not body.method and isolated:
+        if coupled and method in {"ltr", "coupling"}:
+            notice = "Suggestions use shared references with the saved papers."
+        elif not body.method and isolated:
             notice = "Saved papers have no citation links in this collection. Suggestions use title and abstract similarity."
         elif not body.method and body.seeds and not cocited:
             notice = ("No paper in this collection cites a saved paper together with another paper, so there is no "
                       "cocitation evidence. " + ("Learning to rank uses the direct citation links, shared references and "
-                      "text. Choose Content to rank by title and abstract only." if method == "ltr" else
+                      "text." if method == "ltr" else
                       "Suggestions use title and abstract similarity."))
         if body.method == "ltr" and s.ltr is None:
             raise HTTPException(422, "The learning to rank model is unavailable. Choose Automatic or another method.")

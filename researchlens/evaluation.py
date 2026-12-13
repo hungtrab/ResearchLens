@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+from scipy.stats import hypergeom
 
 from researchlens.embedding import document_vectors
 from researchlens.mining import MiningEngine
@@ -64,6 +65,22 @@ def ranking_metrics(ranked, relevant, k=10):
         "map": float(sum(hits.cumsum()[i] / (i + 1) for i in found) / len(relevant)),
         "mrr": float(1 / (found[0] + 1)) if len(found) else 0.0,
     }
+
+
+def uniform_random_metrics(candidate_count, target_count, eligible_targets=None, k=10):
+    """Expected top-k scores for a uniform ranking without replacement."""
+    eligible_targets = target_count if eligible_targets is None else eligible_targets
+    if target_count < 1 or not 0 <= eligible_targets <= min(target_count, candidate_count) or k < 1:
+        raise ValueError("Invalid candidate, target or cutoff counts")
+    if eligible_targets == 0:
+        return dict(ndcg=0.0, recall=0.0, hit=0.0)
+    size = min(k, candidate_count)
+    discounts = 1 / np.log2(np.arange(2, size + 2))
+    ideal = (1 / np.log2(np.arange(2, min(k, target_count) + 2))).sum()
+    relevance_probability = eligible_targets / candidate_count
+    return dict(ndcg=float(relevance_probability * discounts.sum() / ideal),
+                recall=size * relevance_probability / target_count,
+                hit=float(hypergeom.sf(0, candidate_count, eligible_targets, size)))
 
 
 def bootstrap_mean(values, seed=42, samples=2000, groups=None):

@@ -9,7 +9,8 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from researchlens import embedding
-from researchlens.catalog import CONFERENCES, title_key
+from researchlens.catalog import CONFERENCES
+from researchlens.corpus import resolve_references, same_paper
 from researchlens.mining import MiningEngine
 from researchlens.sources import SourceUnavailable
 
@@ -18,34 +19,6 @@ class ImportInput(BaseModel):
     id: str = Field(min_length=1, max_length=160, pattern=r"^[A-Za-z0-9_.-]+$")
     enrich: bool = True
     source: Literal["catalog", "arxiv"] = "catalog"
-
-
-def _norm_doi(value):
-    return (value or "").lower().removeprefix("https://doi.org/")
-
-
-def same_paper(a, b):
-    doi_a, doi_b = _norm_doi(a.get("doi")), _norm_doi(b.get("doi"))
-    if doi_a and doi_b:
-        if doi_a == doi_b:
-            return True
-        # An arXiv DOI and a publisher DOI can refer to the same paper; fall through to title+year check.
-        if not (doi_a.startswith("10.48550/arxiv.") or doi_b.startswith("10.48550/arxiv.")):
-            return False
-    key = title_key(a["title"])
-    return len(key) >= 20 and key == title_key(b["title"]) and a.get("year") == b.get("year")
-
-
-def resolve_references(papers, aliases):
-    """Point references at the corpus id of an imported paper; stored payloads stay unchanged."""
-    resolved = []
-    for paper in papers:
-        refs = list(dict.fromkeys(aliases.get(ref, ref) for ref in paper.get("references", [])))
-        updated = dict(paper, references=refs)
-        if "reference_sources" in paper:
-            updated["reference_sources"] = {aliases.get(ref, ref): url for ref, url in paper["reference_sources"].items()}
-        resolved.append(updated)
-    return resolved
 
 
 def enrich(state, paper):
@@ -75,9 +48,10 @@ def discovery_router():
     router = APIRouter(prefix="/api")
 
     def mark_imported(request, items):
-        e, store = request.app.state.engine, request.app.state.store
+        state = request.app.state
+        e, store = state.engine, state.store
         for p in items:
-            pid = p["id"] if p["id"] in e.pos else store.imported_alias(p["id"])
+            pid = p["id"] if p["id"] in e.pos else state.workspace_aliases.get(p["id"]) or store.imported_alias(p["id"])
             p["workspace_id"] = pid if pid in e.pos else None
         return items
 
@@ -129,7 +103,8 @@ def discovery_router():
     @router.post("/discovery/import")
     def import_paper(body: ImportInput, request: Request):
         state = request.app.state
-        existing = body.id if body.id in state.engine.pos else state.store.imported_alias(body.id)
+        existing = (body.id if body.id in state.engine.pos
+                    else state.workspace_aliases.get(body.id) or state.store.imported_alias(body.id))
         if existing in state.engine.pos:
             return {"id": existing, "added": False, "warning": None}
         try:
@@ -147,7 +122,7 @@ def discovery_router():
             e = state.engine
             duplicate = next((x for x in e.papers if x["id"] == p["id"] or same_paper(x, p)), None)
             aliases = list({body.id, p["id"], *p.get("alternate_ids", [])})
-            mapping = state.store.aliases()
+            mapping = state.store.aliases() | state.workspace_aliases
             target = duplicate["id"] if duplicate else p["id"]
             mapping.update(dict.fromkeys(aliases, target))
             papers, vectors = (e.papers, e.vectors) if duplicate else (e.papers + [p], e.vectors)

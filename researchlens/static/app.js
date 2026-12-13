@@ -340,6 +340,7 @@ const METHODS = {
   ltr: 'Learning to rank',
   walk: 'Random walk (P3, time weighted)',
   cocitation: 'Cocitation',
+  coupling: 'Bibliographic coupling',
   fusion: 'Rank fusion',
   hybrid: 'Hybrid (content + PPR)',
   ppr: 'Personalized PageRank',
@@ -468,13 +469,17 @@ async function citationMap(container, items, stillCurrent) {
 }
 
 function recommendationDetails(p) {
+  const coupling = p.bibliographic_coupling;
+  const references = coupling?.shared_references.map(ref =>
+    ref.title ? `<a href="${href('paper', { id: ref.id })}">${esc(ref.title)}</a>` : esc(ref.id));
+  const shared = references?.length ? `<p class="meta">Shared references: ${references.join(', ')}</p>` : '';
   const support = p.cociting_count
     ? `${plural(p.cociting_count, 'paper')} ${p.cociting_count === 1 ? 'cites' : 'cite'} both`
     : p.direct_citations?.length ? plural(p.direct_citations.length, 'direct citation') : '';
   return `<div class="recommendation-details">
       <details>
         <summary><span>Why this paper?</span>${support ? ` <span class="citation-count">${support}</span>` : ''}</summary>
-        <div class="recommendation-evidence">${directEvidence(p)}${titleNote(p)}<p class="reason">${esc(p.reason)}</p>${evidence(p)}</div>
+        <div class="recommendation-evidence">${directEvidence(p)}${titleNote(p)}<p class="reason">${esc(p.reason)}</p>${shared}${evidence(p)}</div>
       </details>
     </div>`;
 }

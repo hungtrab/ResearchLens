@@ -1,5 +1,7 @@
 # ResearchLens
 
+**Personalized Scientific Paper Recommendation using Citation Graph Mining and Learning to Rank**
+
 Recommending what to read next from a library of saved papers. Group 5, IT4868E Web Mining, Hanoi University of Science and Technology, semester 2026.1.
 
 - Final report: [deliverables/Group05_Finalreport.pdf](deliverables/Group05_Finalreport.pdf)
@@ -13,6 +15,27 @@ Recommending what to read next from a library of saved papers. Group 5, IT4868E 
 ## What it does
 
 A student saves a few papers on a topic. ResearchLens ranks the other papers of the corpus and shows why each one is suggested: the papers that cite it together with a saved paper, its direct citation links to the library, and its ranking signals. The paper view shows the abstract, link analysis scores, Louvain community and citations.
+
+### Expanded recommendation corpus
+
+The app uses the 132,097-record conference snapshot as recommendation input when it is available. It merges duplicate records by ID, DOI or an unambiguous same-year title match, fills missing metadata from the matched record and resolves citation aliases to local paper IDs. The bundled snapshots give the app 135,377 papers and 179,689 internal citation links before individual imports. Records without outgoing references can still enter the candidate pool through text and other available signals. Set `RESEARCHLENS_EXPAND_CATALOG=0` to run the app with the benchmark corpus and individually imported papers.
+
+Bibliographic coupling divides the number of distinct shared references by the geometric mean of the two reference-list lengths. The score for a candidate is its highest cosine similarity with any saved paper. The expanded LTR adds up to 300 candidates with positive scores and learns from this score alongside the nine benchmark features. References outside the corpus count toward coupling. The app displays the saved paper with the strongest match, examples of shared references and the shared Louvain community when available. [Bibliographic coupling](https://onlinelibrary.wiley.com/doi/10.1002/asi.5090140103/abstract)
+
+`make evaluate-cold-start` trains two logistic rankers on the same historical tasks and writes `artifacts/ltr_coupling.pkl` and `artifacts/cold_start_results.json`. Training uses references from conference papers published in 2023 and 2024 against a graph cut at 2022. Testing hides a third of the historical references of papers sampled from `data/fresh_2026.jsonl` against a graph cut at 2025. The separate 2026 snapshot supplies test references because the 2026 conference catalog has very sparse reference metadata. The report gives candidate recall, Recall@10, Hit@10 and nDCG@10 overall and for targets with 0, 1 to 5 and more than 5 incoming edges at the test cutoff. Zero means zero observed incoming edges in that snapshot. Missing source references can cause undercounting. The 2026 test sources were originally sampled from papers citing the benchmark corpus.
+
+| Incoming citations at cutoff | Queries | Candidate recall without / with coupling | nDCG@10 without / with coupling |
+|---|---:|---:|---:|
+| All | 500 | 63.69% / 64.83% | 0.1478 / 0.1495 |
+| 0 | 310 | 39.78% / 41.39% | 0.0091 / 0.0121 |
+| 1 to 5 | 260 | 62.87% / 64.85% | 0.0816 / 0.0802 |
+| More than 5 | 403 | 81.99% / 82.49% | 0.2209 / 0.2205 |
+
+The evaluation ranked 100,486 historical papers. A query can have hidden citations in several groups. The paired 95% intervals for the nDCG@10 differences include zero in all groups. [Expanded evaluation results](artifacts/cold_start_results.json)
+
+The benchmark recheck compares the slide experiments on the original and expanded graphs and scores the language-model rankers on a common 100-paper pool. [Benchmark recheck](BENCHMARK_RECHECK.md)
+
+### Original benchmark
 
 The project focuses on crawling, link analysis and recommendation:
 
@@ -34,7 +57,7 @@ The app follows the demo flow: search, save papers, get recommendations with the
 
 ## Run the app
 
-Requires Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). The data snapshot and the trained models are in the repository. No GPU or API key is needed. The first start downloads the embedding model (133 MB, pinned to one revision) from Hugging Face; with `RESEARCHLENS_EMBEDDINGS=0`, or offline, the app searches by words only.
+Requires Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). The data snapshot and trained models are in the repository. No GPU or API key is needed. Expanded mode serves BM25 search by default. Set `RESEARCHLENS_EMBEDDINGS=1` to enable semantic search and build the expanded embedding cache on first run. Benchmark mode loads the embedding model by default when its weights are available. Set `RESEARCHLENS_EMBEDDINGS=0` to use only lexical search.
 
 ```bash
 make install    # uv sync --frozen --extra dev
@@ -53,7 +76,7 @@ Saved libraries live in SQLite, in the named volume `researchlens-state` under D
 
 The conference catalog (about 220 MB) is in the repository as `data/conferences/papers.jsonl`, stored with [Git LFS](https://git-lfs.com): run `git lfs install` before cloning, or `git lfs pull` after, to get it. `make conferences` collects it again. The crawler then checks each fetched URL against robots.txt and writes the audit to `artifacts/robots_audit.json`. The app indexes the catalog on restart. The catalog view shows a message when its optional snapshot is missing.
 
-For cross-modal distillation, try the title *Cross-Modal Knowledge Distillation for Speech Large Language Models*. The app loads an additional [reading collection](data/reading_neighborhood.jsonl) of 12 papers and 17 sourced citation links. The 3,439-paper benchmark still uses `data/papers.jsonl`. Use `make install` to install the locked scikit-learn version before running the demo. For saved papers without any citation link, Automatic uses title and abstract similarity. When no paper of the collection cites a saved paper together with another paper, there is no cocitation evidence: Automatic keeps learning to rank, which still reads direct links and shared references, and says so. If the saved learner cannot start, Automatic uses P3 when there is cocitation evidence and title and abstract similarity otherwise.
+For cross-modal distillation, try the title *Cross-Modal Knowledge Distillation for Speech Large Language Models*. The app loads an additional reading collection of 12 papers and 17 sourced citation links. The 3,439-paper benchmark uses `data/papers.jsonl`. Use `make install` to install the locked scikit-learn version before running the demo. Automatic ranking can use coupling for saved papers that share references with candidates even when those papers have no local citation links. With no graph or coupling evidence, Automatic searches by title and abstract. The expanded ranker can also be compared with the standalone Bibliographic coupling option in the recommendation settings. [Reading collection](data/reading_neighborhood.jsonl)
 
 ## Reproduce the results
 

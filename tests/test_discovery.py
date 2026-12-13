@@ -271,7 +271,8 @@ def test_catalog_api_validation_without_network(client, params):
     assert client.get("/api/catalog/search", params=params).status_code == 422
 
 
-def test_catalog_import_persists_and_stays_out_of_other_libraries(client, app_config, catalog_rows):
+def test_catalog_import_persists_and_stays_out_of_other_libraries(client, app_config, catalog_rows, monkeypatch):
+    monkeypatch.setenv("RESEARCHLENS_EXPAND_CATALOG", "0")
     populate_catalog(client, app_config, catalog_rows)
     response = client.post("/api/discovery/import", json={"id": "C1", "enrich": False})
     assert response.status_code == 200 and response.json()["added"] is True

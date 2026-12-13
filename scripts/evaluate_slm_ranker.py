@@ -41,9 +41,10 @@ def describe(paper, words=45):
 class Ranker:
     """Scores one candidate at a time with a Yes/No question; the shared prefix stays in the KV cache."""
 
-    def __init__(self, path):
+    def __init__(self, path, gpu_layers=0):
         from llama_cpp import Llama
-        self.llm = Llama(str(path), n_ctx=4096, n_threads=THREADS, n_threads_batch=THREADS, verbose=False)
+        self.llm = Llama(str(path), n_ctx=4096, n_threads=THREADS, n_threads_batch=THREADS,
+                         n_gpu_layers=gpu_layers, verbose=False)
         self.yes, self.no = (self.llm.tokenize(w.encode(), add_bos=False)[0] for w in ("Yes", "No"))
         self.name = Path(path).name
 
@@ -195,6 +196,8 @@ def main():
     parser.add_argument("--limit", type=int, help="first N tasks per suite, for a smoke run")
     parser.add_argument("--rescore", action="store_true", help="recompute baselines from stored per-task scores")
     parser.add_argument("--pool", type=int, default=POOL, help="how many fusion candidates the model ranks")
+    parser.add_argument("--gpu-layers", type=int, default=0, help="-1 offloads all layers to a supported GPU")
+    parser.add_argument("--output", type=Path, help="save the new run without overwriting the published artifact")
     args = parser.parse_args()
     jobs = retrieval_jobs(args.limit, args.pool)
     if args.rescore:
@@ -203,9 +206,10 @@ def main():
     paths = glob.glob(str(Path.home() / ".cache/huggingface/hub/models--Qwen--Qwen2.5-*-Instruct-GGUF/snapshots/*/*.gguf"))
     for size in args.models:
         path = next(p for p in paths if f"-{size}-" in p)
-        ranker = Ranker(path)
+        ranker = Ranker(path, args.gpu_layers)
         ranker.score(jobs[0]["titles"], jobs[0]["candidates"][0])  # warm-up
-        seconds, rows, load = [], [], [os.getloadavg()[0]]
+        getload = getattr(os, "getloadavg", lambda: (None,))
+        seconds, rows, load = [], [], [getload()[0]]
         for k, job in enumerate(jobs):
             started = time.perf_counter()
             scores = [ranker.score(job["titles"], c) for c in job["candidates"]]
@@ -215,7 +219,7 @@ def main():
                              slm_hit=hit(order, job["targets"])))
             if k % 50 == 0:
                 print(size, k, f"{np.median(seconds):.2f}s/task", flush=True)
-        load.append(os.getloadavg()[0])
+        load.append(getload()[0])
         rows = with_baselines(rows, jobs)
         per_suite = compare(rows, "slm")
         models[ranker.name] = dict(suites=per_suite, beats_ltr=beats(per_suite),
@@ -228,7 +232,7 @@ def main():
     result = dict(rule=RULE,
                   pool=args.pool, seeds_shown=SEEDS_SHOWN, threads=THREADS, system=SYSTEM, baselines=baselines(jobs),
                   models=models)
-    out = ROOT / f"artifacts/{result_name(args.pool, bool(args.limit))}.json"
+    out = args.output or ROOT / f"artifacts/{result_name(args.pool, bool(args.limit))}.json"
     out.write_text(json.dumps(result, indent=2))
     print(json.dumps(result["baselines"], indent=1))
 

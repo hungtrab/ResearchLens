@@ -1,5 +1,5 @@
 """The conference catalog: the papers of the conference crawl in SQLite, searched with its FTS5 full text index.
-The catalog is kept apart from the corpus, so a new crawl changes no evaluation."""
+The search index retains the original catalog records and identifiers."""
 import hashlib
 import json
 import re
@@ -56,12 +56,13 @@ class Catalog:
         source = Path(source)
         if not source.exists():
             return
-        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        with source.open("rb") as handle:
+            digest = hashlib.file_digest(handle, "sha256").hexdigest()
         with self.connect() as db:
             if db.execute("SELECT value FROM catalog_meta WHERE key = 'sha256'").fetchone() == (digest,):
                 return
             db.execute("DELETE FROM catalog")
-            with source.open() as lines:
+            with source.open(encoding="utf-8") as lines:
                 papers = (json.loads(line) for line in lines if line.strip())
                 db.executemany("INSERT INTO catalog VALUES (?, ?, ?, ?, ?, ?, ?, ?)", map(row, papers))
             db.execute("INSERT INTO catalog_fts(catalog_fts) VALUES ('rebuild')")
