@@ -569,7 +569,7 @@ async function showDashboard(params, isCurrent) {
   const leaders = rows => '<ol>' + rows.map(r =>
     `<li>${paperLink(r.id, r.title, 80)} <span class="muted">${r.year || ''}</span></li>`).join('') + '</ol>';
   main.innerHTML = `
-    <h1>Dashboard</h1>
+    <h1>Statistics</h1>
     <div class="tiles">
       <div><b>${fmt(s.papers)}</b>papers in the workspace</div>
       <div><b>${fmt(s.edges)}</b>citations in the workspace</div>
@@ -627,9 +627,6 @@ async function route() {
     if (active) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  const tools = document.querySelector('.tool-menu');
-  tools.open = false;
-  tools.classList.toggle('active', Boolean(tools.querySelector('a.active')));
   window.scrollTo(0, 0);
   main.innerHTML = '<p class="muted" role="status">Loading…</p>';
   try {
@@ -643,15 +640,6 @@ async function route() {
   }
 }
 
-const toolMenu = document.querySelector('.tool-menu');
-document.addEventListener('click', event => {
-  if (!toolMenu.contains(event.target) || event.target.closest('.tool-links a')) toolMenu.open = false;
-});
-toolMenu.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !toolMenu.open) return;
-  toolMenu.open = false;
-  toolMenu.querySelector('summary').focus();
-});
 window.addEventListener('hashchange', route);
 refreshLibrary().then(route, error => {
   main.innerHTML = `<div class="empty"><h1>Could not load your library</h1><p class="error">${esc(error.message)}</p><button class="secondary">Reload page</button></div>`;
