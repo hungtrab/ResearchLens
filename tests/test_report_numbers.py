@@ -80,7 +80,6 @@ def has_row(text, cells):
     return re.search(re.escape(" & ".join(cells)) + r"\s*\\\\", text) is not None
 
 
-MERGED = sum(a.startswith("W") for p in PAPERS for a in p.get("alternate_ids", []))
 
 
 def shared_titles():
@@ -92,6 +91,8 @@ def shared_titles():
 
 
 SHARED_TITLES, SHARED_RECORDS = shared_titles()
+VERSIONS = json.loads((ROOT / "artifacts/merged_versions.json").read_text())
+VERSIONS_TEST1 = json.loads((ROOT / "artifacts/temporal_recovery_versions.json").read_text())
 DROPPED = json.loads((ROOT / "data/provenance.json").read_text())["dropped_without_authors"]
 
 
@@ -611,20 +612,43 @@ def search_and_speed_claims():
 
 def data_and_graph_claims():
     g = RESULTS["graph"]
-    yield f"The corpus has {g['papers']:,} papers, {g['abstracts']:,} of them with an abstract"
-    years = [p.get("year") or 0 for p in PAPERS]
-    assert sum(2015 <= y <= 2025 for y in years) > len(years) / 2
-    yield "Most papers are from 2015 to 2025"
-    yield f"gives {g['edges']:,} directed edges"
+    yield (f"The corpus has {g['papers']:,} papers, {RESULTS['graph']['sources']['OpenAlex']:,} from the topic "
+           f"queries and {RESULTS['graph']['sources']['PeerRead']} from PeerRead. {g['abstracts']:,} of them, or "
+           f"{round(100 * g['abstracts'] / g['papers'])}\\%, have an abstract")
+    yield f"which gives a graph of {g['papers']:,} nodes and {g['edges']:,} directed edges"
+    years = [int(p.get("year") or 0) for p in PAPERS]
+    yield (f"Of the papers, {sum(y <= 2020 for y in years):,} were published up to 2020 and "
+           f"{sum(2021 <= y <= 2025 for y in years):,} from 2021 to 2025")
     yield f"{g['isolates']} papers have no edge inside the corpus"
     yield f"component holds {g['largest_component']:,} papers"
     yield f"finds {g['communities']} communities with modularity {f3(g['modularity'])}"
-    yield f"and {MERGED} OpenAlex records were merged this way"
-    yield f"We drop the {DROPPED} records without authors"
-    yield f"Some titles are still shared, {SHARED_TITLES} titles by {SHARED_RECORDS} records"
-    yield "shows one search result per title"
-    yield f"rebuilt from the API's word index & {RESULTS['graph']['sources']['OpenAlex']:,} papers"
-    yield f"PeerRead adds {RESULTS['graph']['sources']['PeerRead']} papers"
+    yield f"We then exclude the {DROPPED} records without authors"
+    yield f"Repeated titles remain after grouping: {SHARED_RECORDS} records share {SHARED_TITLES} titles"
+    yield "groups search results by title"
+    yield f"inverted indices & {RESULTS['graph']['sources']['OpenAlex']:,} papers"
+    st = VERSIONS["steps"]
+    assert st["corpus"] == g["papers"] and st["without_authors"] == DROPPED and VERSIONS["edges"] == g["edges"]
+    assert st["before_merge"] == st["unique_topic_records"] + st["peerread_records"] + st["peerread_openalex_works"]
+    yield f"Results of the eight topic queries & {st['topic_results']:,}"
+    yield f"Unique OpenAlex records of the queries & {st['unique_topic_records']:,}"
+    yield f"matched to them & {st['peerread_records']} + {st['peerread_openalex_works']}"
+    yield f"All records before grouping & {st['before_merge']:,}"
+    yield f"& {st['records_in_groups']} in {st['groups']}"
+    yield f"Records after grouping & {st['after_merge']:,}"
+    yield f"excluding records without authors & {st['corpus']:,}"
+    cut = TEMPORAL["historical_edges"]
+    yield (f"Of the {g['edges']:,} edges, {VERSIONS['late_edges']} come only from a later version, and "
+           f"{VERSIONS['late_edges_in_cut_graph']['2020']} of them lie in the graph cut at 2020, which has {cut:,} edges")
+    yield f"For {VERSIONS['abstracts_from_later_version']} groups the abstract comes from a later version"
+    d = VERSIONS_TEST1["without_late_versions_minus_snapshot"]
+    assert max(abs(v["mean"]) for v in d.values()) < 0.005
+    yield f"learning to rank by {f3(abs(d['ltr']['mean']))} [{bound(d['ltr']['ci95'][0])}, {bound(d['ltr']['ci95'][1])}]"
+    yield f"and the walk by {span(d['walk'])}"
+    sh = VERSIONS["targets_sharing_a_seed_title"]
+    yield (f"{sh['temporal_recovery']['same_title']} of the {sh['temporal_recovery']['targets']} hidden papers of "
+           f"Test 1, {sh['author_next']['same_title']} of the {sh['author_next']['targets']:,} of Test 2, "
+           f"{sh['random_split']['same_title']} of the {sh['random_split']['targets']} of Test 3 and "
+           f"{sh['temporal_recovery_fresh_2026']['same_title']} of the {sh['temporal_recovery_fresh_2026']['targets']}")
     sizes = sorted(g["community_sizes"].values(), reverse=True)
     yield f"The ninth largest has only {sizes[8]} papers."
     yield f"(Spearman correlation {f3(g['pagerank_indegree_spearman'])})"

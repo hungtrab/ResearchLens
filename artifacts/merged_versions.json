@@ -1,0 +1,763 @@
+{
+  "steps": {
+    "topic_results": 3200,
+    "unique_topic_records": 3171,
+    "peerread_records": 427,
+    "peerread_openalex_works": 404,
+    "before_merge": 4002,
+    "groups": 473,
+    "records_in_groups": 973,
+    "removed_by_merge": 500,
+    "after_merge": 3502,
+    "without_authors": 63,
+    "corpus": 3439
+  },
+  "late_edges": 120,
+  "late_edges_in_cut_graph": {
+    "2020": 25,
+    "2021": 4,
+    "2022": 4
+  },
+  "edges": 13358,
+  "abstracts_from_later_version": 48,
+  "targets_sharing_a_seed_title": {
+    "temporal_recovery": {
+      "targets": 782,
+      "same_title": 9
+    },
+    "author_next": {
+      "targets": 1804,
+      "same_title": 5
+    },
+    "random_split": {
+      "targets": 434,
+      "same_title": 4
+    },
+    "temporal_recovery_fresh_2026": {
+      "targets": 696,
+      "same_title": 1
+    }
+  },
+  "edges_list": [
+    {
+      "source": "W3045255111",
+      "target": "W2914721378",
+      "year": 2018,
+      "version_year": 2020
+    },
+    {
+      "source": "W3033973999",
+      "target": "W2116341502",
+      "year": 2020,
+      "version_year": 2021
+    },
+    {
+      "source": "W3033973999",
+      "target": "W2894175828",
+      "year": 2020,
+      "version_year": 2021
+    },
+    {
+      "source": "W3033973999",
+      "target": "W2899457523",
+      "year": 2020,
+      "version_year": 2021
+    },
+    {
+      "source": "W3033973999",
+      "target": "W2943959761",
+      "year": 2020,
+      "version_year": 2021
+    },
+    {
+      "source": "W3033973999",
+      "target": "W2962810718",
+      "year": 2020,
+      "version_year": 2021
+    },
+    {
+      "source": "W3033973999",
+      "target": "W2610153490",
+      "year": 2020,
+      "version_year": 2021
+    },
+    {
+      "source": "W3033973999",
+      "target": "W3095521706",
+      "year": 2020,
+      "version_year": 2021
+    },
+    {
+      "source": "W1973435495",
+      "target": "W8870360",
+      "year": 2007,
+      "version_year": 2009
+    },
+    {
+      "source": "W1973435495",
+      "target": "W1660390307",
+      "year": 2007,
+      "version_year": 2009
+    },
+    {
+      "source": "W1973435495",
+      "target": "W2030760474",
+      "year": 2007,
+      "version_year": 2009
+    },
+    {
+      "source": "W1973435495",
+      "target": "W2067802667",
+      "year": 2007,
+      "version_year": 2009
+    },
+    {
+      "source": "W1973435495",
+      "target": "W2082729696",
+      "year": 2007,
+      "version_year": 2009
+    },
+    {
+      "source": "W1973435495",
+      "target": "W2093390569",
+      "year": 2007,
+      "version_year": 2009
+    },
+    {
+      "source": "W1973435495",
+      "target": "W2129245267",
+      "year": 2007,
+      "version_year": 2009
+    },
+    {
+      "source": "W1973435495",
+      "target": "W2164547069",
+      "year": 2007,
+      "version_year": 2009
+    },
+    {
+      "source": "W2062270497",
+      "target": "W2046325278",
+      "year": 1999,
+      "version_year": 2017
+    },
+    {
+      "source": "W2100279283",
+      "target": "W4249737388",
+      "year": 1986,
+      "version_year": 1998
+    },
+    {
+      "source": "W1521111469",
+      "target": "W2085391968",
+      "year": 2007,
+      "version_year": 2009
+    },
+    {
+      "source": "W4210906267",
+      "target": "W1997841190",
+      "year": 2008,
+      "version_year": 2021
+    },
+    {
+      "source": "W4210906267",
+      "target": "W2068632118",
+      "year": 2008,
+      "version_year": 2021
+    },
+    {
+      "source": "W4210906267",
+      "target": "W2143450461",
+      "year": 2008,
+      "version_year": 2021
+    },
+    {
+      "source": "W4210906267",
+      "target": "W2325227998",
+      "year": 2008,
+      "version_year": 2021
+    },
+    {
+      "source": "W4210906267",
+      "target": "W1973435495",
+      "year": 2008,
+      "version_year": 2021
+    },
+    {
+      "source": "W1690919088",
+      "target": "W1971040550",
+      "year": 2010,
+      "version_year": 2015
+    },
+    {
+      "source": "W1690919088",
+      "target": "W2025220724",
+      "year": 2010,
+      "version_year": 2015
+    },
+    {
+      "source": "W1690919088",
+      "target": "W2053408622",
+      "year": 2010,
+      "version_year": 2015
+    },
+    {
+      "source": "W1690919088",
+      "target": "W4299679152",
+      "year": 2010,
+      "version_year": 2015
+    },
+    {
+      "source": "W298464722",
+      "target": "W1554394657",
+      "year": 2012,
+      "version_year": 2015
+    },
+    {
+      "source": "W298464722",
+      "target": "W2048934076",
+      "year": 2012,
+      "version_year": 2015
+    },
+    {
+      "source": "W298464722",
+      "target": "W2072651985",
+      "year": 2012,
+      "version_year": 2015
+    },
+    {
+      "source": "W298464722",
+      "target": "W3035787931",
+      "year": 2012,
+      "version_year": 2015
+    },
+    {
+      "source": "W298464722",
+      "target": "W4252417799",
+      "year": 2012,
+      "version_year": 2015
+    },
+    {
+      "source": "W2032717442",
+      "target": "W1560147776",
+      "year": 2008,
+      "version_year": 2015
+    },
+    {
+      "source": "W2032717442",
+      "target": "W1841286655",
+      "year": 2008,
+      "version_year": 2015
+    },
+    {
+      "source": "W2032717442",
+      "target": "W2002317872",
+      "year": 2008,
+      "version_year": 2015
+    },
+    {
+      "source": "W2032717442",
+      "target": "W2121439896",
+      "year": 2008,
+      "version_year": 2015
+    },
+    {
+      "source": "W2032717442",
+      "target": "W2232169344",
+      "year": 2008,
+      "version_year": 2015
+    },
+    {
+      "source": "W1560147776",
+      "target": "W1973833443",
+      "year": 2008,
+      "version_year": 2011
+    },
+    {
+      "source": "W1560147776",
+      "target": "W4300544634",
+      "year": 2008,
+      "version_year": 2011
+    },
+    {
+      "source": "W1560147776",
+      "target": "W1690919088",
+      "year": 2008,
+      "version_year": 2015
+    },
+    {
+      "source": "W2213191543",
+      "target": "W1660390307",
+      "year": 2015,
+      "version_year": 2021
+    },
+    {
+      "source": "W2213191543",
+      "target": "W2125330369",
+      "year": 2015,
+      "version_year": 2021
+    },
+    {
+      "source": "W2213191543",
+      "target": "W2162111811",
+      "year": 2015,
+      "version_year": 2021
+    },
+    {
+      "source": "W2213191543",
+      "target": "W2565683863",
+      "year": 2015,
+      "version_year": 2021
+    },
+    {
+      "source": "W1657011257",
+      "target": "W153250912",
+      "year": 2010,
+      "version_year": 2015
+    },
+    {
+      "source": "W1657011257",
+      "target": "W1971040550",
+      "year": 2010,
+      "version_year": 2015
+    },
+    {
+      "source": "W1657011257",
+      "target": "W2052384471",
+      "year": 2010,
+      "version_year": 2015
+    },
+    {
+      "source": "W1657011257",
+      "target": "W2089115299",
+      "year": 2010,
+      "version_year": 2015
+    },
+    {
+      "source": "W1657011257",
+      "target": "W2116206254",
+      "year": 2010,
+      "version_year": 2015
+    },
+    {
+      "source": "W1657011257",
+      "target": "W2156455250",
+      "year": 2010,
+      "version_year": 2015
+    },
+    {
+      "source": "W3027304069",
+      "target": "W1974737330",
+      "year": 2016,
+      "version_year": 2021
+    },
+    {
+      "source": "W3027304069",
+      "target": "W2078309899",
+      "year": 2016,
+      "version_year": 2021
+    },
+    {
+      "source": "W3027304069",
+      "target": "W2760392765",
+      "year": 2016,
+      "version_year": 2021
+    },
+    {
+      "source": "W3027304069",
+      "target": "W2795975316",
+      "year": 2016,
+      "version_year": 2021
+    },
+    {
+      "source": "W2108646579",
+      "target": "W198736415",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W319996907",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W1536516100",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W1992039201",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2005624335",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2022204871",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2034090215",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2097726431",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2109634664",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2113459411",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2124752409",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2126581182",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2135731857",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2148506018",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2170414372",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2267835966",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2583643061",
+      "year": 2016,
+      "version_year": 2023
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2738581557",
+      "year": 2016,
+      "version_year": 2023
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2740550900",
+      "year": 2016,
+      "version_year": 2023
+    },
+    {
+      "source": "W2108646579",
+      "target": "W2964236337",
+      "year": 2016,
+      "version_year": 2023
+    },
+    {
+      "source": "W4392935324",
+      "target": "W4328049044",
+      "year": 2023,
+      "version_year": 2024
+    },
+    {
+      "source": "W4392935324",
+      "target": "W4379347837",
+      "year": 2023,
+      "version_year": 2024
+    },
+    {
+      "source": "W4392935324",
+      "target": "W4386333898",
+      "year": 2023,
+      "version_year": 2024
+    },
+    {
+      "source": "W4392935324",
+      "target": "W4391136507",
+      "year": 2023,
+      "version_year": 2024
+    },
+    {
+      "source": "W4214717370",
+      "target": "W1569296262",
+      "year": 1998,
+      "version_year": 2005
+    },
+    {
+      "source": "W1977655452",
+      "target": "W107583932",
+      "year": 2012,
+      "version_year": 2013
+    },
+    {
+      "source": "W1977655452",
+      "target": "W1575592356",
+      "year": 2012,
+      "version_year": 2013
+    },
+    {
+      "source": "W1977655452",
+      "target": "W1949804828",
+      "year": 2012,
+      "version_year": 2013
+    },
+    {
+      "source": "W1977655452",
+      "target": "W1999874108",
+      "year": 2012,
+      "version_year": 2013
+    },
+    {
+      "source": "W1977655452",
+      "target": "W2048226872",
+      "year": 2012,
+      "version_year": 2013
+    },
+    {
+      "source": "W1977655452",
+      "target": "W2103285838",
+      "year": 2012,
+      "version_year": 2013
+    },
+    {
+      "source": "W1977655452",
+      "target": "W2108734173",
+      "year": 2012,
+      "version_year": 2013
+    },
+    {
+      "source": "W1977655452",
+      "target": "W2125074935",
+      "year": 2012,
+      "version_year": 2013
+    },
+    {
+      "source": "W1977655452",
+      "target": "W2155027007",
+      "year": 2012,
+      "version_year": 2013
+    },
+    {
+      "source": "W1977655452",
+      "target": "W2489939061",
+      "year": 2012,
+      "version_year": 2013
+    },
+    {
+      "source": "W1977655452",
+      "target": "W2911283634",
+      "year": 2012,
+      "version_year": 2013
+    },
+    {
+      "source": "W1977655452",
+      "target": "W2914656440",
+      "year": 2012,
+      "version_year": 2013
+    },
+    {
+      "source": "W2754517384",
+      "target": "W1757796397",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2754517384",
+      "target": "W2155027007",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2754517384",
+      "target": "W2260756217",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2754517384",
+      "target": "W2342662072",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2754517384",
+      "target": "W2591957724",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2754517384",
+      "target": "W2749807327",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W4241281117",
+      "target": "W1949804828",
+      "year": 2008,
+      "version_year": 2016
+    },
+    {
+      "source": "W3164656968",
+      "target": "W2964221236",
+      "year": 2020,
+      "version_year": 2021
+    },
+    {
+      "source": "W2556343638",
+      "target": "W1529533208",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2606433045",
+      "target": "W1556824961",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2606433045",
+      "target": "W2097381042",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2606433045",
+      "target": "W2145339207",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2606433045",
+      "target": "W2158548602",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2606433045",
+      "target": "W2169743339",
+      "year": 2016,
+      "version_year": 2017
+    },
+    {
+      "source": "W2552194003",
+      "target": "W2326533993",
+      "year": 2017,
+      "version_year": 2019
+    },
+    {
+      "source": "W2552194003",
+      "target": "W2752366553",
+      "year": 2017,
+      "version_year": 2019
+    },
+    {
+      "source": "W2552194003",
+      "target": "W3038013616",
+      "year": 2017,
+      "version_year": 2019
+    },
+    {
+      "source": "W2605067594",
+      "target": "W2116341502",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2605067594",
+      "target": "W2519887557",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2565330852",
+      "target": "W2116341502",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2565330852",
+      "target": "W2519887557",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2963456629",
+      "target": "W2326533993",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2964010366",
+      "target": "W2054141820",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2964335397",
+      "target": "W1999874108",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2751304263",
+      "target": "W2400680200",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2751304263",
+      "target": "W2409027918",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2753672439",
+      "target": "W2076063813",
+      "year": 2017,
+      "version_year": 2018
+    },
+    {
+      "source": "W2753672439",
+      "target": "W2919115771",
+      "year": 2017,
+      "version_year": 2018
+    }
+  ]
+}
