@@ -223,14 +223,14 @@ def test_a_suggestion_limits_cociting_evidence_to_three_newest_papers(app_config
 
 
 def test_library_graph_links_saved_papers_and_suggestions(client):
-    graph = client.post("/api/library-graph", json={"seeds": ["P3"], "suggestions": ["P1", "P5"]}).json()
-    nodes = {n["id"]: n for n in graph["nodes"]}
+    graph = client.post("/api/library-graph", json={"seeds": ["P3", "P1"], "suggestions": ["P2", "P5"]}).json()
     assert [(n["id"], n["role"], n["rank"]) for n in graph["nodes"]] == [
-        ("P3", "saved", None), ("P1", "suggestion", 1), ("P5", "suggestion", 2), ("P2", "linking", None)]
-    assert {(e["source"], e["target"]) for e in graph["edges"]} == {("P1", "P3"), ("P2", "P3"), ("P2", "P1")}
-    assert nodes["P1"]["linked"] and nodes["P1"]["x"] is not None
-    assert not nodes["P5"]["linked"] and nodes["P5"]["x"] is None  # found by text only, no citation link in the map
-    assert "P4" not in nodes and "P6" not in nodes  # they cite the saved paper but no suggestion
+        ("P3", "saved", None), ("P1", "saved", None), ("P2", "suggestion", 1), ("P5", "suggestion", 2)]
+    # P2 cites both saved papers; nothing cites P2 together with them, and P5 has no link at all.
+    assert graph["links"] == [dict(saved="P3", suggestion="P2", cociting=0, direct="cites_saved"),
+                              dict(saved="P1", suggestion="P2", cociting=0, direct="cites_saved")]
+    cocited = client.post("/api/library-graph", json={"seeds": ["P3"], "suggestions": ["P1"]}).json()
+    assert cocited["links"] == [dict(saved="P3", suggestion="P1", cociting=1, direct="cites_saved")]  # P2 cites both
 
 
 @pytest.mark.parametrize("body", [{"seeds": ["missing"]}, {"suggestions": ["missing"]}, {"suggestions": ["P1"] * 51}])

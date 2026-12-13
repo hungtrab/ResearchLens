@@ -476,19 +476,24 @@ td:not(:first-child), th:not(:first-child) { text-align: right; font-variant-num
 .citation-map { margin: 0 0 14px; }
 .citation-map summary { margin-bottom: 6px; }
 .map-legend { margin: 4px 0 8px; font-size: .875rem; color: var(--muted); }
-.map-legend .key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 5px 0 10px; vertical-align: -1px; }
-.map-legend .key:first-child { margin-left: 0; }
-.key.saved, .library-map .saved circle { background: var(--accent); fill: var(--accent); }
-.key.suggestion, .library-map .suggestion circle { background: #c2410c; fill: #c2410c; }
-.key.linking, .library-map .linking circle { background: #b9c4c9; fill: #b9c4c9; }
-.library-map line { marker-end: url(#map-arrow); }
-.library-map line.divider { stroke: var(--line); stroke-dasharray: 4 4; marker-end: none; }
+.library-map { display: block; width: 100%; height: auto; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); }
+.library-map .link { fill: none; stroke: #b9c4c9; opacity: .85; transition: opacity .15s; }
+.library-map .link.direct { stroke: var(--accent); marker-end: url(#map-arrow); }
+.library-map marker path { fill: var(--accent); }
+.library-map.focusing .link { opacity: .08; }
+.library-map.focusing .link.hot { opacity: 1; }
 .library-map .map-node { cursor: pointer; }
-.library-map .map-node circle { stroke: white; stroke-width: 1.5; }
-.library-map .map-node:hover circle, .library-map .map-node:focus circle { stroke: var(--ink); stroke-width: 2.5; }
 .library-map .map-node:focus { outline: none; }
-.library-map text.rank { font-size: 11px; font-weight: 700; fill: white; stroke: none; paint-order: normal; }
-.library-map text.label { font-size: 12px; font-weight: 600; }
-.library-map text.row-label { font-size: 12px; fill: var(--muted); }
+.library-map .saved circle { fill: var(--accent); }
+.library-map .suggestion circle { fill: #c2410c; }
+.library-map .suggestion.loose circle { fill: white; stroke: #c2410c; stroke-width: 2; }
+.library-map .suggestion.loose text.rank { fill: #c2410c; }
+.library-map circle { stroke: white; stroke-width: 1.5; }
+.library-map .map-node:hover circle, .library-map .map-node:focus circle { stroke: var(--ink); stroke-width: 2.5; }
+.library-map text { font-size: 14px; fill: var(--ink); }
+.library-map text.rank { font-size: 11px; font-weight: 700; fill: white; }
+.library-map text.column { font-size: 13px; font-weight: 650; fill: var(--muted); }
+.library-map .loose-note { fill: var(--muted); font-size: 13px; }
 .rank-badge { display: inline-block; min-width: 1.5em; margin-right: 8px; padding: 1px 6px; border-radius: 10px;
   background: #c2410c; color: white; font-size: .8rem; text-align: center; vertical-align: 2px; }

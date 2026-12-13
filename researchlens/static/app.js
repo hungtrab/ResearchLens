@@ -439,7 +439,7 @@ async function showLibrary(params, isCurrent) {
   await recommend();
 }
 
-// The citation map above the list: the saved papers, the numbered suggestions and the papers that link them.
+// The citation map above the list: how each numbered suggestion connects to the saved papers.
 let citationMapOpen = true;
 async function citationMap(container, items, stillCurrent) {
   if (!items.length) { container.innerHTML = ''; return; }
@@ -451,16 +451,15 @@ async function citationMap(container, items, stillCurrent) {
     return;
   }
   if (!stillCurrent()) return;
-  // Without a single citation link the map would only repeat the list, and the notice above it already says why.
-  if (!graph.nodes.some(n => n.linked)) { container.innerHTML = ''; return; }
-  const linking = graph.nodes.some(n => n.role === 'linking');
-  const keys = ['<span class="key saved"></span>Saved paper', '<span class="key suggestion"></span>Suggestion, numbered as in the list'];
-  if (linking) keys.push('<span class="key linking"></span>Paper citing a saved paper and a suggestion');
+  // Without a single link the map would only repeat the list, and the notice above it already says why.
+  if (!graph.links.length) { container.innerHTML = ''; return; }
   container.innerHTML = `
     <details class="citation-map"${citationMapOpen ? ' open' : ''}>
       <summary>Citation map</summary>
-      <p class="map-legend">${keys.join(' ')}. An arrow points from the citing paper to the cited one. Click a paper to open it.</p>
-      <svg class="network library-map" viewBox="0 0 1000 400" role="img" aria-label="Citation links between the saved papers and the suggestions"></svg>
+      <p class="map-legend">A gray line joins a saved paper and a suggestion that other papers cite together, thicker
+        when more papers do. A dark line with an arrow is a direct citation. Hover a paper to see only its links, and
+        click it to open it.</p>
+      <svg class="library-map" role="img" aria-label="Citation links between the saved papers and the suggestions"></svg>
     </details>`;
   const details = container.querySelector('details');
   details.ontoggle = () => { citationMapOpen = details.open; };

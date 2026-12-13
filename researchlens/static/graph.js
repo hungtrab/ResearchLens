@@ -52,54 +52,57 @@ function drawGraph(svg, graph, focusId, onClick) {
   });
 }
 
-// Draws the citation map of a recommendation list: saved papers, numbered suggestions and the papers that cite a saved
-// paper together with a suggestion. Papers with a citation link in the map sit in a spring layout; the others wait in
-// a row at the bottom, since only their text brought them into the list.
+// Draws how the suggestions connect to the saved papers: saved papers in a column on the left, suggestions in rank
+// order on the right, and a line for every pair that some papers cite together (thicker for more of them) or that
+// cite each other (dark, with an arrow toward the cited paper). Hovering a paper keeps only its own lines in view.
 function drawLibraryGraph(svg, graph, onClick) {
-  const width = 1000, height = 400, pad = 46, rowY = height - 26;
-  const linked = graph.nodes.filter(n => n.linked), loose = graph.nodes.filter(n => !n.linked);
-  const top = loose.length ? rowY - 54 : height - pad;
-  const xs = linked.map(n => n.x), ys = linked.map(n => n.y);
-  const scale = (v, lo, hi, from, to) => from + (hi > lo ? (v - lo) / (hi - lo) : 0.5) * (to - from);
-  const radius = { saved: 11, suggestion: 11, linking: 5 };
-  const nodes = {};
-  linked.forEach(n => {
-    nodes[n.id] = { ...n, r: radius[n.role],
-      cx: scale(n.x, Math.min(...xs), Math.max(...xs), pad + 120, width - pad - 120),
-      cy: scale(n.y, Math.min(...ys), Math.max(...ys), pad, top) };
+  const width = 1000, row = 34, top = 30, left = 320, right = 590;
+  const saved = graph.nodes.filter(n => n.role === 'saved'), shown = graph.nodes.filter(n => n.role === 'suggestion');
+  const height = top * 2 + row * (Math.max(saved.length, shown.length) - 1);
+  const column = (list, x) => list.forEach((n, i) => {
+    n.x = x; n.y = top + (list.length > 1 ? i * (height - 2 * top) / (list.length - 1) : (height - 2 * top) / 2);
   });
-  const step = Math.min(70, (width - 2 * pad - 230) / Math.max(loose.length, 1));
-  loose.forEach((n, i) => { nodes[n.id] = { ...n, r: radius[n.role], cx: pad + 230 + i * step, cy: rowY }; });
+  column(saved, left); column(shown, right);
+  const at = Object.fromEntries(graph.nodes.map(n => [n.id, n]));
+  const linked = new Set(graph.links.flatMap(l => [l.saved, l.suggestion]));
 
-  const edges = graph.edges.map(e => {
-    const a = nodes[e.source], b = nodes[e.target];
-    const d = Math.hypot(b.cx - a.cx, b.cy - a.cy) || 1;
-    const end = 1 - (b.r + 2) / d;
-    return `<line x1="${a.cx}" y1="${a.cy}" x2="${a.cx + (b.cx - a.cx) * end}" y2="${a.cy + (b.cy - a.cy) * end}"/>`;
+  const lines = graph.links.map(l => {
+    const a = at[l.saved], b = at[l.suggestion], mid = (a.x + b.x) / 2;
+    const towardSaved = l.direct === 'cites_saved';
+    const [x1, y1, x2, y2] = towardSaved ? [b.x - 10, b.y, a.x + 10, a.y] : [a.x + 10, a.y, b.x - 10, b.y];
+    const widthPx = Math.min(1.2 + 1.6 * Math.log2(1 + l.cociting), 8);
+    const words = [l.cociting ? `${l.cociting} paper${l.cociting > 1 ? 's' : ''} cite both` : '',
+      l.direct === 'saved_cites' ? 'the saved paper cites the suggestion' : l.direct === 'cites_saved' ? 'the suggestion cites the saved paper' : '']
+      .filter(Boolean).join('; ');
+    return `<path class="link${l.direct ? ' direct' : ''}" data-a="${esc(l.saved)}" data-b="${esc(l.suggestion)}"
+      d="M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}" stroke-width="${widthPx}"><title>${esc(words)}</title></path>`;
   }).join('');
-  const what = { saved: 'Saved paper', suggestion: 'Suggestion', linking: 'Cites a saved paper and a suggestion' };
-  const circles = Object.values(nodes).map(n => `
-    <g class="map-node ${n.role}" data-id="${esc(n.id)}" tabindex="0" role="link" aria-label="${esc(n.title)}">
-      <circle cx="${n.cx}" cy="${n.cy}" r="${n.r}"><title>${n.rank ? n.rank + '. ' : ''}${esc(n.title)} (${n.year || ''})
-${what[n.role]}</title></circle>
-      ${n.rank ? `<text class="rank" x="${n.cx}" y="${n.cy + 4}" text-anchor="middle">${n.rank}</text>` : ''}
-    </g>`).join('');
-  // Name the saved papers above their circles, kept inside the picture. Circles go on top, so a label never hides a
-  // numbered suggestion.
-  const labels = Object.values(nodes).filter(n => n.role === 'saved' && n.linked).map(n =>
-    `<text class="label" x="${Math.min(Math.max(n.cx, pad + 95), width - pad - 95)}" y="${n.cy - n.r - 6}"
-      text-anchor="middle">${esc(short(n.title, 30))}</text>`).join('');
-  const row = loose.length
-    ? `<line class="divider" x1="${pad}" y1="${rowY - 30}" x2="${width - pad}" y2="${rowY - 30}"/>
-       <text class="row-label" x="${pad}" y="${rowY + 4}">No citation link here, found by text:</text>` : '';
+  const node = n => {
+    const isSaved = n.role === 'saved', loose = !linked.has(n.id);
+    const label = isSaved ? esc(short(n.title, 42)) : `${esc(short(n.title, 46))}${loose ? ' <tspan class="loose-note">· by text</tspan>' : ''}`;
+    return `<g class="map-node ${n.role}${loose ? ' loose' : ''}" data-id="${esc(n.id)}" tabindex="0" role="link" aria-label="${esc(n.title)}">
+      <circle cx="${n.x}" cy="${n.y}" r="10"><title>${esc(n.title)} (${n.year || ''})</title></circle>
+      ${n.rank ? `<text class="rank" x="${n.x}" y="${n.y + 4}" text-anchor="middle">${n.rank}</text>` : ''}
+      <text class="label" x="${isSaved ? n.x - 16 : n.x + 16}" y="${n.y + 4}" text-anchor="${isSaved ? 'end' : 'start'}">${label}</text>
+    </g>`;
+  };
 
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.innerHTML = `
-    <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
       <path d="M0,0 L10,5 L0,10 z"/></marker></defs>
-    ${row}<g class="edges">${edges}</g>${labels}${circles}`;
+    <text class="column" x="${left}" y="14" text-anchor="end">Your saved papers</text>
+    <text class="column" x="${right}" y="14">Suggestions</text>
+    <g class="links">${lines}</g>${graph.nodes.map(node).join('')}`;
   svg.querySelectorAll('.map-node').forEach(g => {
-    const open = () => onClick(nodes[g.dataset.id]);
+    const open = () => onClick(at[g.dataset.id]);
+    const focus = on => {
+      svg.classList.toggle('focusing', on);
+      svg.querySelectorAll('.link').forEach(p => p.classList.toggle('hot', on && (p.dataset.a === g.dataset.id || p.dataset.b === g.dataset.id)));
+    };
     g.onclick = open;
     g.onkeydown = event => { if (event.key === 'Enter') open(); };
+    g.onmouseenter = g.onfocus = () => focus(true);
+    g.onmouseleave = g.onblur = () => focus(false);
   });
 }
