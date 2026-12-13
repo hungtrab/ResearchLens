@@ -1,6 +1,6 @@
 'use strict';
 // ResearchLens in the browser. One page; the part after # in the address picks the view:
-// #search, #library, #paper?id=... and #dashboard.
+// #search, #library, #paper?id=..., #graph and #dashboard.
 
 const main = document.getElementById('main');
 const feedback = document.getElementById('feedback');
@@ -119,7 +119,8 @@ function libraryPanel(onSearch) {
         `<button class="remove" data-save="${esc(p.id)}" aria-label="Remove ${esc(p.title)}">Remove</button>`}</li>`).join('')}</ol>`
       : '<p class="muted">Save a paper to get recommendations.</p>'}
     ${onSearch ? n ? `<a class="button panel-action" href="${href('library')}">See recommendations</a>` : '' :
-      `<div class="panel-actions"><a href="${href('search')}">Find papers</a>
+      `${n ? `<a class="button panel-action" href="${href('graph')}">See citation graph</a>` : ''}
+      <div class="panel-actions"><a href="${href('search')}">Find papers</a>
         ${n ? '<a href="/api/library/export?format=bibtex">Export BibTeX</a>' : ''}</div>`}`;
 }
 
@@ -534,6 +535,28 @@ async function showPaper(params, isCurrent) {
     </div>`;
 }
 
+// ---------- citation graph ----------
+
+async function showGraph(params, isCurrent) {
+  const graph = await api('/graph?library=true&limit=80');
+  if (!isCurrent()) return;
+  if (!graph.seeds.length) {
+    main.innerHTML = `<h1>Citation graph</h1>
+      <p class="lead">Save a paper first: the graph shows your saved papers and the papers they cite or that cite them.
+      <a href="${href('search')}">Find papers</a></p>`;
+    return;
+  }
+  main.innerHTML = `
+    <h1>Citation graph</h1>
+    <p class="lead">Your ${plural(graph.seeds.length, 'saved paper')}, outlined and named, with the papers they cite
+      or that cite them: ${graph.nodes.length} papers in all. A bigger circle has a higher PageRank, a color is a
+      Louvain community, and an arrow points from the citing paper to the cited one. Hover a paper to see its
+      citations, and click it to open it. <a href="${href('library')}">Back to the recommendations</a></p>
+    <svg id="network" class="network" viewBox="0 0 1000 560" role="img" aria-label="Citation graph"></svg>`;
+  drawGraph(document.getElementById('network'), graph, graph.seeds,
+    node => { location.hash = href('paper', { id: node.id }); });
+}
+
 // ---------- dashboard ----------
 
 const METRICS = { ndcg: 'nDCG@10', precision: 'P@10', map: 'MAP@10', hit: 'Hit@10' };
@@ -588,7 +611,7 @@ async function showDashboard(params, isCurrent) {
 
 // ---------- routing ----------
 
-const VIEWS = { search: showSearch, library: showLibrary, paper: showPaper, dashboard: showDashboard };
+const VIEWS = { search: showSearch, library: showLibrary, paper: showPaper, graph: showGraph, dashboard: showDashboard };
 
 async function route() {
   const [name, query] = location.hash.slice(1).split('?');

@@ -408,6 +408,17 @@ dd { margin: 0; text-align: right; }
 .review .section { white-space: pre-line; }
 .review .aspects + p { margin-top: 10px; }
 
+.network { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.network line { stroke: #b9c4c9; stroke-width: .8; marker-end: url(#arrow); }
+.network line.lit { stroke: var(--ink); stroke-width: 1.4; }
+.network line.dim { opacity: .15; }
+.network marker path { fill: #b9c4c9; }
+.network circle { stroke: white; stroke-width: 1.2; cursor: pointer; }
+.network circle.focus { stroke: var(--ink); stroke-width: 3; }
+.network text { font-size: 12px; fill: var(--ink); pointer-events: none; paint-order: stroke; stroke: white; stroke-width: 3px; }
+.network text.focus { font-weight: 600; }
+.panel-action + .panel-actions { margin-top: 12px; }
+
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
 .tiles div {
   background: var(--surface);

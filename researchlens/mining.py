@@ -439,8 +439,16 @@ class MiningEngine:
                               cociting_count=len(evidence), cociting=self.with_titles(evidence)))
         return {"cold_start": False, "items": items}
 
-    def subgraph(self, pid=None, limit=70):
-        if pid:
+    def subgraph(self, pid=None, limit=70, seeds=None):
+        """The papers to draw in the citation graph: one paper and its neighbors, the saved papers and the papers
+        they cite or that cite them, or else the papers with the highest PageRank. Neighbors with a higher PageRank
+        come first."""
+        if seeds is not None:
+            seeds = [p for p in dict.fromkeys(seeds) if p in self.pos][:limit]
+            neighborhood = {n for s in seeds for n in (*self.graph.predecessors(s), *self.graph.successors(s))}
+            neighborhood -= set(seeds)
+            ids = seeds + sorted(neighborhood, key=lambda p: (-self.pagerank[p], p))[:limit - len(seeds)]
+        elif pid:
             if pid not in self.pos:
                 raise KeyError(pid)
             neighborhood = set(self.graph.predecessors(pid)) | set(self.graph.successors(pid))

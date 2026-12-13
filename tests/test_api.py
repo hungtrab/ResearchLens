@@ -236,3 +236,15 @@ def test_library_graph_links_saved_papers_and_suggestions(client):
 @pytest.mark.parametrize("body", [{"seeds": ["missing"]}, {"suggestions": ["missing"]}, {"suggestions": ["P1"] * 51}])
 def test_library_graph_validation(client, body):
     assert client.post("/api/library-graph", json=body).status_code == 422
+
+
+def test_library_citation_graph_draws_the_saved_papers_and_their_neighbors(client):
+    assert client.get("/api/graph", params={"library": True}).json()["seeds"] == []
+    client.post("/api/library/P3")
+    graph = client.get("/api/graph", params={"library": True, "limit": 3}).json()
+    ids = [n["id"] for n in graph["nodes"]]
+    assert graph["seeds"] == ["P3"] and ids[0] == "P3" and len(ids) == 3
+    neighbors = {e["source"] for e in graph["edges"] if e["target"] == "P3"} | {
+        e["target"] for e in graph["edges"] if e["source"] == "P3"}
+    assert set(ids[1:]) <= neighbors
+    assert all({"pagerank", "community", "x", "y"} <= set(n) for n in graph["nodes"])

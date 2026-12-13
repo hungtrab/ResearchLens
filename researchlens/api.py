@@ -237,8 +237,13 @@ def create_app(data_dir=None, db_path=None):
                     cited_by=[e.summary(e.pos[r]) for r in e.graph.predecessors(pid)])
 
     @app.get("/api/graph")
-    def graph(paper_id: str | None = None, limit: int = Query(70, ge=1, le=200)):
+    def graph(request: Request, paper_id: str | None = None, library: bool = False,
+              limit: int = Query(70, ge=1, le=200)):
+        """The citation graph around one paper, around the saved papers (library=true) or of the whole corpus."""
         try:
+            if library:
+                return dict(engine().subgraph(limit=limit, seeds=app.state.store.saved(request.state.profile)),
+                            seeds=[p for p in app.state.store.saved(request.state.profile) if p in engine().pos])
             return engine().subgraph(paper_id, limit)
         except KeyError:
             raise HTTPException(404, "Paper not found")
