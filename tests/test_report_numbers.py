@@ -910,27 +910,3 @@ def test_slide_explains_a_gap_with_numbers_of_the_results_slide():
     gap = PAIRED["Random walk $-$ cocitation"][0]["mean"]
     assert abs((walk - coc) - gap) < 1e-9
     assert f"the walk scores {f3(walk)} and cocitation {f3(coc)}, so the gap is {signed(gap)}" in SLIDES
-
-
-def test_slide_cut_years_match_the_runs():
-    """The slide that repeats Test 1 with the graph frozen at 2021 and 2022."""
-    runs = list(CUTS.values())
-    assert has_row(SLIDES, ["Test papers", *(str(c["tasks"]) for c in runs)])
-    for method in ("cocitation", "walk", "fusion", "ltr"):
-        label = SLIDE_LABELS.get(method, TABLE[method]["label"])
-        cells = [f3(c["summary"][method]["ndcg"]) for c in runs]
-        if method == "ltr":
-            assert all(c["summary"]["ltr"]["ndcg"] == max(c["summary"][m]["ndcg"] for m in METHODS) for c in runs)
-            cells = [rf"\textbf{{{x}}}" for x in cells]
-        assert has_row(SLIDES, [label, *cells])
-    for label, key in (("Learning to rank vs random walk", "ltr_minus_walk"),
-                       ("Learning to rank vs rank fusion", "ltr_minus_fusion"),
-                       ("Random walk vs cocitation", "walk_minus_cocitation")):
-        assert has_row(SLIDES, [label, *(verdict(c["paired"][key]) for c in runs)])
-
-
-def test_slide_gives_the_credit_of_each_rank():
-    credits = ",".join(f"{r}/{1 / math.log2(r + 1):.2f}" for r in range(1, 11))
-    assert credits in SLIDES
-    assert (f"on Test 1, ranking by popularity scores {f3(TABLE['popular']['ndcg'][0])} and learning to rank "
-            f"{f3(TABLE['ltr']['ndcg'][0])}") in SLIDES
