@@ -128,8 +128,17 @@ PAIRED = {
                        ("Learning to rank $-$ random walk", "ltr_minus_walk"),
                        ("Learning to rank $-$ rank fusion", "ltr_minus_fusion"))
 }
-SLIDE_PAIRED = {"Random walk $-$ cocitation": "walk_minus_cocitation", "Rank fusion $-$ hybrid": "fusion_minus_hybrid",
-                "Learning to rank $-$ random walk": "ltr_minus_walk", "Learning to rank $-$ rank fusion": "ltr_minus_fusion"}
+SLIDE_PAIRED = {"Random walk $-$ cocitation": ("Random walk vs cocitation", "walk_minus_cocitation"),
+                "Rank fusion $-$ hybrid": ("Rank fusion vs hybrid", "fusion_minus_hybrid"),
+                "Learning to rank $-$ random walk": ("Learning to rank vs random walk", "ltr_minus_walk"),
+                "Learning to rank $-$ rank fusion": ("Learning to rank vs rank fusion", "ltr_minus_fusion")}
+
+
+def verdict(d):
+    """The slide cell of a paired difference: better or worse when its 95% interval excludes zero."""
+    low, high = d["ci95"]
+    kind = "better" if low > 0 else "worse" if high < 0 else "tie"
+    return rf"\{kind}{{{signed(d['mean'])}}}"
 
 
 @pytest.mark.parametrize("label", PAIRED)
@@ -139,13 +148,8 @@ def test_paired_table_row(label):
 
 @pytest.mark.parametrize("label", SLIDE_PAIRED)
 def test_slide_paired_table_marks_intervals_that_exclude_zero(label):
-    values, intervals = [], []
-    for d in (*PAIRED[label], FRESH["paired"][SLIDE_PAIRED[label]]):
-        low, high = d["ci95"]
-        values.append(rf"\textbf{{{signed(d['mean'])}}}" if low > 0 or high < 0 else signed(d["mean"]))
-        intervals.append(rf"\ci{{{bound(low)}, {bound(high)}}}")
-    assert has_row(SLIDES, [label, *values])
-    assert " & ".join(intervals) in SLIDES
+    name, key = SLIDE_PAIRED[label]
+    assert has_row(SLIDES, [name, *(verdict(d) for d in (*PAIRED[label], FRESH["paired"][key]))])
 
 
 @pytest.mark.parametrize("suite, test", list(zip(SUITES, TESTS)), ids=SUITES)
@@ -359,8 +363,8 @@ def test_cut_year_claims():
 
 def test_papers_of_2026():
     s, p = FRESH["summary"], FRESH["paired"]
-    assert (f"Papers of 2026 & as Test 1, on papers fetched after we published its protocol & the other third & "
-            f"{FRESH['tasks']} papers") in SLIDES
+    assert (f"Test 1 on papers fetched after we published its protocol. {{\\color{{muted}}{FRESH['tasks']} papers}}"
+            in SLIDES)
     assert min(p["ltr_minus_walk"]["ci95"][0], p["ltr_minus_fusion"]["ci95"][0]) > 0
     assert "On the papers of 2026, learning to rank beats both the walk and rank fusion" in SLIDES
     assert FRESH["cutoff_year"] == 2025 and FRESH["later_papers"]["file"] == "fresh_2026.jsonl"
@@ -491,8 +495,9 @@ def test_language_model_claims():
     assert f"takes about {seconds} seconds, against {ms} milliseconds" in REPORT
     assert f"needs {seconds} seconds per request instead of {ms} milliseconds" in REPORT
     assert f"An LLM needs {seconds}~s per request and does not beat it." in SLIDES
-    differences = ", ".join(signed(d["mean"]) for d in graph[:2])
-    assert f"Its differences from learning to rank are {differences} and {signed(graph[2]['mean'])}" in SLIDES
+    assert has_row(SLIDES, ["LLM vs learning to rank", *map(verdict, graph), ""])
+    slower = LLM["seconds_per_request"]["p50"] * 1000 / LATENCY["ltr"]["p50_ms"]
+    assert 4500 < slower < 5500 and "the LLM is about 5,000 times slower" in SLIDES
     pool = [percent(LLM["baselines"][s]["pool_recall"]) for s in SUITES]
     assert f"The first 100 candidates of rank fusion hold {pool[0]}, {pool[1]} and {pool[2]} of the hidden papers" in REPORT
     over_fusion = [LLM["suites"][s]["minus_fusion"] for s in SUITES]
@@ -765,9 +770,12 @@ def slide_claims():
     yield f"none of {ROBOTS['catalog']['urls']} pages disallowed"
     missing = ARXIV["without_abstract"]
     yield f"{missing['papers']} papers without abstract searched by title $\\to$ {missing['abstracts_filled']} abstracts"
-    yield f"graph frozen at 2020 & the other third & {TEMPORAL['tasks']} papers"
-    yield f"& what the author first cites after 2020 & {AUTHOR['authors']} authors"
-    yield f"& its hidden random links & {RANDOM['hidden_links']} links"
+    yield f"hide one third of the references of a paper written after 2020. {{\\color{{muted}}{TEMPORAL['tasks']} papers}}"
+    yield f"find what they cite next. {{\\color{{muted}}{AUTHOR['authors']} authors}}"
+    yield f"hide random citation links of a paper. {{\\color{{muted}}{RANDOM['hidden_links']} links}}"
+    hit = [TABLE[m]["hit"][0] for m in ("ltr", "cocitation", "popular")]
+    yield (f"learning to rank finds a hidden paper in the top ten for {percent(hit[0])} of the libraries "
+           f"(cocitation {percent(hit[1])}, popularity {percent(hit[2])})")
 
 
 def g_sources():
@@ -861,3 +869,13 @@ def test_documents_write_compounds_without_hyphens(text):
 def test_documents_name_no_file_paths(text):
     found = re.findall(r"\b(?:artifacts|scripts|researchlens|tests|data)/\S*|\w+\.(?:py|json|jsonl|npz|pkl)\b", prose(text))
     assert not found, f"the documents should not name files: {found}"
+
+
+def test_slide_explains_ndcg_with_two_hidden_papers():
+    """The worked example of the evaluation slide: two hidden papers at ranks 1 and 4, at 9 and 10, or not found."""
+    from researchlens.evaluation import ranking_metrics
+    ranked = [f"p{i}" for i in range(1, 11)]
+    scores = [ranking_metrics(ranked, hidden)["ndcg_at_10"] for hidden in (["p1", "p4"], ["p9", "p10"], ["x", "y"])]
+    assert [f"{x:.2f}" for x in scores[:2]] == ["0.88", "0.36"] and scores[2] == 0
+    for score, say in (("0.88", "found early"), ("0.36", "found late"), ("0", "not found")):
+        assert f"{score}/{say}" in SLIDES

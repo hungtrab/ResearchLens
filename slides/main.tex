@@ -44,6 +44,13 @@
 \newcommand{\slidenote}[1]{\par\vfill{\scriptsize\color{muted}#1\par}\vspace{.95cm}}
 \newcommand{\shotcaption}[1]{\par\vspace{.1cm}\raggedright{\scriptsize\color{muted}#1\par}}
 \newcommand{\gap}{\setlength{\itemsep}{5pt}}
+% Verdicts of a paired difference: its 95% interval above zero, below zero, or across it.
+\definecolor{good}{HTML}{2E7D32}
+\definecolor{bad}{HTML}{C62828}
+\newcommand{\verdict}[3]{{\setlength{\fboxsep}{2pt}\colorbox{#1}{\color{#2}\strut #3}}}
+\newcommand{\better}[1]{\verdict{good!16}{good}{\textbf{#1}}}
+\newcommand{\worse}[1]{\verdict{bad!14}{bad}{\textbf{#1}}}
+\newcommand{\tie}[1]{\verdict{ink!7}{muted}{#1}}
 \renewcommand{\hustTitleAlign}{\alignLeft}\renewcommand{\hustSubtitleAlign}{\alignLeft}
 \renewcommand{\hustAuthorAlign}{\alignLeft}\renewcommand{\hustInstAlign}{\alignLeft}
 \renewcommand{\titlePageTitleX}{.6cm}
@@ -222,86 +229,92 @@ Random walk (P3) & the same, newer citers first\\\bottomrule
 
 % ====================== Results ======================
 \begin{frame}{Evaluation: hide real citations, then find them}
-\footnotesize\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.3cm}@{}}\toprule
-\textbf{Test} & \textbf{The library} & \textbf{To find} & \textbf{Size}\\\midrule
-1. Temporal split & two thirds of the references of a paper after 2020; graph frozen at 2020 & the other third & 214 papers\\
-2. Author history & what an author cited up to 2020 & what the author first cites after 2020 & 245 authors\\
-3. Random split & the other links of a paper & its hidden random links & 434 links\\\midrule
-Papers of 2026 & as Test 1, on papers fetched after we published its protocol & the other third & 263 papers\\\bottomrule
-\end{tabular}
-\par\vspace{.35cm}
 \begin{columns}[T,onlytextwidth]
-\column{.42\textwidth}\centering
+\column{.47\textwidth}
+\textbf{Four tests}\par\vspace{.1cm}\small
+\begin{itemize}\setlength{\itemsep}{4pt}
+\item \textbf{Test 1, later paper:} hide one third of the references of a paper written after 2020. {\color{muted}214 papers}
+\item \textbf{Test 2, author:} from what an author cited up to 2020, find what they cite next. {\color{muted}245 authors}
+\item \textbf{Test 3, random:} hide random citation links of a paper. {\color{muted}434 links}
+\item \textbf{2026 papers:} Test 1 on papers fetched after we published its protocol. {\color{muted}263 papers}
+\end{itemize}
+\column{.49\textwidth}
+\textbf{The score: nDCG@10}\par\vspace{.1cm}
+\scriptsize Two papers are hidden. Each row is a list of ten suggestions; blue marks a hidden paper.\par\vspace{.15cm}
+\centering
 \begin{tikzpicture}[font=\scriptsize,
-  slot/.style={draw=ink!40,minimum width=.42cm,minimum height=.42cm,inner sep=0pt,text=muted},
+  slot/.style={draw=ink!35,minimum width=.36cm,minimum height=.36cm,inner sep=0pt,text=muted},
   hit/.style={slot,fill=hustprimary,draw=hustprimary,text=white}]
-\foreach \i in {1,...,10} \node[slot] at (.48*\i,0) {\i};
-\foreach \i in {1,4} \node[hit] at (.48*\i,0) {\i};
-\node[anchor=north,color=muted,align=center] at (2.64,-.3) {the ten suggestions; filled: a hidden paper};
+\foreach \y/\score/\say in {0/0.88/found early, -.6/0.36/found late, -1.2/0/not found} {
+  \foreach \i in {1,...,10} \node[slot] at (.4*\i,\y) {\i};
+  \node[anchor=west] at (4.35,\y) {\textbf{\score}\ \ {\color{muted}\say}};
+}
+\foreach \i in {1,4} \node[hit] at (.4*\i,0) {\i};
+\foreach \i in {9,10} \node[hit] at (.4*\i,-.6) {\i};
 \end{tikzpicture}
-\column{.55\textwidth}\footnotesize
-\textbf{nDCG@10}, from 0 to 1: higher when the hidden papers sit near the top of the ten.
-\par\vspace{.1cm}{\color{muted}Differences between methods: paired bootstrap over tasks, 95\% intervals.}
+\par\vspace{.15cm}\raggedright
+From 0 to 1, \textbf{higher is better}: 1 when every hidden paper sits at the top.\par\vspace{.08cm}
+\textbf{Hit@10}: the share of libraries with at least one hidden paper in the ten.
 \end{columns}
 \end{frame}
-\begin{frame}{Results: nDCG@10}
-\centering\small\setlength{\tabcolsep}{8pt}\renewcommand{\arraystretch}{1.08}
+
+\begin{frame}{Results: nDCG@10, higher is better}
+\centering\footnotesize\setlength{\tabcolsep}{8pt}\renewcommand{\arraystretch}{1.0}
 \begin{tabular}{@{}lcccc@{}}\toprule
-Method & Test 1 & Test 2 & Test 3 & Papers of 2026\\\midrule
+{\color{muted}Single signals (RQ1)} & Test 1 & Test 2 & Test 3 & 2026 papers\\\midrule
 Popularity (PageRank) & 0.030 & 0.046 & 0.042 & 0.028 \\
 Content (TF-IDF) & 0.089 & 0.047 & 0.046 & 0.052 \\
 Personalized PageRank & 0.141 & 0.050 & 0.171 & 0.112 \\
 Cocitation & 0.212 & 0.110 & \textbf{0.289} & 0.201 \\
 Random walk (P3, time weighted) & 0.256 & 0.135 & 0.236 & 0.195 \\\midrule
+{\color{muted}Combinations (RQ2)} & & & & \\
 Hybrid (content + PPR) & 0.138 & 0.050 & 0.068 & 0.085 \\
 Rank fusion & 0.230 & 0.115 & 0.262 & 0.197 \\
 Learning to rank & \textbf{0.272} & \textbf{0.154} & 0.244 & \textbf{0.236} \\\bottomrule
 \end{tabular}
-\par\raggedright\vspace{.15cm}
-\begin{itemize}\setlength{\itemsep}{2pt}
+\par\raggedright\vspace{.1cm}\footnotesize
+\begin{itemize}\setlength{\itemsep}{0pt}
 \item \textbf{RQ1:} citation signals beat popularity and text; cocitation and the walk lead.
 \item \textbf{RQ2:} learning to rank is best on Tests 1, 2 and 2026; cocitation on Test 3.
+\item \textbf{In plain words:} on Test 1, learning to rank finds a hidden paper in the top ten for 71\% of the libraries (cocitation 59\%, popularity 15\%).
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Which differences hold}
-\centering\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.0}
+\begin{frame}{Which differences are real?}
+\small We resample the tasks 2,000 times. A difference counts only when its 95\% interval stays on one side of zero.
+\par\vspace{.25cm}\centering\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.25}
 \begin{tabular}{@{}lcccc@{}}\toprule
-Paired difference in nDCG@10 & Test 1 & Test 2 & Test 3 & 2026\\\midrule
-Random walk $-$ cocitation & \textbf{+0.044} & \textbf{+0.025} & \textbf{$-$0.053} & $-$0.006 \\
- & \ci{0.019, 0.070} & \ci{0.009, 0.042} & \ci{$-$0.084, $-$0.025} & \ci{$-$0.030, 0.017} \\[3pt]
-Rank fusion $-$ hybrid & \textbf{+0.092} & \textbf{+0.065} & \textbf{+0.194} & \textbf{+0.112} \\
- & \ci{0.067, 0.118} & \ci{0.044, 0.087} & \ci{0.163, 0.227} & \ci{0.087, 0.137} \\[3pt]
-Learning to rank $-$ random walk & +0.016 & \textbf{+0.018} & +0.008 & \textbf{+0.042} \\
- & \ci{$-$0.006, 0.039} & \ci{0.005, 0.033} & \ci{$-$0.025, 0.042} & \ci{0.016, 0.067} \\[3pt]
-Learning to rank $-$ rank fusion & \textbf{+0.042} & \textbf{+0.038} & $-$0.018 & \textbf{+0.039} \\
- & \ci{0.022, 0.063} & \ci{0.025, 0.053} & \ci{$-$0.053, 0.017} & \ci{0.015, 0.063} \\[3pt]
-\bottomrule
+nDCG@10 difference & Test 1 & Test 2 & Test 3 & 2026 papers\\\midrule
+Random walk vs cocitation & \better{+0.044} & \better{+0.025} & \worse{$-$0.053} & \tie{$-$0.006} \\
+Rank fusion vs hybrid & \better{+0.092} & \better{+0.065} & \better{+0.194} & \better{+0.112} \\
+Learning to rank vs random walk & \tie{+0.016} & \better{+0.018} & \tie{+0.008} & \better{+0.042} \\
+Learning to rank vs rank fusion & \better{+0.042} & \better{+0.038} & \tie{$-$0.018} & \better{+0.039} \\\bottomrule
 \end{tabular}
-\par\raggedright\vspace{.15cm}
+\par\vspace{.2cm}\raggedright\small
+\better{better}\ \worse{worse}\ \tie{no clear difference}\ \ {\color{muted}for the first method of each row}
 \begin{itemize}\setlength{\itemsep}{2pt}
-\item Bold: the 95\% paired bootstrap interval excludes zero.
+\item Learning to rank is never clearly worse than the walk.
 \item On the papers of 2026, learning to rank beats both the walk and rank fusion.
 \end{itemize}
 \end{frame}
 
 \begin{frame}{Can a language model rank better?}
-\centering\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.05}
+\centering\footnotesize\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.1}
 \begin{tabular}{@{}lrrrr@{}}\toprule
-Same 100 candidates from rank fusion & Test 1 & Test 2 & Test 3 & Time\\\midrule
+On the same 100 candidates & Test 1 & Test 2 & Test 3 & Time per request\\\midrule
 Rank fusion order & 0.230 & 0.115 & 0.262 & 19 ms \\
 Learning to rank & 0.273 & 0.153 & 0.252 & 24 ms \\
 \midrule
 SLM, Qwen2.5 1.5B, one paper at a time & 0.119 & 0.059 & 0.078 & 25.84 s \\
 LLM, GLM 5.3 Flash, with citation evidence & 0.280 & 0.128 & 0.330 & 122.21 s \\
-\bottomrule
+\midrule
+LLM vs learning to rank & \tie{+0.008} & \worse{$-$0.025} & \better{+0.078} & \\\bottomrule
 \end{tabular}
-\par\raggedright\vspace{.15cm}
-\begin{itemize}\setlength{\itemsep}{3pt}
-\item The LLM sees each candidate with the papers that cite it together with a saved paper.
-\item Its differences from learning to rank are +0.008, $-$0.025 and +0.078. It wins on Test 3 and loses on Test 2.
-\item Rule fixed in advance: a model must beat learning to rank on two of three tests. None did.
+\par\raggedright\vspace{.12cm}\small
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item Same 100 candidates for every ranker, so the scores differ slightly from slide 8.
+\item The LLM sees the citation evidence of each candidate. It wins on Test 3 and loses on Test 2.
+\item Rule fixed in advance: clearly beat learning to rank on two of three tests. None did; the LLM is about 5,000 times slower.
 \end{itemize}
 \end{frame}
 
