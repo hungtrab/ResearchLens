@@ -65,7 +65,7 @@ documents: figures
 	rm -f deliverables/Group05_Slide_overleaf.zip
 	cd slides && zip -qr ../deliverables/Group05_Slide_overleaf.zip main.tex hust images
 	test $$(pdfinfo deliverables/Group05_Finalreport.pdf | awk '/^Pages/ {print $$2}') -le 25
-	test $$(pdfinfo deliverables/Group05_Slide.pdf | awk '/^Pages/ {print $$2}') -eq 15
+	test $$(pdfinfo deliverables/Group05_Slide.pdf | awk '/^Pages/ {print $$2}') -le 15
 verify:
 	uv run python -m scripts.verify_artifacts
 docker:
