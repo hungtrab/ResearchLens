@@ -93,32 +93,43 @@ Papers cited together are usually read together: \textbf{cocitation}.
 
 % ====================== Problem ======================
 \begin{frame}{Problem and research questions}
-\begin{itemize}\gap
-\item \textbf{Input:} a small library of papers the student has read.
-\item \textbf{Output:} the ten papers of the corpus to read next, each with the evidence behind it.
+\begin{itemize}\setlength{\itemsep}{3pt}
+\item \textbf{Input:} the student's library: the few papers they have read and saved.
+\item \textbf{Output:} ten papers of the corpus to read next, each with its evidence.
 \item \textbf{Ground truth:} no reading logs exist, so a suggestion counts as correct if the researcher really cited it later.
 \item \textbf{RQ1.} Which single link signal best finds those citations: popularity, closeness in the graph, cocitation or a random walk?
 \item \textbf{RQ2.} Does combining the signals beat the best one: a fixed rule, a learned ranker or a large language model?
 \end{itemize}
-\slidenote{Project type: hybrid, a method with its evaluation and a working system.}
+\par\vspace{.3cm}
+\noindent\colorbox{hustprimary!8}{\parbox{\dimexpr\textwidth - 2\fboxsep}{\small
+\textbf{Project type: hybrid}, as the course defines it: a new \textbf{method} (RQ1 and RQ2, tested offline) and a \textbf{working system} (a web app that uses it).}}
 \end{frame}
 
-% ====================== Method ======================
-\begin{frame}{Data crawled from the web}
-\small\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{7.1cm}>{\raggedright\arraybackslash}p{3.4cm}@{}}\toprule
-\textbf{Source} & \textbf{How we collected it} & \textbf{Result}\\\midrule
-OpenAlex API & Eight topic queries, with references & 3,015 papers\\
-PeerRead & ICLR 2017 papers, linked on OpenAlex & 424 papers\\
-arXiv API & Titles of the 778 papers without abstract & 98 abstracts\\
-Conference sites & 31 HTML pages, 24 ACL XML files, AAAI & 132,097 papers\\\midrule
-Corpus & Merged and cleaned & \textbf{3,439 papers}\\\bottomrule
-\end{tabular}
-\normalsize
-\begin{itemize}\gap
-\item The corpus: 3,439 papers and 13,358 citation links; 63 records without authors dropped.
-\item No robots.txt rule blocks any of the 391 catalog pages.
-\end{itemize}
+\begin{frame}{Data: from the web to the corpus}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  srcbox/.style={draw=hustprimary,rounded corners=2pt,fill=hustprimary!8,align=left,text width=4.9cm,inner sep=3pt,minimum height=.8cm},
+  procbox/.style={draw=ink!50,rounded corners=2pt,fill=white,align=left,text width=3.4cm,inner sep=3pt,minimum height=.8cm},
+  outbox/.style={draw=hustprimary,rounded corners=2pt,fill=hustprimary,text=white,align=center,text width=2.9cm,inner sep=3pt,minimum height=1cm},
+  arr/.style={-stealth,thick,color=muted}]
+\node[srcbox] (oa) at (0,2.55) {\textbf{OpenAlex API}: 8 topic queries $\times$ 400 works, with their references $\to$ 3,015 papers};
+\node[srcbox] (pr) at (0,1.25) {\textbf{PeerRead}: ICLR 2017 paper list, titles matched on OpenAlex $\to$ 424 papers};
+\node[srcbox] (ax) at (0,-.05) {\textbf{arXiv API}: 778 papers without abstract searched by title $\to$ 98 abstracts};
+\node[srcbox] (cs) at (0,-1.55) {\textbf{Conference sites}: 8 venues, 2020 to 2026, from HTML lists, ACL XML and OpenAlex};
+\node[procbox] (mg) at (5.35,1.9) {\textbf{Merge and clean}: one record per paper; 63 records without authors dropped};
+\node[procbox] (rb) at (5.35,-1.55) {\textbf{Crawl politely}: robots.txt first, no PDF; none of 391 pages disallowed};
+\node[outbox] (co) at (9.65,1.9) {\textbf{Corpus}\\3,439 papers\\13,358 citation links};
+\node[outbox] (ca) at (9.65,-1.55) {\textbf{Catalog}\\132,097 papers\\full text search};
+\draw[arr] (oa.east) -- (mg.west);
+\draw[arr] (pr.east) -- (mg.west);
+\draw[arr] (mg) -- (co);
+\draw[arr] (ax.east) -| ([xshift=-5mm]co.south);
+\draw[arr] (cs) -- (rb);
+\draw[arr] (rb) -- (ca);
+\draw[arr,dashed] ([xshift=5mm]ca.north) -- node[right,align=left,color=ink]{import\\one paper} ([xshift=5mm]co.south);
+\end{tikzpicture}
+\par\vspace{.2cm}\raggedright\scriptsize
+\textbf{The 8 queries:} graph neural networks, information retrieval, recommender systems, sentiment analysis, large language models, deep learning, reinforcement learning, knowledge graphs.
 \end{frame}
 
 \begin{frame}{Method: rank the corpus with link signals}

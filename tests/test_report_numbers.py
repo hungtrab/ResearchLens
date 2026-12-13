@@ -753,14 +753,18 @@ def slide_claims():
     assert all(min(ndcg[m]) > max(ndcg["popular"] + ndcg["content"]) for m in top)
     yield "citation signals beat popularity and text; cocitation and the walk lead."
     g, sources = RESULTS["graph"], g_sources()
-    yield f"The corpus: {g['papers']:,} papers and {g['edges']:,} citation links; {DROPPED} records without authors dropped."
-    yield f"OpenAlex API & Eight topic queries, with references & {sources['OpenAlex']:,} papers"
-    yield f"Corpus & Merged and cleaned & \\textbf{{{g['papers']:,} papers}}"
-    yield f"Conference sites & 31 HTML pages, 24 ACL XML files, AAAI & {CATALOG['papers']:,} papers"
+    provenance = json.loads((ROOT / "data/provenance.json").read_text())
+    assert len(provenance["topics"]) == 8 and provenance["selection"].startswith("First 400 ")
+    yield "The 8 queries:} " + ", ".join(provenance["topics"]) + "."
+    yield (f"8 topic queries $\\times$ 400 works, with their references $\\to$ {sources['OpenAlex']:,} papers")
+    yield f"ICLR 2017 paper list, titles matched on OpenAlex $\\to$ {sources['PeerRead']:,} papers"
+    yield f"{DROPPED} records without authors dropped"
+    yield f"\\textbf{{Corpus}}\\\\{g['papers']:,} papers\\\\{g['edges']:,} citation links"
+    yield f"\\textbf{{Catalog}}\\\\{CATALOG['papers']:,} papers"
     assert not ROBOTS["catalog"]["disallowed"]
-    yield f"No robots.txt rule blocks any of the {ROBOTS['catalog']['urls']} catalog pages."
+    yield f"none of {ROBOTS['catalog']['urls']} pages disallowed"
     missing = ARXIV["without_abstract"]
-    yield f"arXiv API & Titles of the {missing['papers']} papers without abstract & {missing['abstracts_filled']} abstracts"
+    yield f"{missing['papers']} papers without abstract searched by title $\\to$ {missing['abstracts_filled']} abstracts"
     yield f"graph frozen at 2020 & the other third & {TEMPORAL['tasks']} papers"
     yield f"& what the author first cites after 2020 & {AUTHOR['authors']} authors"
     yield f"& its hidden random links & {RANDOM['hidden_links']} links"
