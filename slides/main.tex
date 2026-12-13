@@ -50,14 +50,16 @@
 \useStyleFull\showPageNumber
 
 % pdfLaTeX has no Noto glyphs for the stacked Vietnamese accents, so it builds them; the other engines read them.
-\ifPDFTeX\newcommand{\instructor}{Nguy\~{\^e}n Ki\^em Hi\'{\^e}u}\else\newcommand{\instructor}{Nguyễn Kiêm Hiếu}\fi
+\ifPDFTeX\newcommand{\instructor}{Nguy\~{\^e}n Ki\^em Hi\'{\^e}u}\else\newcommand{\instructor}{Nguyen Kiem Hieu}\fi
 \title{ResearchLens}
 \subtitle{Recommending what to read next\\from a library of saved papers}
-\author{Tran Quang Hung, Vu Thuong Tin, Chu Anh Duc, Dinh Quoc Bao}
-\institute{Group 5 \quad IT4868E Web Mining, semester 2026.1\\Instructor: Dr. \instructor}
+\author{Vũ Thuong Tin -- 20230091 \qquad Tran Quang Hung -- 20235502\\
+        Dinh Quoc Bao -- 20235478 \qquad Chu Anh Duc -- 20230081}
+        
+\institute{\textcolor{black}
+{Group 5 \quad IT4868E Web Mining, semester 2026.1\\Instructor: Dr. \instructor}}
 \hypersetup{pdftitle={ResearchLens: Recommending What to Read Next from a Library of Saved Papers},
-  pdfauthor={Group 5: Tran Quang Hung, Vu Thuong Tin, Chu Anh Duc, Dinh Quoc Bao}}
-
+  pdfauthor={Group 5: Vu Thuong Tin, Tran Quang Hung, Dinh Quoc Bao, Chu Anh Duc}}
 \begin{document}
 \hidePageNumber
 \husttitlepage
@@ -120,48 +122,118 @@ Corpus & Merged and cleaned & \textbf{3,439 papers}\\\bottomrule
 \end{frame}
 
 \begin{frame}{Method: rank the corpus with link signals}
-\begin{enumerate}\setlength{\itemsep}{3pt}
-\item Build the citation graph: an edge from each paper to every paper it cites.
-\item Gather candidates near the library: its references, the papers citing it, papers cited with it.
-\item Score each candidate with link signals:
-  \begin{itemize}\setlength{\itemsep}{0pt}
-  \item \textbf{Popularity (PageRank):} what everyone cites.
-  \item \textbf{Content (TF-IDF):} papers whose words match the library.
-  \item \textbf{Personalized PageRank:} a random surfer who keeps returning to the library.
-  \item \textbf{Cocitation:} how many papers cite the candidate together with a saved paper.
-  \item \textbf{Random walk (P3):} saved paper $\to$ a paper citing it $\to$ a paper that one cites; newer citing papers count more.
-  \end{itemize}
-\item Combine the signals with learning to rank; show the top ten with their evidence.
-\end{enumerate}
+\centering
+\begin{tikzpicture}[node distance=.32cm,
+  box/.style={draw=hustprimary,rounded corners=2pt,fill=hustprimary!8,align=center,font=\scriptsize,
+               text width=2.4cm,minimum height=1cm,inner sep=2pt},
+  arr/.style={-stealth,thick,color=muted}]
+\node[box] (g) {\textbf{Citation graph}\\paper $\to$ its references};
+\node[box,right=of g] (c) {\textbf{Candidates}\\near the library};
+\node[box,right=of c] (s) {\textbf{Five signals}\\per candidate};
+\node[box,right=of s] (l) {\textbf{Learning to rank}\\weighs the signals};
+\node[box,right=of l,fill=hustprimary,text=white] (t) {\textbf{Top ten}\\with evidence};
+\foreach \a/\b in {g/c,c/s,s/l,l/t} \draw[arr] (\a) -- (\b);
+\end{tikzpicture}
+\par\vspace{.35cm}\raggedright
+\begin{columns}[T,onlytextwidth]
+\column{.55\textwidth}
+\footnotesize\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}l@{\quad}l@{}}\toprule
+\textbf{Signal} & \textbf{Favors papers that\dots}\\\midrule
+PageRank & everyone cites\\
+TF-IDF & share words with the library\\
+Personalized PageRank & sit close to the library\\
+Cocitation & are cited with a saved paper\\
+Random walk (P3) & the same, newer citers first\\\bottomrule
+\end{tabular}
+\column{.42\textwidth}\centering
+\begin{tikzpicture}[font=\scriptsize,
+  p/.style={circle,minimum size=.5cm,inner sep=0pt,draw=ink!60,fill=white},
+  cite/.style={-stealth,color=ink!60}]
+\node[p,fill=hustprimary,draw=hustprimary,text=white] (s) at (0,0) {S};
+\node[p,draw=hustprimary,very thick] (c) at (3.4,0) {C};
+\foreach \y/\n in {.85/x1,0/x2,-.85/x3} {
+  \node[p] (\n) at (1.7,\y) {};
+  \draw[cite] (\n) -- (s);
+  \draw[cite] (\n) -- (c);
+}
+\node[below=.05cm of s,align=center] {saved\\paper};
+\node[below=.05cm of c,align=center] {candidate};
+\node[above=.05cm of x1] {papers citing both};
+\end{tikzpicture}
+\par\vspace{.1cm}{\scriptsize\color{muted}Cocitation of S and C: 3 papers cite both.\\The walk goes S $\leftarrow$ citer $\to$ C.\par}
+\end{columns}
 \end{frame}
 
 \begin{frame}{Learning to rank without human labels}
-\begin{itemize}\gap
-\item To learn how much each signal matters we need labels, and nobody labels papers for us.
-\item So the citation graph labels itself:
-  \begin{itemize}\setlength{\itemsep}{1pt}
-  \item take a paper written later and its references in the corpus;
-  \item keep two thirds of them as the library and hide one third;
-  \item a candidate is positive if it is one of the hidden references.
-  \end{itemize}
-\item Trained on 2,006 tasks from snapshots of the graph cut between 2010 and 2018, before every test year.
-\item Nine signals and their ranks feed a logistic regression that learns the weights.
+\textbf{Nobody labels papers for us, so the citation graph labels itself.}
+\par\vspace{.1cm}
+\begin{columns}[T,onlytextwidth]
+\column{.45\textwidth}\centering
+\begin{tikzpicture}[font=\scriptsize,scale=.78,
+  ref/.style={circle,minimum size=.4cm,inner sep=0pt,draw=hustprimary,fill=hustprimary},
+  hidden/.style={circle,minimum size=.4cm,inner sep=0pt,draw=hustprimary,dashed,thick,fill=white,text=hustprimary},
+  cite/.style={-stealth,color=ink!50}]
+\node[draw=hustprimary,fill=hustprimary!8,rounded corners=2pt,inner sep=3pt,align=center] (p) at (2.75,1.6)
+  {\textbf{a paper written later}\\[-1pt]{\color{muted}and its six references in the corpus}};
+\foreach \i in {0,...,3} \node[ref] (r\i) at (1.1*\i,0) {};
+\foreach \i in {4,5} \node[hidden] (r\i) at (1.1*\i,0) {\textbf{?}};
+\foreach \i in {0,...,5} \draw[cite] (p) -- (r\i);
+\draw[color=hustprimary] (0,-.42) -- (0,-.52) -- (3.3,-.52) -- (3.3,-.42);
+\node at (1.5,-.85) {\textbf{library}: two thirds};
+\draw[color=hustprimary,dashed] (4.4,-.42) -- (4.4,-.52) -- (5.5,-.52) -- (5.5,-.42);
+\node at (5.1,-.85) {\textbf{hidden}: one third};
+\node[align=center] at (2.75,-1.55)
+  {A candidate is \textbf{positive} if it is hidden.};
+\end{tikzpicture}
+\par\vspace{.2cm}\raggedright\scriptsize
+\begin{itemize}\setlength{\itemsep}{3pt}
+\item Trained on 2,006 tasks from snapshots of the graph cut between 2010 and 2018.
+\item A logistic regression reads each signal and its rank among the candidates: 18 inputs, one weight each.
 \end{itemize}
-\slidenote{Validation, trained up to 2016: 0.238 on the 233 tasks of 2018, against 0.212 for the walk alone.}
+\column{.53\textwidth}
+\scriptsize\renewcommand{\arraystretch}{1.18}\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}r@{\;\;}l@{\;\;}l@{}}\toprule
+\multicolumn{3}{@{}l}{\small\textbf{Nine signals of a candidate}}\\\midrule
+1 & Cocitation & cited along with a saved paper\\
+2 & Random walk (P3) & saved $\to$ citer $\to$ it, newer first\\
+3 & Personalized PageRank & close to the library\\
+4 & Cited by saved & saved papers that cite it\\
+5 & Cites saved & saved papers that it cites\\
+6 & Shared references & cites what the library cites\\\midrule
+7 & Content (TF-IDF) & same words as the library\\\midrule
+8 & Citation count & times the corpus cites it\\
+9 & Age & years since publication\\\bottomrule
+\end{tabular}
+\par\vspace{.1cm}{\color{muted}1 to 6: links with the library. 7: text. 8 and 9: the paper itself.\par}
+\end{columns}
 \end{frame}
 
 % ====================== Results ======================
 \begin{frame}{Evaluation: hide real citations, then find them}
-\begin{itemize}\gap
-\item \textbf{Test 1, temporal split:} freeze the graph at 2020, hide a third of the references of 214 later papers.
-\item \textbf{Test 2, author history:} from what 245 authors cited up to 2020, predict what each cites next.
-\item \textbf{Test 3, random split:} hide 434 random links of 120 papers.
-\item \textbf{Papers of 2026:} Test 1 on 263 papers fetched after we had published its protocol, so nothing was tuned on them.
-\item \textbf{Metric:} nDCG@10, from 0 to 1, higher when the hidden papers sit near the top of the ten.
-\end{itemize}
-\slidenote{Differences between methods use a paired bootstrap over tasks with 95\% intervals.}
+\footnotesize\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.3cm}@{}}\toprule
+\textbf{Test} & \textbf{The library} & \textbf{To find} & \textbf{Size}\\\midrule
+1. Temporal split & two thirds of the references of a paper after 2020; graph frozen at 2020 & the other third & 214 papers\\
+2. Author history & what an author cited up to 2020 & what the author first cites after 2020 & 245 authors\\
+3. Random split & the other links of a paper & its hidden random links & 434 links\\\midrule
+Papers of 2026 & as Test 1, on papers fetched after we published its protocol & the other third & 263 papers\\\bottomrule
+\end{tabular}
+\par\vspace{.35cm}
+\begin{columns}[T,onlytextwidth]
+\column{.42\textwidth}\centering
+\begin{tikzpicture}[font=\scriptsize,
+  slot/.style={draw=ink!40,minimum width=.42cm,minimum height=.42cm,inner sep=0pt,text=muted},
+  hit/.style={slot,fill=hustprimary,draw=hustprimary,text=white}]
+\foreach \i in {1,...,10} \node[slot] at (.48*\i,0) {\i};
+\foreach \i in {1,4} \node[hit] at (.48*\i,0) {\i};
+\node[anchor=north,color=muted,align=center] at (2.64,-.3) {the ten suggestions; filled: a hidden paper};
+\end{tikzpicture}
+\column{.55\textwidth}\footnotesize
+\textbf{nDCG@10}, from 0 to 1: higher when the hidden papers sit near the top of the ten.
+\par\vspace{.1cm}{\color{muted}Differences between methods: paired bootstrap over tasks, 95\% intervals.}
+\end{columns}
 \end{frame}
-
 \begin{frame}{Results: nDCG@10}
 \centering\small\setlength{\tabcolsep}{8pt}\renewcommand{\arraystretch}{1.08}
 \begin{tabular}{@{}lcccc@{}}\toprule

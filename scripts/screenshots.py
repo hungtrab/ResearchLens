@@ -1,7 +1,7 @@
 """Screenshots of the running app for the report and slides, taken with a fresh browser profile.
 
 They follow the demo flow of the project plan: search, save papers, get recommendations with their evidence and the citation map, open a
-paper with its link analysis and citations, and search the conference catalog. Each image is one part of a page in a narrow window, so that
+paper with its link analysis and citations, search the conference catalog, and draw the citation graph of the saved papers. Each image is one part of a page in a narrow window, so that
 its text stays readable when printed. The run fails when the browser reports an error, so it also checks that the flow
 works from end to end.
 
@@ -78,6 +78,11 @@ def main():
 
         page.set_viewport_size({"width": WIDE, "height": 6000})
         region(page, page.get_by_role("heading", name="What to read next"), card, "recommendations", below=8)
+
+        page.goto(f"{BASE}/#graph")
+        page.locator("#network circle").first.wait_for()
+        page.wait_for_timeout(1500)  # let the layout settle
+        region(page, page.locator("#network"), page.locator("#network"), "graph", below=0)
         browser.close()
     if errors:
         raise SystemExit("Browser errors: " + "; ".join(errors))

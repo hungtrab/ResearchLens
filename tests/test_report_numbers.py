@@ -359,7 +359,8 @@ def test_cut_year_claims():
 
 def test_papers_of_2026():
     s, p = FRESH["summary"], FRESH["paired"]
-    assert f"Test 1 on {FRESH['tasks']} papers fetched after we had published its protocol" in SLIDES
+    assert (f"Papers of 2026 & as Test 1, on papers fetched after we published its protocol & the other third & "
+            f"{FRESH['tasks']} papers") in SLIDES
     assert min(p["ltr_minus_walk"]["ci95"][0], p["ltr_minus_fusion"]["ci95"][0]) > 0
     assert "On the papers of 2026, learning to rank beats both the walk and rank fusion" in SLIDES
     assert FRESH["cutoff_year"] == 2025 and FRESH["later_papers"]["file"] == "fresh_2026.jsonl"
@@ -447,9 +448,7 @@ def test_training_setup_is_described():
     walk = load("ltr_learners.json")["walk_alone"]
     assert (f"On the {per_cut[str(LTR['validation_cutoff'])]} validation tasks of the cut year 2018 it beats the walk "
             f"alone by {span(negated(walk['validation_minus_app'])).lstrip('+')}") in REPORT
-    assert (f"Validation, trained up to 2016: {f3(LTR['validation_ndcg'])} on the "
-            f"{per_cut[str(LTR['validation_cutoff'])]} tasks of 2018, against "
-            f"{f3(walk['validation_ndcg'])} for the walk alone") in SLIDES
+    assert "Nine signals of a candidate" in SLIDES and "18 inputs, one weight each" in SLIDES
 
 
 # ---------- language models ----------
@@ -762,9 +761,9 @@ def slide_claims():
     yield f"No robots.txt rule blocks any of the {ROBOTS['catalog']['urls']} catalog pages."
     missing = ARXIV["without_abstract"]
     yield f"arXiv API & Titles of the {missing['papers']} papers without abstract & {missing['abstracts_filled']} abstracts"
-    yield f"hide a third of the references of {TEMPORAL['tasks']} later papers"
-    yield f"from what {AUTHOR['authors']} authors cited up to 2020"
-    yield f"hide {RANDOM['hidden_links']} random links of {RANDOM['tasks']} papers"
+    yield f"graph frozen at 2020 & the other third & {TEMPORAL['tasks']} papers"
+    yield f"& what the author first cites after 2020 & {AUTHOR['authors']} authors"
+    yield f"& its hidden random links & {RANDOM['hidden_links']} links"
 
 
 def g_sources():
@@ -830,7 +829,9 @@ def test_documents_have_no_spliced_sentences(text):
 def test_documents_use_no_long_dashes(path):
     text = (ROOT / path).read_text()
     assert "\u2014" not in text and "\u2013" not in text
-    prose = [line for line in text.splitlines() if r"\draw" not in line and not line.lstrip().startswith("|")]
+    # A name and a student ID on the title slide are joined by an en dash, as on the HUST title pages.
+    prose = [line for line in text.splitlines() if r"\draw" not in line and not line.lstrip().startswith("|")
+             and not re.search(r"[a-z] -- \d{8}", line)]
     assert not any(" -- " in line or "---" in line for line in prose)
 
 

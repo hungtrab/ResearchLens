@@ -28,7 +28,7 @@
 \renewcommand{\floatpagefraction}{0.9}
 \setlist{itemsep=2pt,topsep=3pt}
 \graphicspath{{../artifacts/figures/}{../artifacts/screenshots/}}
-\hypersetup{pdftitle={ResearchLens: Recommending What to Read Next from a Library of Saved Papers},pdfauthor={Group 5: Tran Quang Hung, Vu Thuong Tin, Chu Anh Duc, Dinh Quoc Bao}}
+\hypersetup{pdftitle={ResearchLens: Recommending What to Read Next from a Library of Saved Papers},pdfauthor={Group 5: Vu Thuong Tin, Tran Quang Hung, Dinh Quoc Bao, Chu Anh Duc}}
 \newcommand{\fig}[4]{\begin{figure}[htbp]\centering\includegraphics[width=#2\linewidth]{#1}\caption{#3}\label{#4}\end{figure}}
 
 \begin{document}
@@ -49,10 +49,10 @@
 \begin{tabular}{@{}rl@{}}
 Instructor: & \Instructor\\
 Group: & 5\\
-Members: & Tran Quang Hung, 20235502\\
- & Vu Thuong Tin, 20230091\\
- & Chu Anh Duc, 20230081\\
+Members: & Vu Thuong Tin, 20230091\\
+ & Tran Quang Hung, 20235502\\
  & Dinh Quoc Bao, 20235478\\
+ & Chu Anh Duc, 20230081\\
 \end{tabular}
 \vfill
 {\large Hanoi, \ReportDate\par}
@@ -121,7 +121,7 @@ Work package & Proposal & Delivered & Evaluated in\\\midrule
 M1 Data and IE & OpenReview, arXiv and OpenAlex; crawl and clean; entities for paper, author, venue and topic & OpenAlex harvester, arXiv and conference crawlers; ICLR 2017 paper list from PeerRead linked to OpenAlex; deduplication; author, venue and topic links that filter the search & Section~\ref{sec:data}, with a check of the arXiv matcher\\
 M2 IR and query & Indexing, search, BM25 and TF-IDF, query processing & BM25 merged with embedding search over the corpus, SQLite FTS5 over the catalog, filters by entity and year & Section~\ref{sec:other}, on SciFact\\
 M3 Graph mining & Citation graph, PageRank and HITS, communities & PageRank, personalized PageRank, HITS, cocitation, random walks, Louvain communities named by their terms & Sections~\ref{sec:links} and \ref{sec:rq1}\\
-M4 Recommendation and UI & Recommender, dashboard, integration, demo & Eight recommenders in one web app with a dashboard, learning to rank by default & Sections~\ref{sec:system} to \ref{sec:llm}\\
+M4 Recommendation and UI & Recommender, dashboard, integration, demo & Eight recommenders in one web app with a statistics page and a citation graph, learning to rank by default & Sections~\ref{sec:system} to \ref{sec:llm}\\
 Evaluation & Precision@K, MAP, RMSE, user demo & P@10, MAP@10, nDCG@10 and Hit@10; paired bootstrap intervals; the demo flow & Section~\ref{sec:eval}\\
 Scope & 2,000 to 5,000 AI and ML papers, web demo, four members & 3,439 papers in the corpus and 132,097 in the catalog; an app that starts with one command & Section~\ref{sec:data}\\\bottomrule
 \end{tabularx}
@@ -190,7 +190,7 @@ Inside the corpus PageRank agrees closely with the number of citations a paper r
 
 \paragraph{Personalized PageRank (PPR).} The same walk restarts at the saved papers $S$ instead of a random paper, so the term $(1-d)/N$ becomes $(1-d)\,v_p$ with $v_p = 1/|S|$ for $p \in S$ and $0$ otherwise. A walk that reaches a paper without references in the corpus also jumps back to the saved papers. A high score means that the paper is close to the library in the network.
 
-\paragraph{HITS.} With adjacency matrix $A$, the authority and hub vectors follow $a \leftarrow A^{\top} h$ and $h \leftarrow A a$, normalized after every step until they converge. A good authority is cited by good hubs. The five best hubs are surveys of knowledge graph research from 2020 to 2024, and two of the five best authorities are knowledge graph embedding papers from 2014 and 2015 in the same community. HITS concentrates on one tightly knit community, an effect that Lempel and Moran \citep{lempel2000} described for the web. PageRank spreads more evenly, and its ten best papers come from six communities. The paper view shows the PageRank and the authority score of each paper, and the dashboard lists the hubs and authorities.
+\paragraph{HITS.} With adjacency matrix $A$, the authority and hub vectors follow $a \leftarrow A^{\top} h$ and $h \leftarrow A a$, normalized after every step until they converge. A good authority is cited by good hubs. The five best hubs are surveys of knowledge graph research from 2020 to 2024, and two of the five best authorities are knowledge graph embedding papers from 2014 and 2015 in the same community. HITS concentrates on one tightly knit community, an effect that Lempel and Moran \citep{lempel2000} described for the web. PageRank spreads more evenly, and its ten best papers come from six communities. The paper view shows the PageRank and the authority score of each paper, and the statistics page lists the hubs and authorities.
 
 \paragraph{Communities.} Louvain on the undirected graph, with seed 42, finds 530 communities with modularity 0.773. The 509 isolated papers each form their own community, so the connected part of the graph splits into a small number of large communities (Figure~\ref{fig:network}). We name each community by the four terms with the highest mean TF-IDF weight over its papers. The eight largest match our eight topic queries (Table~\ref{tab:communities}). The ninth largest has only 26 papers.
 
@@ -271,7 +271,7 @@ Packaging & uv lock file, Docker & Reproducible install, one command start\\\bot
 \end{tabularx}
 \end{table}
 
-The interface follows the demo flow of our proposal (Figure~\ref{fig:demo}). A reader searches the corpus by words and meaning and saves the papers already read (a). The Library page ranks the rest of the corpus with learning to rank and shows each suggestion with its evidence (Figure~\ref{fig:recommendations}). The reader can switch to any other method of Section~\ref{sec:methods} and turn on MMR with the slider. The paper view shows the abstract, the link analysis scores and the Louvain community named by its terms (b), and the citations. The second tab of the search page searches the conference catalog and imports a paper into the corpus (c), and a third tab searches arXiv. Above the suggestions, a citation map joins each suggestion to the saved papers that other papers cite together with it, thicker when more papers do, and marks direct citations and suggestions found by text alone; a click opens a paper. The dashboard shows the corpus, the test results, the named communities and the HITS hubs and authorities. When no paper holds the words of a query, search says so and offers arXiv, even when the search by meaning still lists papers.
+The interface follows the demo flow of our proposal (Figure~\ref{fig:demo}), with three pages in its menu: Find papers, Recommendations and Statistics. A reader searches the corpus by words and meaning and saves the papers already read (a). The Library page ranks the rest of the corpus with learning to rank and shows each suggestion with its evidence (Figure~\ref{fig:recommendations}). The reader can switch to any other method of Section~\ref{sec:methods} and turn on MMR with the slider. The paper view shows the abstract, the link analysis scores and the Louvain community named by its terms (b), and the citations. The second tab of the search page searches the conference catalog, and its import button adds a paper to the corpus (c), so that a paper the reader has read but the corpus lacks can still be saved. A third tab searches arXiv. Above the suggestions, a citation map joins each suggestion to the saved papers that other papers cite together with it, thicker when more papers do, and marks direct citations and suggestions found by text alone; a click opens a paper. Below the saved papers, a button draws the citation graph of the library (Figure~\ref{fig:graph}): the saved papers and the papers they cite or that cite them, up to 80 papers, each circle sized by PageRank and colored by its Louvain community. Hovering a paper lights up its citations. The statistics page shows the corpus, the test results, the named communities and the HITS hubs and authorities. When no paper holds the words of a query, search says so and offers arXiv, even when the search by meaning still lists papers.
 
 \begin{figure}[htbp]\centering
 \begin{minipage}[t]{0.42\linewidth}\vspace{0pt}
@@ -283,6 +283,8 @@ The interface follows the demo flow of our proposal (Figure~\ref{fig:demo}). A r
 \end{minipage}
 \caption{Three steps of the demo flow, in a narrow window. Figure~\ref{fig:recommendations} shows the recommendations.}\label{fig:demo}
 \end{figure}
+
+\fig{graph}{0.8}{The citation graph of the demo library of Figure~\ref{fig:recommendations}. The saved papers are outlined and named; a bigger circle has a higher PageRank, a color is a Louvain community, and an arrow points from the citing paper to the cited one.}{fig:graph}
 
 The app starts with one command, through uv or Docker, and needs no GPU or API key. It ranks with learning to rank by default, with content similarity for saved papers without citation links, and without the trained model with the walk or, when no paper cites a saved paper together with another, content. Automated tests cover the mining functions, the API, the crawlers and the agreement between the numbers in this report and the result files.
 
@@ -457,6 +459,8 @@ We measured speed warm, in the server process and without HTTP, on a laptop with
 \paragraph{Test 3 behaves differently.} Test 3 keeps the papers that are newer than the hidden links, so cocitation and the walk can count citing papers that a reader at that time would not have had. For 42 of the 389 hidden links that cocitation can reach, every such citing paper is newer, and counting only the older ones moves cocitation from 0.289 to 0.271. Tests 1 and 2 hide only citations from after 2020, closer to the use of the app.
 
 \paragraph{The data is narrow.} The corpus follows eight topic queries, and 778 of its papers have no abstract in the snapshot, of which the arXiv crawler finds 98. 509 papers have no citation link inside the corpus, so they reach a reading list only through content similarity.
+
+\paragraph{New papers start cold.} Cocitation, the walk and the citation count all need papers that cite the candidate. A paper that nobody in the corpus cites yet, such as a paper of 2026 just imported from the catalog, has none of them, and only its text, its references and its links to the saved papers speak for it, so it rarely reaches the top ten even when it suits the library.
 
 
 \section{Conclusion}
