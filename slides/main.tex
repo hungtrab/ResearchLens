@@ -238,34 +238,56 @@ Random walk, 3 steps & the same, newer citers first\\\bottomrule
 \node[box,right=of r] (k) {\textbf{Kept}\\the library\\[-1pt]{\color{muted}input, slide 3}};
 \node[box,right=of k] (m) {\textbf{ResearchLens}\\{\color{muted}slides 5 and 6}};
 \node[box,right=of m] (t) {\textbf{Top ten}\\suggestions};
-\node[box,right=of t,fill=hustprimary,text=white] (s) {\textbf{Score}\\nDCG@10};
+\node[box,right=of t,fill=hustprimary,text=white] (s) {\textbf{Score}\\nDCG@10, slide 8};
 \node[box,below=.25cm of m,dashed,fill=white,text width=4.6cm,minimum height=.5cm] (h) {\textbf{Hidden}: the answer, never shown to the ranker};
 \draw[arr] (r) -- (k); \draw[arr] (k) -- (m); \draw[arr] (m) -- (t); \draw[arr] (t) -- (s);
 \draw[arr] (r) |- (h); \draw[arr,dashed] (h) -| (s);
 \end{tikzpicture}
 \par\vspace{.2cm}
 \begin{tikzpicture}[font=\scriptsize,
-  card/.style={draw=ink!30,rounded corners=2pt,inner sep=3pt,anchor=north west}]
-\node[card] at (0,0) {\parbox[t][1.6cm][t]{3.05cm}{\raggedright \textbf{Test 1, later paper:} hide one third of the references of a paper written after 2020. {\color{muted}214 papers}}};
-\node[card] at (3.45,0) {\parbox[t][1.6cm][t]{3.05cm}{\raggedright \textbf{Test 2, author:} from what an author cited up to 2020, find what they cite next. {\color{muted}245 authors}}};
-\node[card] at (6.9,0) {\parbox[t][1.6cm][t]{3.05cm}{\raggedright \textbf{Test 3, random:} hide random citation links of a paper. {\color{muted}434 links}}};
-\node[card] at (10.35,0) {\parbox[t][1.6cm][t]{3.05cm}{\raggedright \textbf{2026 papers:} Test 1 on papers fetched after we published its protocol. {\color{muted}263 papers}}};
+  card/.style={draw=ink!30,rounded corners=2pt,inner sep=4pt,anchor=north west,font=\footnotesize}]
+\node[card] at (0,0) {\parbox[t][2.05cm][t]{3.05cm}{\raggedright \textbf{Test 1, later paper:} hide one third of the references of a paper written after 2020. {\color{muted}214 papers}}};
+\node[card] at (3.5,0) {\parbox[t][2.05cm][t]{3.05cm}{\raggedright \textbf{Test 2, author:} from what an author cited up to 2020, find what they cite next. {\color{muted}245 authors}}};
+\node[card] at (7,0) {\parbox[t][2.05cm][t]{3.05cm}{\raggedright \textbf{Test 3, random:} hide random citation links of a paper. {\color{muted}434 links}}};
+\node[card] at (10.5,0) {\parbox[t][2.05cm][t]{3.05cm}{\raggedright \textbf{2026 papers:} Test 1 on papers fetched after we published its protocol. {\color{muted}263 papers}}};
 \end{tikzpicture}
-\par\vspace{.12cm}\raggedright
+
+\par\vspace{.15cm}\raggedright\footnotesize
+The score of each list, nDCG@10, is on the next slide. Tests 1, 2 and 2026 hide citations made after every year the model was trained on.
+\end{frame}
+\begin{frame}{Reading the score: nDCG@10}
 \begin{columns}[T,onlytextwidth]
-\column{.4\textwidth}
-\begin{tikzpicture}[font=\scriptsize,
-  slot/.style={draw=ink!35,minimum width=.27cm,minimum height=.27cm,inner sep=0pt,text=muted,font=\tiny},
+\column{.47\textwidth}
+\textbf{Example: two papers are hidden}\par\vspace{.1cm}
+\footnotesize Each row is a list of ten suggestions; blue marks a hidden paper that the list found.\par\vspace{.2cm}
+\begin{tikzpicture}[font=\footnotesize,
+  slot/.style={draw=ink!35,minimum width=.4cm,minimum height=.4cm,inner sep=0pt,text=muted,font=\scriptsize},
   hit/.style={slot,fill=hustprimary,draw=hustprimary,text=white}]
-\foreach \y/\score/\say in {0/0.88/found early, -.36/0.36/found late, -.72/0/not found} {
-  \foreach \i in {1,...,10} \node[slot] at (.29*\i,\y) {\i};
-  \node[anchor=west] at (3.1,\y) {\textbf{\score}\ {\color{muted}\say}};
+\foreach \y/\score/\say in {0/0.88/found early, -.6/0.36/found late, -1.2/0/not found} {
+  \foreach \i in {1,...,10} \node[slot] at (.44*\i,\y) {\i};
+  \node[anchor=west] at (4.7,\y) {\textbf{\score}\ {\color{muted}\say}};
 }
-\foreach \i in {1,4} \node[hit] at (.29*\i,0) {\i};
-\foreach \i in {9,10} \node[hit] at (.29*\i,-.36) {\i};
+\foreach \i in {1,4} \node[hit] at (.44*\i,0) {\i};
+\foreach \i in {9,10} \node[hit] at (.44*\i,-.6) {\i};
 \end{tikzpicture}
-\column{.58\textwidth}\scriptsize
-\textbf{nDCG@10 measures} how many hidden papers the top ten finds, and how high: a paper at rank 1 counts most, rank 10 least. 1 = all hidden papers at the top, 0 = none in the ten. In the example, two papers are hidden; blue = found.
+\par\vspace{.3cm}
+\textbf{Credit of a found paper, by its rank}\par\vspace{.1cm}
+\begin{tikzpicture}[font=\scriptsize]
+\foreach \r/\w in {1/1.00,2/0.63,3/0.50,4/0.43,5/0.39,6/0.36,7/0.33,8/0.32,9/0.30,10/0.29} {
+  \fill[hustprimary!70] (.44*\r - .15,0) rectangle (.44*\r + .15,1.1*\w);
+  \node[below,color=muted] at (.44*\r,0) {\r};
+}
+\foreach \r/\w in {1/1.00,10/0.29} \node[above] at (.44*\r,1.1*\w) {\w};
+\end{tikzpicture}
+\column{.49\textwidth}
+\textbf{What it measures}\par\vspace{.1cm}\footnotesize
+\begin{itemize}\setlength{\itemsep}{3pt}
+\item Did the ten suggestions find the papers the researcher really cited, and how high?
+\item A found paper earns more credit near the top: 1 at rank 1, 0.29 at rank 10.
+\item Divided by the best possible list: \textbf{1 = every hidden paper at the top}, \textbf{0 = none in the ten}.
+\item \textbf{Hit@10}, simpler: the share of libraries with at least one hidden paper in the ten.
+\item \textbf{For scale:} on Test 1, ranking by popularity scores 0.030 and learning to rank 0.272.
+\end{itemize}
 \end{columns}
 \end{frame}
 
@@ -291,9 +313,9 @@ Learning to rank & \textbf{0.272} & \textbf{0.154} & 0.244 & \textbf{0.236} \\\b
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Are the gaps on slide 8 real, or luck?}
+\begin{frame}{Are the gaps on slide 9 real, or luck?}
 \footnotesize
-\textbf{Each cell} is the score of the first method minus the second, from slide 8.
+\textbf{Each cell} is the score of the first method minus the second, from slide 9.
 Example: on Test 1 the walk scores 0.256 and cocitation 0.212, so the gap is +0.044.\par\vspace{.08cm}
 \textbf{Real or luck?} A test has only a few hundred tasks, so we draw them again at random 2,000 times and recompute the gap.
 A cell is colored only when nearly every draw gives the same sign.
@@ -311,6 +333,24 @@ Learning to rank vs rank fusion & \better{+0.042} & \better{+0.038} & \tie{$-$0.
 On the papers of 2026, learning to rank beats both the walk and rank fusion.
 \end{frame}
 
+\begin{frame}{Does it hold for other years?}
+\footnotesize Test 1 again, with the graph frozen at 2021 and 2022 instead of 2020: a newer graph, fewer test papers.
+\par\vspace{.15cm}\centering\small\setlength{\tabcolsep}{9pt}\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}lccc@{}}\toprule
+nDCG@10 on Test 1, graph frozen at & 2020 & 2021 & 2022\\\midrule
+Test papers & 214 & 153 & 93 \\\midrule
+Cocitation & 0.212 & 0.233 & 0.163 \\
+Random walk, 3 steps, time weighted & 0.256 & 0.241 & 0.196 \\
+Rank fusion & 0.230 & 0.238 & 0.162 \\
+Learning to rank & \textbf{0.272} & \textbf{0.273} & \textbf{0.221} \\\midrule
+Learning to rank vs random walk & \tie{+0.016} & \better{+0.033} & \tie{+0.024} \\
+Learning to rank vs rank fusion & \better{+0.042} & \better{+0.035} & \better{+0.058} \\
+Random walk vs cocitation & \better{+0.044} & \tie{+0.007} & \better{+0.033} \\\bottomrule
+\end{tabular}
+\par\vspace{.1cm}\raggedright\footnotesize
+Colors as on slide 10. \textbf{So:} learning to rank is highest every year and clearly beats rank fusion.
+\end{frame}
+
 \begin{frame}{Can a language model rank better?}
 \centering\footnotesize\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.1}
 \begin{tabular}{@{}lrrrr@{}}\toprule
@@ -325,36 +365,21 @@ Large model vs learning to rank & \tie{+0.008} & \worse{$-$0.026} & \better{+0.0
 \end{tabular}
 \par\raggedright\vspace{.12cm}\small
 \begin{itemize}\setlength{\itemsep}{1pt}
-\item Top rows as on slide 8; the models reorder the first 100 candidates.
+\item Top rows as on slide 9; the models reorder the first 100 candidates.
 \item The large model sees the citation evidence of each candidate. It wins on Test 3 and loses on Test 2.
 \item Rule fixed in advance: clearly beat learning to rank on two of three tests. None did, and the large model is about 5,000 times slower.
 \end{itemize}
 \end{frame}
 
 % ====================== Demo ======================
-\begin{frame}{Demo: find the papers you have read}
+\begin{frame}{Demo: save what you have read, get ten suggestions}
 \begin{columns}[T,onlytextwidth]
-\column{.68\textwidth}\includegraphics[width=\linewidth]{demo_catalog}
-\column{.29\textwidth}
-\begin{itemize}\gap
-\item \textbf{Corpus:} by words (BM25) and by meaning (embeddings).
-\item \textbf{Catalog:} 132,097 conference papers; an import joins the graph.
-\item \textbf{arXiv:} live search.
-\item Save what you have read.
-\end{itemize}
-\end{columns}
-\end{frame}
-
-\begin{frame}{Demo: ten suggestions and the citation map}
-\begin{columns}[T,onlytextwidth]
-\column{.68\textwidth}\includegraphics[width=\linewidth]{demo_recommendations}
-\column{.29\textwidth}
-\begin{itemize}\gap
-\item Left: saved papers. Right: the ten suggestions.
-\item Gray line: other papers cite both; thicker means more.
-\item Dark arrow: a direct citation.
-\item All three saved papers lead to suggestion 1.
-\end{itemize}
+\column{.49\textwidth}\centering
+\includegraphics[width=\linewidth]{demo_catalog}
+\shotcaption{\textbf{Find papers:} search the corpus by words and meaning, the catalog of 132,097 conference papers or arXiv, and save what you have read. An imported paper joins the citation graph.}
+\column{.49\textwidth}\centering
+\includegraphics[width=\linewidth]{demo_recommendations}
+\shotcaption{\textbf{Recommendations:} the saved papers on the left, the ten suggestions on the right. A gray line means other papers cite both, thicker for more; a dark arrow is a direct citation.}
 \end{columns}
 \end{frame}
 
@@ -382,5 +407,4 @@ Large model vs learning to rank & \tie{+0.008} & \worse{$-$0.026} & \better{+0.0
 \end{itemize}
 \end{frame}
 
-\hustthankyou
 \end{document}
