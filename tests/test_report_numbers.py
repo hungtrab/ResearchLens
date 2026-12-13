@@ -1001,3 +1001,47 @@ def test_candidate_recall_claim():
     assert cr["random_split"]["hidden"] == RANDOM["hidden_links"]
     assert (f"it holds {t1:.1f}\\% of the hidden papers of Test 1, {t2:.1f}\\% of Test 2 and {t3:.1f}\\% of Test 3"
             in REPORT)
+
+
+SCALE_NAMES = {"random": "Random", "popular": "Popularity (PageRank)", "content": "Content (TF-IDF)",
+               "ppr": "Personalized PageRank", "cocitation": "Cocitation", "walk": "Random walk (P3, time weighted)",
+               "fusion": "Rank fusion", "ltr": "Learning to rank"}
+
+
+@pytest.mark.parametrize("method", list(SCALE_NAMES))
+def test_corpus_size_ablation_row(method):
+    small = load("slide_benchmark_recheck.json")["benchmarks"]
+    large = load("slide_benchmark_expanded.json")["benchmarks"]
+    cells = []
+    for suite in ("test1", "test2", "test3", "fresh_2026"):
+        for side in (small, large):
+            value = side[suite]["summary"][method]["ndcg"]
+            cells.append(f"{value:.4f}" if method == "random" else f3(value))
+    assert SCALE_NAMES[method] + " & " + " & ".join(cells) + " \\\\" in REPORT
+
+
+def test_corpus_size_ablation_claims():
+    small = load("slide_benchmark_recheck.json")["benchmarks"]
+    large = load("slide_benchmark_expanded.json")["benchmarks"]
+    stats = load("benchmark_corpus_stats.json")
+    assert f"{stats['expanded']['papers']:,} papers and {stats['expanded']['internal_edges']:,} internal" in REPORT
+    assert f"{stats['expanded']['edges_per_paper']:.2f} internal links on average instead of " \
+           f"{stats['original']['edges_per_paper']:.2f}" in REPORT
+    assert f"only {stats['expanded']['papers_with_references']:,} papers have any references, and " \
+           f"{stats['expanded']['isolates']:,} have no link" in REPORT
+    for suite, key in (("test1", "ltr_minus_fusion"), ("test2", "ltr_minus_fusion"),
+                       ("fresh_2026", "ltr_minus_fusion"), ("test2", "ltr_minus_walk"),
+                       ("fresh_2026", "ltr_minus_walk")):
+        assert span(large[suite]["paired"][key]) in REPORT, (suite, key)
+    assert span(small["test3"]["paired"]["ltr_coupling_minus_ltr"]) in REPORT
+    for suite in ("test1", "test2", "test3", "fresh_2026"):
+        assert span(large[suite]["paired"]["ltr_coupling_minus_ltr"]) in REPORT, suite
+    for method in ("cocitation", "fusion", "ltr"):
+        for suite in small:
+            change = large[suite]["summary"][method]["ndcg"] - small[suite]["summary"][method]["ndcg"]
+            assert abs(change) <= 0.0145
+    cold = load("cold_start_results.json")["summary"]
+    assert f"For the {cold['0']['hidden_citations']} hidden papers with none, only " \
+           f"{100 * cold['0']['ltr']['candidate_recall']:.0f}\\% are in the candidate set and nDCG@10 is " \
+           f"{f3(cold['0']['ltr']['ndcg'])}" in REPORT
+    assert f"more than five it is {f3(cold['>5']['ltr']['ndcg'])}" in REPORT
