@@ -375,8 +375,11 @@ def test_papers_of_2026():
     assert (f"for {round(100 * s['ltr']['hit'])}\\% of the tasks, against {round(100 * s['walk']['hit'])}\\% for "
             "the walk") in REPORT
     assert f"The walk and cocitation are level, with a difference of {span(p['walk_minus_cocitation'])}" in REPORT
-    assert (f"On {FRESH['tasks']} papers of 2026, fetched after we had published the protocol of this last test, it "
-            f"beats the walk by {span(p['ltr_minus_walk'])}") in REPORT
+    d = p["ltr_minus_walk"]
+    assert (f"temporal evaluation on {FRESH['tasks']} papers published in 2026, whose protocol was published before "
+            "the data were collected") in REPORT
+    assert (f"improves nDCG@10 over the random walk by {f3(d['mean'])}, with a 95\\% bootstrap confidence interval "
+            f"of [{bound(d['ci95'][0])}, {bound(d['ci95'][1])}]") in REPORT
 
 
 LEARNER_LABELS = {"logistic": "Logistic regression (app)", "hgb": "Gradient boosting", "xgb": "XGBoost classifier",
@@ -504,7 +507,9 @@ def test_language_model_claims():
     assert "It wins on Test 3 and loses on Test 2, so by our rule it does not beat learning to rank" in REPORT
     assert "A large one given the citation evidence wins only on Test 3, loses on Test 2" in REPORT
     assert "It wins on Test 3 and loses on Test 2." in SLIDES
-    assert "By a rule fixed before the runs, language models that rerank the same candidates do not beat it." in REPORT
+    assert round(LLM["seconds_per_request"]["p50"] / 60) == 2
+    assert ("the larger one scores higher in one setting and lower in another, and needs about two minutes per "
+            f"request instead of {ms} milliseconds") in REPORT
     pool_ltr, full_ltr = ([LLM["baselines"][s][k]["ndcg"] for s in SUITES] for k in ("ltr_pool", "ltr"))
     assert all(abs(p - f) < 0.005 for p, f in zip(pool_ltr[:2], full_ltr[:2])) and pool_ltr[2] > full_ltr[2]
     assert ("On them, learning to rank scores about as on the whole corpus in Tests 1 and 2 and higher in Test 3"
@@ -520,11 +525,15 @@ def test_language_model_claims():
 # ---------- claims in the text ----------
 
 def result_claims():
-    yield (f"A random walk that favors recent citing papers, chosen on {WALKS['selection_tasks']:,} tasks from nine "
-           "older snapshots of the graph, beats cocitation on Tests 1 and 2 and loses on Test 3")
-    yield (f"A learning to rank model trained on {sum(LTR['tasks_per_cutoff'].values()):,} tasks from the same snapshots "
-           "beats rank fusion on Tests 1 and 2 and the walk on Test 2, and its other differences from the walk are "
-           "within noise")
+    walk, fusion, ltr = (PAIRED[k] for k in ("Random walk $-$ cocitation", "Learning to rank $-$ rank fusion",
+                                              "Learning to rank $-$ random walk"))
+    assert walk[0]["ci95"][0] > 0 and walk[1]["ci95"][0] > 0 and walk[2]["ci95"][1] < 0
+    yield ("A P3 random walk with a time weight scores higher than cocitation in the temporal and author history "
+           "settings and lower in the random split")
+    assert fusion[0]["ci95"][0] > 0 and fusion[1]["ci95"][0] > 0
+    assert [d["ci95"][0] > 0 for d in ltr] == [False, True, False]
+    yield ("scores higher than rank fusion in the temporal and author history settings, while its gain over the random "
+           "walk has a 95\\% bootstrap confidence interval above zero only in the author history setting")
     yield "It beats personalized PageRank by " + three([d["mean"] for d in PAIRED["Cocitation $-$ PPR"]])
     yield "content similarity by " + three([d["mean"] for d in PAIRED["Cocitation $-$ content"]])
     walk = PAIRED["Random walk $-$ cocitation"]
@@ -620,7 +629,8 @@ def data_and_graph_claims():
     yield f"The ninth largest has only {sizes[8]} papers."
     yield f"(Spearman correlation {f3(g['pagerank_indegree_spearman'])})"
     yield f"({f3(g['pagerank_external_citations_spearman'])})"
-    yield f"{g['papers']:,} papers on AI and machine learning with {g['edges']:,} citation links"
+    yield (f"{g['papers']:,} papers on artificial intelligence and machine learning, connected by {g['edges']:,} "
+           "citation links between corpus papers")
     yield f"The result is {CATALOG['papers']:,} papers, {CATALOG['abstracts']:,} of them with an abstract"
     yield f"A check of the {ROBOTS['catalog']['urls']} URLs of the final crawl against the robots.txt of their hosts finds none"
     yield f"a catalog of {CATALOG['papers']:,} papers of eight AI conferences from 2020 to 2026"
@@ -763,7 +773,7 @@ def slide_claims():
     yield f"arXiv API & Titles of the {missing['papers']} papers without abstract & {missing['abstracts_filled']} abstracts"
     yield f"graph frozen at 2020 & the other third & {TEMPORAL['tasks']} papers"
     yield f"& what the author first cites after 2020 & {AUTHOR['authors']} authors"
-    yield f"& its hidden random links & {RANDOM['hidden_links']} links"
+    yield f"& its {RANDOM['hidden_links']} hidden links & {RANDOM['tasks']} papers"
 
 
 def g_sources():
