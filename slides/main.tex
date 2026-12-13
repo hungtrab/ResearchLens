@@ -15,7 +15,7 @@
   \setmainfont{NotoSans}[Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
 \fi
 \usepackage{amsmath,array,booktabs,graphicx,tikz}
-\usetikzlibrary{positioning}
+\usetikzlibrary{positioning,arrows.meta}
 \def\slideContentLeftMargin{0.8cm}
 \def\slideContentRightMargin{0.8cm}
 \def\hustHeaderHeight{0.75cm}
@@ -229,44 +229,52 @@ Random walk, 3 steps & the same, newer citers first\\\bottomrule
 
 % ====================== Results ======================
 \begin{frame}{Evaluation: hide real citations, then find them}
-\footnotesize Same trick as in training, on new papers: hide some real citations, then check the top ten.
-\par\vspace{.15cm}\centering
-\begin{tikzpicture}[font=\scriptsize,node distance=.4cm,
-  box/.style={draw=hustprimary,rounded corners=2pt,fill=hustprimary!8,align=center,text width=2.2cm,minimum height=.85cm,inner sep=2pt},
-  arr/.style={-stealth,thick,color=muted}]
-\node[box] (r) {\textbf{Real citations}\\of a paper or author};
-\node[box,right=of r] (k) {\textbf{Kept}\\the library};
-\node[box,right=of k] (m) {\textbf{ResearchLens}};
-\node[box,right=of m] (t) {\textbf{Top ten}\\suggestions};
-\node[box,right=of t,fill=hustprimary,text=white] (s) {\textbf{Score}\\nDCG@10};
-\node[box,below=.25cm of m,dashed,fill=white,text width=4.6cm,minimum height=.5cm] (h) {\textbf{Hidden}: the answer, never shown to the ranker};
-\draw[arr] (r) -- (k); \draw[arr] (k) -- (m); \draw[arr] (m) -- (t); \draw[arr] (t) -- (s);
-\draw[arr] (r) |- (h); \draw[arr,dashed] (h) -| (s);
-\end{tikzpicture}
-\par\vspace{.2cm}
+\centering
 \begin{tikzpicture}[font=\scriptsize,
-  card/.style={draw=ink!30,rounded corners=2pt,inner sep=3pt,anchor=north west}]
-\node[card] at (0,0) {\parbox[t][1.6cm][t]{3.05cm}{\raggedright \textbf{Test 1, later paper:} hide one third of the references of a paper written after 2020. {\color{muted}214 papers}}};
-\node[card] at (3.45,0) {\parbox[t][1.6cm][t]{3.05cm}{\raggedright \textbf{Test 2, author:} from what an author cited up to 2020, find what they cite next. {\color{muted}245 authors}}};
-\node[card] at (6.9,0) {\parbox[t][1.6cm][t]{3.05cm}{\raggedright \textbf{Test 3, random:} hide random citation links of a paper. {\color{muted}434 links}}};
-\node[card] at (10.35,0) {\parbox[t][1.6cm][t]{3.05cm}{\raggedright \textbf{2026 papers:} Test 1 on papers fetched after we published its protocol. {\color{muted}263 papers}}};
-\end{tikzpicture}
-\par\vspace{.12cm}\raggedright
-\begin{columns}[T,onlytextwidth]
-\column{.4\textwidth}
-\begin{tikzpicture}[font=\scriptsize,
+  head/.style={font=\footnotesize\bfseries,text=hustprimary,anchor=west},
+  num/.style={circle,fill=hustprimary,text=white,font=\scriptsize\bfseries,inner sep=1.5pt},
+  ref/.style={circle,minimum size=.34cm,inner sep=0pt,draw=hustprimary,fill=hustprimary},
+  hid/.style={circle,minimum size=.34cm,inner sep=0pt,draw=hustprimary,dashed,thick,fill=white,text=hustprimary},
   slot/.style={draw=ink!35,minimum width=.27cm,minimum height=.27cm,inner sep=0pt,text=muted,font=\tiny},
-  hit/.style={slot,fill=hustprimary,draw=hustprimary,text=white}]
-\foreach \y/\score/\say in {0/0.88/found early, -.36/0.36/found late, -.72/0/not found} {
-  \foreach \i in {1,...,10} \node[slot] at (.29*\i,\y) {\i};
-  \node[anchor=west] at (3.1,\y) {\textbf{\score}\ {\color{muted}\say}};
+  hit/.style={slot,fill=hustprimary,draw=hustprimary,text=white},
+  bigarrow/.style={-{Stealth[length=7pt]},line width=2pt,color=hustprimary!35}]
+% 1. Hide
+\node[num] at (0,3.15) {1}; \node[head] at (.2,3.15) {Hide some citations};
+\node[draw=hustprimary,fill=hustprimary!8,rounded corners=2pt,inner sep=2.5pt] (p) at (1.6,2.4) {\textbf{a real paper or author}};
+\foreach \i in {0,...,3} \node[ref] (r\i) at (.25+.55*\i,1.25) {};
+\foreach \i in {4,5} \node[hid] (r\i) at (.25+.55*\i,1.25) {\textbf{?}};
+\foreach \i in {0,...,5} \draw[-stealth,color=ink!45] (p) -- (r\i);
+\draw[color=hustprimary] (.05,.95) -- (.05,.88) -- (2.1,.88) -- (2.1,.95);
+\node at (1.05,.6) {\textbf{kept}: the library};
+\draw[color=hustprimary,dashed] (2.35,.95) -- (2.35,.88) -- (3.2,.88) -- (3.2,.95);
+\node at (2.8,.6) {\textbf{hidden}};
+\draw[bigarrow] (3.55,1.7) -- (4.05,1.7);
+% 2. Rank
+\node[num] at (4.2,3.15) {2}; \node[head] at (4.4,3.15) {Rank the corpus};
+\node[draw=hustprimary,fill=hustprimary,text=white,rounded corners=2pt,align=center,inner sep=3pt,text width=3.1cm] (m) at (5.95,2.25)
+  {\textbf{ResearchLens}\\sees only the library};
+\foreach \i in {1,...,10} \node[slot] (t\i) at (4.15+.33*\i,1.25) {\i};
+\draw[-stealth,color=ink!45] (m) -- (5.95,1.45);
+\node at (5.95,.6) {its \textbf{top ten} suggestions};
+\draw[bigarrow] (7.75,1.7) -- (8.25,1.7);
+% 3. Score
+\node[num] at (8.45,3.15) {3}; \node[head] at (8.65,3.15) {Score with nDCG@10};
+\node[anchor=west,color=muted] at (8.35,2.6) {two papers hidden; blue = found};
+\foreach \y/\score/\say in {2.15/0.88/found early, 1.7/0.36/found late, 1.25/0/not found} {
+  \foreach \i in {1,...,10} \node[slot] at (8.2+.29*\i,\y) {\i};
+  \node[anchor=west] at (11.2,\y) {\textbf{\score}\ {\color{muted}\say}};
 }
-\foreach \i in {1,4} \node[hit] at (.29*\i,0) {\i};
-\foreach \i in {9,10} \node[hit] at (.29*\i,-.36) {\i};
+\foreach \i in {1,4} \node[hit] at (8.2+.29*\i,2.15) {\i};
+\foreach \i in {9,10} \node[hit] at (8.2+.29*\i,1.7) {\i};
+\node[anchor=west,align=left] at (8.35,.6) {found early counts more;\\1 = all at the top, 0 = none in the ten};
 \end{tikzpicture}
-\column{.58\textwidth}\scriptsize
-\textbf{nDCG@10 measures} how many hidden papers the top ten finds, and how high: a paper at rank 1 counts most, rank 10 least. 1 = all hidden papers at the top, 0 = none in the ten. In the example, two papers are hidden; blue = found.
-\end{columns}
+\par\vspace{.25cm}\raggedright{\footnotesize\textbf{Four tests}}\par\vspace{.1cm}
+\begin{tikzpicture}[card/.style={fill=hustprimary!7,rounded corners=2pt,inner sep=4pt,anchor=north west,font=\scriptsize}]
+\node[card] at (0,0) {\parbox[t][1.55cm][t]{3.15cm}{\raggedright \textbf{Test 1, later paper:} hide one third of the references of a paper written after 2020. {\color{muted}214 papers}}};
+\node[card] at (3.6,0) {\parbox[t][1.55cm][t]{3.15cm}{\raggedright \textbf{Test 2, author:} from what an author cited up to 2020, find what they cite next. {\color{muted}245 authors}}};
+\node[card] at (7.2,0) {\parbox[t][1.55cm][t]{3.15cm}{\raggedright \textbf{Test 3, random:} hide random citation links of a paper. {\color{muted}434 links}}};
+\node[card] at (10.8,0) {\parbox[t][1.55cm][t]{3.15cm}{\raggedright \textbf{2026 papers:} Test 1 on papers fetched after we published its protocol. {\color{muted}263 papers}}};
+\end{tikzpicture}
 \end{frame}
 
 \begin{frame}{Results: nDCG@10, higher is better}
