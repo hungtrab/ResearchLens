@@ -30,7 +30,7 @@ The recommender reads the citation graph the way a recommender system reads user
 
 On the two tests that predict later citations, the walk beats cocitation and learning to rank is best, though its lead over the walk is beyond noise only on Test 2. Since these tests were read many times while we built the system, we published the protocol of one more test before fetching its data: Test 1 on 263 papers of 2026, which the corpus cannot hold since it ends in 2025. There learning to rank beats the walk by 0.042 nDCG@10, with a 95% interval of [0.016, 0.067]. On random hidden links cocitation is best. The walk and learning to rank lose there on the papers written up to 2020, likely because they favor what the newest papers cite. Small and large language models that rerank the same candidates do not beat learning to rank. The details are in the report and in [RESULTS.md](RESULTS.md).
 
-The app follows the demo flow: search, save papers, get recommendations with their evidence, open a paper to inspect its link analysis and citations, explore the citation graph and read the dashboard.
+The app follows the demo flow: search, save papers, get recommendations with their evidence, see on a citation map how each suggestion links to the saved papers, open a paper to inspect its link analysis and citations, and read the dashboard.
 
 ## Run the app
 

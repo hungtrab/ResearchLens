@@ -189,6 +189,8 @@ def create_app(data_dir=None, db_path=None):
             "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
+        else:  # the page and its scripts: revalidate every time, so a browser never runs an old app.js
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
     def engine():

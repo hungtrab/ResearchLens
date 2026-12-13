@@ -1,6 +1,6 @@
 'use strict';
 // ResearchLens in the browser. One page; the part after # in the address picks the view:
-// #search, #library, #paper?id=..., #graph and #dashboard.
+// #search, #library, #paper?id=... and #dashboard.
 
 const main = document.getElementById('main');
 const feedback = document.getElementById('feedback');
@@ -524,7 +524,6 @@ async function showPaper(params, isCurrent) {
         <p>${p.community.size > 1
           ? `In a Louvain community of ${fmt(p.community.size)} papers, named by its terms ${esc(p.community.terms.join(', '))}.`
           : 'No citation links in the corpus, so it forms a community of its own.'}</p>
-        <p><a href="${href('graph', { id: p.id })}">Show its citations in the graph</a></p>
         <details><summary>Keywords and topics</summary>
           <p>${p.keywords.map(k => esc(k.term)).join(', ') || 'No keywords available.'}</p>
           ${topics ? `<p>${topics}</p>` : ''}
@@ -533,24 +532,6 @@ async function showPaper(params, isCurrent) {
         <details><summary>Cited by (${p.cited_by.length})</summary>${list(p.cited_by)}</details>
       </aside>
     </div>`;
-}
-
-// ---------- citation graph ----------
-
-async function showGraph(params, isCurrent) {
-  const id = params.get('id');
-  const graph = await api('/graph' + (id ? '?paper_id=' + encodeURIComponent(id) : ''));
-  if (!isCurrent()) return;
-  const focus = id ? graph.nodes.find(n => n.id === id) : null;
-  main.innerHTML = `
-    <h1>Citation graph</h1>
-    <p class="lead">${focus
-      ? `${esc(focus.title)} and the papers it cites or that cite it, ${graph.nodes.length} papers.`
-      : `The ${graph.nodes.length} papers with the highest PageRank, out of ${fmt(graph.total_nodes)}.`}
-      Size shows PageRank, color shows the Louvain community, and an arrow points from the citing paper to the cited
-      paper. Click a paper to open it. ${focus ? `<a href="${href('graph')}">Show the whole corpus</a>` : ''}</p>
-    <svg id="network" class="network" viewBox="0 0 1000 520" role="img" aria-label="Citation graph"></svg>`;
-  drawGraph(document.getElementById('network'), graph, id, node => { location.hash = href('paper', { id: node.id }); });
 }
 
 // ---------- dashboard ----------
@@ -607,7 +588,7 @@ async function showDashboard(params, isCurrent) {
 
 // ---------- routing ----------
 
-const VIEWS = { search: showSearch, library: showLibrary, paper: showPaper, graph: showGraph, dashboard: showDashboard };
+const VIEWS = { search: showSearch, library: showLibrary, paper: showPaper, dashboard: showDashboard };
 
 async function route() {
   const [name, query] = location.hash.slice(1).split('?');
