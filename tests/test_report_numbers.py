@@ -342,15 +342,12 @@ def test_cut_year_claims():
     assert all(c["summary"]["walk"]["ndcg"] > c["summary"]["cocitation"]["ndcg"] for c in CUTS.values())
     assert [cut for cut, p in paired.items() if p["walk_minus_cocitation"]["ci95"][0] < 0] == [2021]
     assert "The walk stays above cocitation at every cut, with an interval that contains zero at 2021" in REPORT
-    assert "improves on cocitation on Tests 1 and 2 and at the cut year 2022, and is level with it at the cut year 2021" in REPORT
     lead = negated(load("ltr_learners.json")["walk_alone"]["validation_minus_app"])
     tests = PAIRED["Learning to rank $-$ random walk"]
     assert lead["ci95"][0] > 0 and tests[1]["ci95"][0] > 0 and within_noise(tests[0]) and within_noise(tests[2])
     assert FRESH["paired"]["ltr_minus_walk"]["ci95"][0] > 0 and within_noise(FRESH["paired"]["walk_minus_cocitation"])
-    assert ("Its gain over the walk has an interval above zero on the validation year, on Test 2, at the cut year 2021 "
-            "and on the papers of 2026, a test whose protocol we published before fetching its papers, and is within "
-            "noise on Tests 1 and 3 and at the cut year 2022") in REPORT
-    assert "and is level with it at the cut year 2021 and on the papers of 2026" in REPORT
+    assert ("Its gain over the walk has an interval above zero only on Test 2 among the three original tests, and also "
+            "on the preregistered papers of 2026") in REPORT
     assert f"Later cuts leave fewer test papers, {CUTS[2021]['tasks']} and {CUTS[2022]['tasks']}" in REPORT
 
 
@@ -500,7 +497,7 @@ def test_language_model_claims():
     assert f"the differences are {span(graph[0])}, {span(graph[1])} and {span(graph[2])}" in REPORT
     seconds, ms = f"{LLM['seconds_per_request']['p50']:.0f}", f"{LATENCY['ltr']['p50_ms']:.0f}"
     assert f"It also takes a median of about {seconds} seconds per request, against {ms} milliseconds" in REPORT
-    assert f"needs {seconds} seconds per request instead of {ms} milliseconds" in REPORT
+    assert f"needs about two minutes per request against a median of {ms} milliseconds" in REPORT
     assert f"A large language model needs {seconds}~s per request and does not beat it." in SLIDES
     whole = [LLM["suites"][s]["minus_ltr"] for s in SUITES]
     assert has_row(SLIDES, ["Large model vs learning to rank", *map(verdict, whole), ""])
@@ -516,7 +513,7 @@ def test_language_model_claims():
     losses = [s for s, d in zip(SUITES, graph) if d["ci95"][1] < 0]
     assert (wins, losses) == (["test3"], ["test2"])
     assert "it outperforms learning to rank on Test 3 and falls below it on Test 2, so it does not meet the predefined criterion" in REPORT
-    assert "A large one given the citation evidence wins only on Test 3, loses on Test 2" in REPORT
+    assert "The large language model reranker outperforms learning to rank on Test 3 and falls below it on Test 2" in REPORT
     assert "It wins on Test 3 and loses on Test 2." in SLIDES
     assert round(LLM["seconds_per_request"]["p50"] / 60) == 2
     assert ("the larger one scores higher in one setting and lower in another, and needs about two minutes per "
@@ -575,7 +572,6 @@ def result_claims():
     yield f"For {FUTURE['found_only_by_newer_papers']} of the {FUTURE['hidden_links_found']} hidden links"
     yield (f"moves cocitation from {f3(TABLE['cocitation']['ndcg'][2])} to "
            f"{f3(FUTURE['cocitation_ndcg_with_older_papers_only'])}")
-    yield f"in about {LATENCY['ltr']['p50_ms']:.0f} milliseconds per request"
 
 
 def test_signal_order_claims():
@@ -939,7 +935,7 @@ def prose(text):
 
 # Hyphenated names that the documents may use; every other hyphenated word is a compound to write without the hyphen.
 NAMES = {"TF-IDF", "bge-small", "bge-small-en-v1.5", "scikit-learn", "SHA-256", "Zero-Shot", "User-Agent", "GF-CF",
-         "Human-level", "Semi-Supervised"}  # the last two are in paper titles
+         "Human-level", "Semi-Supervised", "z-ai", "glm-5.3-flash"}  # the last two are in paper titles
 
 
 @pytest.mark.parametrize("text", [REPORT, SLIDES], ids=["report", "slides"])
