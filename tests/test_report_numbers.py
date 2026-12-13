@@ -92,6 +92,7 @@ def shared_titles():
 
 SHARED_TITLES, SHARED_RECORDS = shared_titles()
 CATALOG_FIELDS = json.loads((ROOT / "artifacts/catalog_fields.json").read_text())
+GRAPH_STRUCTURE = json.loads((ROOT / "artifacts/graph_structure.json").read_text())
 VERSIONS = json.loads((ROOT / "artifacts/merged_versions.json").read_text())
 VERSIONS_TEST1 = json.loads((ROOT / "artifacts/temporal_recovery_versions.json").read_text())
 DROPPED = json.loads((ROOT / "data/provenance.json").read_text())["dropped_without_authors"]
@@ -620,8 +621,18 @@ def data_and_graph_claims():
     years = [int(p.get("year") or 0) for p in PAPERS]
     yield (f"Of the papers, {sum(y <= 2020 for y in years):,} were published up to 2020 and "
            f"{sum(2021 <= y <= 2025 for y in years):,} from 2021 to 2025")
-    yield f"{g['isolates']} papers have no edge inside the corpus"
-    yield f"component holds {g['largest_component']:,} papers"
+    yield f"{g['isolates']} papers are isolated nodes, with no edge inside the corpus"
+    gs = GRAPH_STRUCTURE
+    assert gs["isolates"] == g["isolates"] and gs["largest_component"] == g["largest_component"]
+    assert gs["communities"] == g["communities"]
+    assert gs["papers_in_eight_largest"] == sum(sorted(g["community_sizes"].values(), reverse=True)[:8])
+    yield f"{gs['dangling']} papers, the isolated ones included, cite no paper of the corpus"
+    yield f"and {gs['outside_largest_not_isolated']} papers lie in smaller components"
+    yield f"where the {gs['reciprocal_pairs']} pairs of papers that cite each other give one unweighted edge"
+    yield (f"but {g['isolates']} of them are single isolated papers; the other {gs['papers_not_isolated']:,} papers "
+           f"fall into {gs['communities_not_isolated']} communities, and the eight largest hold "
+           f"{gs['papers_in_eight_largest']:,} of them")
+    yield f"ignores edge direction, holds {g['largest_component']:,} papers"
     yield f"finds {g['communities']} communities with modularity {f3(g['modularity'])}"
     yield f"We then exclude the {DROPPED} records without authors"
     yield f"Repeated titles remain after grouping: {SHARED_RECORDS} records share {SHARED_TITLES} titles"
@@ -652,8 +663,8 @@ def data_and_graph_claims():
            f"{sh['temporal_recovery_fresh_2026']['same_title']} of the {sh['temporal_recovery_fresh_2026']['targets']}")
     sizes = sorted(g["community_sizes"].values(), reverse=True)
     yield f"The ninth largest has only {sizes[8]} papers."
-    yield f"(Spearman correlation {f3(g['pagerank_indegree_spearman'])})"
-    yield f"({f3(g['pagerank_external_citations_spearman'])})"
+    yield (f"Spearman correlation of {f3(g['pagerank_indegree_spearman'])} with the ranking by citations inside the "
+           f"corpus and of {f3(g['pagerank_external_citations_spearman'])} with the citation counts")
     yield (f"{g['papers']:,} papers on artificial intelligence and machine learning, connected by {g['edges']:,} "
            "citation links between corpus papers")
     cf = CATALOG_FIELDS
@@ -689,7 +700,6 @@ def data_and_graph_claims():
     yield f"median size of {AUTHOR['median_library']:.0f}"
     yield f"{AUTHOR['targets']:,} in total"
     yield f"{RANDOM['tasks']} papers lose {RANDOM['hidden_links']} random citation links"
-    yield f"{g['isolates']} isolated papers each form their own community"
 
 
 def test_speed_was_measured_with_the_load_recorded():
@@ -783,11 +793,15 @@ def test_hits_leaders_sit_in_one_community():
     same = [a for a in g["authorities"] if a["community"] == community]
     assert all("embedding" in a["title"].lower() for a in same)
     hub_years, years = sorted(h["year"] for h in g["hubs"]), sorted(a["year"] for a in same)
-    assert (f"The five best hubs are surveys of knowledge graph research from {hub_years[0]} to {hub_years[-1]}, and "
-            f"{WORDS[len(same)]} of the five best authorities are knowledge graph embedding papers from {years[0]} "
-            f"and {years[-1]} in the same community") in REPORT
-    spread = len({p["community"] for p in g["top_papers"]})
-    assert f"its ten best papers come from {WORDS[spread]} communities" in REPORT
+    assert (f"The five papers with the highest hub scores are surveys of knowledge graph research from {hub_years[0]} "
+            f"to {hub_years[-1]}, and {WORDS[len(same)]} of the five with the highest authority scores are knowledge "
+            f"graph embedding papers from {years[0]} and {years[-1]}") in REPORT
+    top = GRAPH_STRUCTURE["communities_in_top"]
+    assert len({p["community"] for p in g["top_papers"]}) == top["10"]["pagerank"]
+    assert (f"The ten papers with the highest hub scores span {top['10']['hub']} Louvain communities, those with the "
+            f"highest authority {top['10']['authority']} and those with the highest PageRank {top['10']['pagerank']}; "
+            f"among the top 50 the counts are {top['50']['hub']}, {top['50']['authority']} and "
+            f"{top['50']['pagerank']}") in REPORT
 
 
 # ---------- slides ----------

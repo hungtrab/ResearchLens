@@ -1,0 +1,29 @@
+{
+  "dangling": 961,
+  "isolates": 509,
+  "largest_component": 2901,
+  "outside_largest_not_isolated": 29,
+  "reciprocal_pairs": 62,
+  "undirected_edges": 13296,
+  "communities": 530,
+  "communities_not_isolated": 21,
+  "papers_not_isolated": 2930,
+  "papers_in_eight_largest": 2855,
+  "communities_in_top": {
+    "10": {
+      "pagerank": 6,
+      "authority": 4,
+      "hub": 2
+    },
+    "20": {
+      "pagerank": 6,
+      "authority": 5,
+      "hub": 4
+    },
+    "50": {
+      "pagerank": 9,
+      "authority": 5,
+      "hub": 6
+    }
+  }
+}
