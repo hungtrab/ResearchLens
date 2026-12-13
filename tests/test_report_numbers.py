@@ -928,3 +928,10 @@ def test_documents_write_compounds_without_hyphens(text):
 def test_documents_name_no_file_paths(text):
     found = re.findall(r"\b(?:artifacts|scripts|researchlens|tests|data)/\S*|\w+\.(?:py|json|jsonl|npz|pkl)\b", prose(text))
     assert not found, f"the documents should not name files: {found}"
+
+
+def test_half_life_margin_in_methods():
+    sel = {s["options"]["half_life"]: s["selection"] for s in TIMED}
+    gap = max(sel[HALF_LIFE] - sel[1], sel[HALF_LIFE] - sel[4])
+    assert 0 < gap and round(gap, 3) <= 0.003 and max(sel, key=sel.get) == HALF_LIFE
+    assert f"$h = {HALF_LIFE}$ had the highest mean, within 0.003 of $h = 1$ and $h = 4$" in REPORT
