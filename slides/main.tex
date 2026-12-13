@@ -42,6 +42,7 @@
 \hyphenpenalty=10000\exhyphenpenalty=10000
 \newcommand{\ci}[1]{{\scriptsize\color{muted}[#1]}}
 \newcommand{\slidenote}[1]{\par\vfill{\scriptsize\color{muted}#1\par}\vspace{.95cm}}
+\newcommand{\shotcaption}[1]{\par\vspace{.1cm}\raggedright{\scriptsize\color{muted}#1\par}}
 \newcommand{\gap}{\setlength{\itemsep}{5pt}}
 \renewcommand{\hustTitleAlign}{\alignLeft}\renewcommand{\hustSubtitleAlign}{\alignLeft}
 \renewcommand{\hustAuthorAlign}{\alignLeft}\renewcommand{\hustInstAlign}{\alignLeft}
@@ -67,10 +68,10 @@
 \begin{columns}[T,onlytextwidth]
 \column{.56\textwidth}
 \begin{itemize}\gap
-\item A student new to a topic has read a few papers and must pick the next ones among thousands.
-\item Keyword search finds papers that share words. Sorting by citations shows everyone the same famous papers.
-\item Researchers follow the citations of the papers they trust.
-\item \textbf{Our idea:} citations are the hyperlinks of science, so we mine them like the web.
+\item You have read a few papers on a new topic. Which one next, out of thousands?
+\item Keyword search only matches words, and citation counts show everyone the same famous papers.
+\item Researchers instead follow the references of the papers they trust.
+\item \textbf{Our idea:} treat citations as the hyperlinks of science and mine them like the web.
 \end{itemize}
 \column{.4\textwidth}
 \centering
@@ -84,8 +85,7 @@
 \draw[link] (q) -- node[right,color=muted] {cites} (c);
 \end{tikzpicture}
 \par\vspace{.2cm}\raggedright\small
-Papers cited together are usually read together: \textbf{cocitation}.\par\vspace{.15cm}
-\footnotesize\color{muted}Example: 17 papers cite the GCN paper of Kipf and Welling together with one of three saved papers on graph neural networks, so it becomes suggestion 1.
+Papers cited together are usually read together: \textbf{cocitation}.
 \end{columns}
 \end{frame}
 
@@ -223,14 +223,15 @@ LLM, GLM 5.3 Flash, with citation evidence & 0.280 & 0.128 & 0.330 & 122.21 s \\
 \end{frame}
 
 % ====================== Demo ======================
-\begin{frame}{Demo: search and save the papers you have read}
+\begin{frame}{Demo: find the papers you have read}
 \begin{columns}[T,onlytextwidth]
-\column{.68\textwidth}\includegraphics[width=\linewidth]{demo_search}
+\column{.68\textwidth}\includegraphics[width=\linewidth]{demo_catalog}
 \column{.29\textwidth}
 \begin{itemize}\gap
-\item Search by words (BM25) and by meaning (embeddings).
-\item Save the papers you have read.
-\item Other tabs search the conference catalog and arXiv.
+\item \textbf{Corpus:} by words (BM25) and by meaning (embeddings).
+\item \textbf{Catalog:} 132,097 conference papers; an import joins the graph.
+\item \textbf{arXiv:} live search.
+\item Save what you have read.
 \end{itemize}
 \end{columns}
 \end{frame}
@@ -243,18 +244,21 @@ LLM, GLM 5.3 Flash, with citation evidence & 0.280 & 0.128 & 0.330 & 122.21 s \\
 \item Left: saved papers. Right: the ten suggestions.
 \item Gray line: other papers cite both; thicker means more.
 \item Dark arrow: a direct citation.
+\item All three saved papers lead to suggestion 1.
 \end{itemize}
 \end{columns}
 \end{frame}
 
-\begin{frame}{Demo: every suggestion explains itself}
+\begin{frame}{Demo: why this paper, and the citation graph}
 \begin{columns}[T,onlytextwidth]
-\column{.58\textwidth}\centering
-\includegraphics[height=5.3cm]{demo_evidence}\par\vspace{.1cm}
-\raggedright{\scriptsize\color{muted}Why this paper: direct citations, papers citing it together with the library, and the score of the ranker.\par}
-\column{.39\textwidth}\centering
-\includegraphics[height=5.3cm]{demo_link_analysis}\par\vspace{.1cm}
-\raggedright{\scriptsize\color{muted}The paper view: PageRank, HITS and its Louvain community.\par}
+\column{.40\textwidth}\centering
+\includegraphics[width=\linewidth]{demo_evidence}
+\shotcaption{\textbf{Why this paper?} Direct citations, the papers that cite it together with the library, and the
+  score of the ranker.}
+\column{.57\textwidth}\centering
+\includegraphics[width=\linewidth]{demo_graph}
+\shotcaption{\textbf{See citation graph:} the saved papers, outlined, and the papers they cite or that cite them.
+  Size is PageRank, color is the Louvain community.}
 \end{columns}
 \end{frame}
 
@@ -263,8 +267,8 @@ LLM, GLM 5.3 Flash, with citation evidence & 0.280 & 0.128 & 0.330 & 122.21 s \\
 \begin{itemize}\gap
 \item \textbf{RQ1:} citation links, not popularity or text, find what researchers read next.
 \item \textbf{RQ2:} Learning to rank beats rank fusion on Tests 1 and 2 in 24~ms, and the walk on Test 2 and on the papers of 2026. An LLM needs 122~s per request and does not beat it.
-\item \textbf{System:} a web app that searches, recommends and explains each suggestion, on a laptop CPU.
-\item \textbf{Limits:} no user study, so citations stand in for reading; the corpus covers eight topics.
+\item \textbf{System:} a web app on a laptop CPU that searches the corpus, the catalog and arXiv, recommends, explains each suggestion and draws the citation graph.
+\item \textbf{Limits:} no user study, so citations stand in for reading; a new paper that nobody cites yet ranks low.
 \item \textbf{Code and results:} \href{\RepoURL}{github.com/hungtrab/ResearchLens} and its \href{\ResultsURL}{RESULTS.md}
 \end{itemize}
 \end{frame}
