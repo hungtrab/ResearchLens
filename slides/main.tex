@@ -1,12 +1,19 @@
 % ResearchLens, final presentation of Group 5, on the HUST Beamer theme (blue, 16:9).
-% Compile with LuaLaTeX or XeLaTeX; on Overleaf set Menu > Compiler to LuaLaTeX.
+% Compiles with pdfLaTeX (the default of Overleaf), LuaLaTeX or XeLaTeX.
 % Fifteen frames for a ten minute talk: motivation, problem, method, results, demo, conclusion.
 \documentclass[t,aspectratio=169,11pt]{beamer}
-\usepackage{fontspec}
+\usepackage{iftex}
 \usefonttheme{professionalfonts}
-% Noto Sans ships with TeX Live, so the slides look the same on Overleaf.
-\setsansfont{NotoSans}[Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
-\setmainfont{NotoSans}[Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+% Noto Sans ships with TeX Live, so the slides look the same on Overleaf and on a laptop.
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[sfdefault]{noto}
+\else
+  \usepackage{fontspec}
+  \setsansfont{NotoSans}[Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+  \setmainfont{NotoSans}[Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+\fi
 \usepackage{amsmath,array,booktabs,graphicx,tikz}
 \usetikzlibrary{positioning}
 \def\slideContentLeftMargin{0.8cm}
@@ -41,10 +48,12 @@
 \renewcommand{\titlePageTitleX}{.6cm}
 \useStyleFull\showPageNumber
 
+% pdfLaTeX has no Noto glyphs for the stacked Vietnamese accents, so it builds them; the other engines read them.
+\ifPDFTeX\newcommand{\instructor}{Nguy\~{\^e}n Ki\^em Hi\'{\^e}u}\else\newcommand{\instructor}{Nguyễn Kiêm Hiếu}\fi
 \title{ResearchLens}
 \subtitle{Recommending what to read next\\from a library of saved papers}
 \author{Tran Quang Hung, Vu Thuong Tin, Chu Anh Duc, Dinh Quoc Bao}
-\institute{Group 5 \quad IT4868E Web Mining, semester 2026.1\\Instructor: Dr. Nguyễn Kiêm Hiếu}
+\institute{Group 5 \quad IT4868E Web Mining, semester 2026.1\\Instructor: Dr. \instructor}
 \hypersetup{pdftitle={ResearchLens: Recommending What to Read Next from a Library of Saved Papers},
   pdfauthor={Group 5: Tran Quang Hung, Vu Thuong Tin, Chu Anh Duc, Dinh Quoc Bao}}
 
