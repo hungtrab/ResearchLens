@@ -881,14 +881,6 @@ def pptx_slides(path=ROOT / "slides/Group05_Slide.pptx"):
         return [" ".join(re.findall(r"<a:t>([^<]*)</a:t>", z.read("ppt/" + rels[r]).decode())) for r in order]
 
 
-def pptx_chart_values(path=ROOT / "slides/Group05_Slide.pptx"):
-    """Every number the charts of the deck plot."""
-    import zipfile
-    with zipfile.ZipFile(path) as z:
-        xml = " ".join(z.read(n).decode() for n in z.namelist() if re.match(r"ppt/charts/chart\d+\.xml$", n))
-    return {round(float(v), 3) for v in re.findall(r"<c:v>([0-9.]+)</c:v>", xml)}
-
-
 def test_pptx_deck_fits_the_limit_and_links_the_code():
     slides = pptx_slides()
     assert len(slides) <= 15
@@ -896,15 +888,12 @@ def test_pptx_deck_fits_the_limit_and_links_the_code():
 
 
 @pytest.mark.parametrize("method", METHODS)
-def test_pptx_charts_plot_the_artifacts(method):
-    """The RQ1 and RQ2 charts plot nDCG@10 of the three tests, and the RQ2 chart also the papers of 2026."""
-    values = pptx_chart_values()
-    shown = {"popular", "content", "ppr", "cocitation", "walk", "hybrid", "fusion", "ltr"}
-    assert method in shown
-    for v in TABLE[method]["ndcg"]:
-        assert round(v, 3) in values
-    if method in {"hybrid", "fusion", "walk", "ltr"}:
-        assert round(FRESH["summary"][method]["ndcg"], 3) in values
+def test_pptx_results_table_quotes_artifact(method):
+    """The results slide lists nDCG@10 of the three tests and of the papers of 2026 for every method."""
+    results = next(s for s in pptx_slides() if s.startswith("Results: nDCG@10"))
+    values = [*TABLE[method]["ndcg"], FRESH["summary"][method]["ndcg"]]
+    row = " ".join([TABLE[method]["label"], *(f3(v) for v in values)])
+    assert row in results, f"the results slide should hold {row!r}"
 
 
 def test_pptx_quotes_the_fresh_papers():
@@ -913,4 +902,7 @@ def test_pptx_quotes_the_fresh_papers():
     assert f"{round(100 * FRESH['summary']['ltr']['hit'])}%" in text
     paired = FRESH["paired"]
     walk, fusion = paired["ltr_minus_walk"]["mean"], paired["ltr_minus_fusion"]["mean"]
-    assert f"+{walk:.3f} over the walk, +{fusion:.3f} over rank fusion" in text
+    differences = next(s for s in pptx_slides() if s.startswith("Which differences hold"))
+    differences = re.sub(r" \[[^]]*\]", "", differences)  # each cell holds its 95% interval on a second line
+    assert f"Learning to rank − random walk +0.016 +0.018 +0.008 +{walk:.3f}" in differences
+    assert f"Learning to rank − rank fusion +0.042 +0.038 −0.018 +{fusion:.3f}" in differences
