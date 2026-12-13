@@ -229,14 +229,14 @@ Random walk, 3 steps & the same, newer citers first\\\bottomrule
 
 % ====================== Results ======================
 \begin{frame}{Evaluation: hide real citations, then find them}
-\footnotesize Same trick as in training (slide 6), on new papers: hide some real citations, then check the top ten.
+\footnotesize Same trick as in training, on new papers: hide some real citations, then check the top ten.
 \par\vspace{.15cm}\centering
 \begin{tikzpicture}[font=\scriptsize,node distance=.4cm,
   box/.style={draw=hustprimary,rounded corners=2pt,fill=hustprimary!8,align=center,text width=2.2cm,minimum height=.85cm,inner sep=2pt},
   arr/.style={-stealth,thick,color=muted}]
 \node[box] (r) {\textbf{Real citations}\\of a paper or author};
-\node[box,right=of r] (k) {\textbf{Kept}\\the library\\[-1pt]{\color{muted}input, slide 3}};
-\node[box,right=of k] (m) {\textbf{ResearchLens}\\{\color{muted}slides 5 and 6}};
+\node[box,right=of r] (k) {\textbf{Kept}\\the library};
+\node[box,right=of k] (m) {\textbf{ResearchLens}};
 \node[box,right=of m] (t) {\textbf{Top ten}\\suggestions};
 \node[box,right=of t,fill=hustprimary,text=white] (s) {\textbf{Score}\\nDCG@10};
 \node[box,below=.25cm of m,dashed,fill=white,text width=4.6cm,minimum height=.5cm] (h) {\textbf{Hidden}: the answer, never shown to the ranker};
@@ -287,28 +287,7 @@ Learning to rank & \textbf{0.272} & \textbf{0.154} & 0.244 & \textbf{0.236} \\\b
 \begin{itemize}\setlength{\itemsep}{0pt}
 \item \textbf{RQ1, best single signal:} the 3-step walk on Tests 1 and 2, cocitation on Test 3; both far above popularity and text.
 \item \textbf{RQ2, combining:} learning to rank is best on Tests 1, 2 and 2026; cocitation on Test 3.
-\item \textbf{In plain words:} on Test 1, learning to rank finds a hidden paper in the top ten for 71\% of the libraries (cocitation 59\%, popularity 15\%).
 \end{itemize}
-\end{frame}
-
-\begin{frame}{Are the gaps on slide 8 real, or luck?}
-\footnotesize
-\textbf{Each cell} is the score of the first method minus the second, from slide 8.
-Example: on Test 1 the walk scores 0.256 and cocitation 0.212, so the gap is +0.044.\par\vspace{.08cm}
-\textbf{Real or luck?} A test has only a few hundred tasks, so we draw them again at random 2,000 times and recompute the gap.
-A cell is colored only when nearly every draw gives the same sign.
-\par\vspace{.15cm}\centering\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}lcccc@{}}\toprule
-nDCG@10 difference & Test 1 & Test 2 & Test 3 & 2026 papers\\\midrule
-Random walk vs cocitation & \better{+0.044} & \better{+0.025} & \worse{$-$0.053} & \tie{$-$0.006} \\
-Rank fusion vs text + personalized PageRank & \better{+0.092} & \better{+0.065} & \better{+0.194} & \better{+0.112} \\
-Learning to rank vs random walk & \tie{+0.016} & \better{+0.018} & \tie{+0.008} & \better{+0.042} \\
-Learning to rank vs rank fusion & \better{+0.042} & \better{+0.038} & \tie{$-$0.018} & \better{+0.039} \\\bottomrule
-\end{tabular}
-\par\vspace{.15cm}\raggedright\footnotesize
-\better{better}\ \worse{worse}\ \tie{no clear difference}\ \ {\color{muted}for the first method of each row.}\par\vspace{.05cm}
-\textbf{So:} learning to rank is never clearly worse than the walk.
-On the papers of 2026, learning to rank beats both the walk and rank fusion.
 \end{frame}
 
 \begin{frame}{Can a language model rank better?}

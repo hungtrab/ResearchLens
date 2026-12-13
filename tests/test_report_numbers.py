@@ -128,10 +128,6 @@ PAIRED = {
                        ("Learning to rank $-$ random walk", "ltr_minus_walk"),
                        ("Learning to rank $-$ rank fusion", "ltr_minus_fusion"))
 }
-SLIDE_PAIRED = {"Random walk $-$ cocitation": ("Random walk vs cocitation", "walk_minus_cocitation"),
-                "Rank fusion $-$ hybrid": ("Rank fusion vs text + personalized PageRank", "fusion_minus_hybrid"),
-                "Learning to rank $-$ random walk": ("Learning to rank vs random walk", "ltr_minus_walk"),
-                "Learning to rank $-$ rank fusion": ("Learning to rank vs rank fusion", "ltr_minus_fusion")}
 
 
 def verdict(d):
@@ -144,12 +140,6 @@ def verdict(d):
 @pytest.mark.parametrize("label", PAIRED)
 def test_paired_table_row(label):
     assert has_row(REPORT, [label, *map(span, PAIRED[label])])
-
-
-@pytest.mark.parametrize("label", SLIDE_PAIRED)
-def test_slide_paired_table_marks_intervals_that_exclude_zero(label):
-    name, key = SLIDE_PAIRED[label]
-    assert has_row(SLIDES, [name, *(verdict(d) for d in (*PAIRED[label], FRESH["paired"][key]))])
 
 
 @pytest.mark.parametrize("suite, test", list(zip(SUITES, TESTS)), ids=SUITES)
@@ -366,7 +356,6 @@ def test_papers_of_2026():
     assert (f"Test 1 on papers fetched after we published its protocol. {{\\color{{muted}}{FRESH['tasks']} papers}}"
             in SLIDES)
     assert min(p["ltr_minus_walk"]["ci95"][0], p["ltr_minus_fusion"]["ci95"][0]) > 0
-    assert "On the papers of 2026, learning to rank beats both the walk and rank fusion" in SLIDES
     assert FRESH["cutoff_year"] == 2025 and FRESH["later_papers"]["file"] == "fresh_2026.jsonl"
     assert (f"Test 1 then ran unchanged on the {FRESH['tasks']} of these {FRESH['later_papers']['papers']:,} works "
             "that have at least six references in the corpus") in REPORT
@@ -785,9 +774,6 @@ def slide_claims():
     yield f"hide one third of the references of a paper written after 2020. {{\\color{{muted}}{TEMPORAL['tasks']} papers}}"
     yield f"find what they cite next. {{\\color{{muted}}{AUTHOR['authors']} authors}}"
     yield f"hide random citation links of a paper. {{\\color{{muted}}{RANDOM['hidden_links']} links}}"
-    hit = [TABLE[m]["hit"][0] for m in ("ltr", "cocitation", "popular")]
-    yield (f"learning to rank finds a hidden paper in the top ten for {percent(hit[0])} of the libraries "
-           f"(cocitation {percent(hit[1])}, popularity {percent(hit[2])})")
 
 
 def g_sources():
@@ -903,10 +889,3 @@ def test_slide_explains_ndcg_with_two_hidden_papers():
 def test_slides_spell_out_abbreviations():
     for short in ("P3", "PPR", "SLM", "LLM", "TF-IDF"):
         assert not re.search(rf"\b{short}\b", SLIDES), f"the slides should spell out {short}"
-
-
-def test_slide_explains_a_gap_with_numbers_of_the_results_slide():
-    walk, coc = TABLE["walk"]["ndcg"][0], TABLE["cocitation"]["ndcg"][0]
-    gap = PAIRED["Random walk $-$ cocitation"][0]["mean"]
-    assert abs((walk - coc) - gap) < 1e-9
-    assert f"the walk scores {f3(walk)} and cocitation {f3(coc)}, so the gap is {signed(gap)}" in SLIDES
