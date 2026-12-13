@@ -475,7 +475,14 @@ def ranker_rows():
 
 @pytest.mark.parametrize("cells", list(ranker_rows()), ids=lambda cells: cells[0])
 def test_ranker_table_row(cells):
-    assert has_row(REPORT, cells) and has_row(SLIDES, cells)
+    """The report compares on the same 100 candidates; the slide gives learning to rank on the whole corpus, as on the
+    results slide, so that it shows one score per test."""
+    assert has_row(REPORT, cells)
+    if cells[0] == "Learning to rank":
+        whole = [f3(LLM["baselines"][s]["ltr"]["ndcg"]) for s in SUITES]
+        assert whole == [f3(TABLE["ltr"]["ndcg"][t]) for t in range(3)]
+        cells = [cells[0], *whole, cells[-1]]
+    assert has_row(SLIDES, cells)
 
 
 def test_rankers_saw_the_same_candidates_and_none_won():
@@ -495,7 +502,9 @@ def test_language_model_claims():
     assert f"takes about {seconds} seconds, against {ms} milliseconds" in REPORT
     assert f"needs {seconds} seconds per request instead of {ms} milliseconds" in REPORT
     assert f"An LLM needs {seconds}~s per request and does not beat it." in SLIDES
-    assert has_row(SLIDES, ["LLM vs learning to rank", *map(verdict, graph), ""])
+    whole = [LLM["suites"][s]["minus_ltr"] for s in SUITES]
+    assert has_row(SLIDES, ["LLM vs learning to rank", *map(verdict, whole), ""])
+    assert not LLM["beats_ltr"]["ltr"]
     slower = LLM["seconds_per_request"]["p50"] * 1000 / LATENCY["ltr"]["p50_ms"]
     assert 4500 < slower < 5500 and "the LLM is about 5,000 times slower" in SLIDES
     pool = [percent(LLM["baselines"][s]["pool_recall"]) for s in SUITES]

@@ -301,18 +301,18 @@ Learning to rank vs rank fusion & \better{+0.042} & \better{+0.038} & \tie{$-$0.
 \begin{frame}{Can a language model rank better?}
 \centering\footnotesize\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.1}
 \begin{tabular}{@{}lrrrr@{}}\toprule
-On the same 100 candidates & Test 1 & Test 2 & Test 3 & Time per request\\\midrule
+nDCG@10 & Test 1 & Test 2 & Test 3 & Time per request\\\midrule
 Rank fusion order & 0.230 & 0.115 & 0.262 & 19 ms \\
-Learning to rank & 0.273 & 0.153 & 0.252 & 24 ms \\
+Learning to rank & 0.272 & 0.154 & 0.244 & 24 ms \\
 \midrule
 SLM, Qwen2.5 1.5B, one paper at a time & 0.119 & 0.059 & 0.078 & 25.84 s \\
 LLM, GLM 5.3 Flash, with citation evidence & 0.280 & 0.128 & 0.330 & 122.21 s \\
 \midrule
-LLM vs learning to rank & \tie{+0.008} & \worse{$-$0.025} & \better{+0.078} & \\\bottomrule
+LLM vs learning to rank & \tie{+0.008} & \worse{$-$0.026} & \better{+0.086} & \\\bottomrule
 \end{tabular}
 \par\raggedright\vspace{.12cm}\small
 \begin{itemize}\setlength{\itemsep}{1pt}
-\item Same 100 candidates for every ranker, so the scores differ slightly from slide 8.
+\item Top two rows as on slide 8; the language models reorder the first 100 candidates.
 \item The LLM sees the citation evidence of each candidate. It wins on Test 3 and loses on Test 2.
 \item Rule fixed in advance: clearly beat learning to rank on two of three tests. None did; the LLM is about 5,000 times slower.
 \end{itemize}
