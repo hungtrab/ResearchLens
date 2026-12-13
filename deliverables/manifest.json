@@ -5,21 +5,21 @@
       "sha256": "f7f28808bf27c8af364804a6f3df0f6db81927feeb422bffb977f7462e007a06"
     },
     "Group05_Slide.pdf": {
-      "bytes": 1686747,
-      "sha256": "609989e542d2015aa3853ecaeb99bf71a0d96467487b4c0ce7b65c0f37f8134f"
+      "bytes": 1209474,
+      "sha256": "f93dae39d9f004cce14365705d1d1d3906c07882138c44ffbb6d235953727be1"
     },
-    "Group05_Slide.pptx": {
-      "bytes": 4026441,
-      "sha256": "c4fca9fbb5af13cde4569d1e03561b233ec3e3bc38387bf6c3b647f123f52b37"
+    "Group05_Slide_overleaf.zip": {
+      "bytes": 1823385,
+      "sha256": "e997a1dc538dfb499f84683fc83d2d277dff2419f7485695ec0f860aaf864963"
     },
     "Group05_ProgressReport.pdf": {
       "bytes": 43713,
       "sha256": "760905262d7fca11931eb4c6bab254721f66ffe291364ab871a33af21ff17639"
     },
     "ResearchLens_Source.zip": {
-      "bytes": 23409727,
-      "sha256": "910fb71f80750d2623180cc7371351e9de3c117f9ec19322ff2e5c4478933e7b"
+      "bytes": 17883959,
+      "sha256": "40abcf992ddd179c9f4b51165c769a01158ca63b76215807f8787ee595e62ac8"
     }
   },
-  "source_files": 130
+  "source_files": 133
 }

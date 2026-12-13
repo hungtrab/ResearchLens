@@ -10,7 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "deliverables"
-DOCUMENTS = ["Group05_Finalreport.pdf", "Group05_Slide.pdf", "Group05_Slide.pptx", "Group05_ProgressReport.pdf"]
+DOCUMENTS = ["Group05_Finalreport.pdf", "Group05_Slide.pdf", "Group05_Slide_overleaf.zip", "Group05_ProgressReport.pdf"]
 KEY = re.compile(rb"nvapi-[A-Za-z0-9_\-]{20,}")
 
 

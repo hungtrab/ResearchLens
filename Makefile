@@ -59,11 +59,13 @@ documents: figures
 	latexmk -lualatex -interaction=nonstopmode -halt-on-error -cd report/main.tex
 	mkdir -p deliverables
 	cp report/main.pdf deliverables/Group05_Finalreport.pdf
-	# The slides are the PowerPoint deck on the HUST template; LibreOffice exports its PDF.
-	soffice --headless --convert-to pdf --outdir deliverables slides/Group05_Slide.pptx
-	cp slides/Group05_Slide.pptx deliverables/Group05_Slide.pptx
+	# The slides use the HUST Beamer theme; the zip opens as a project on Overleaf.
+	latexmk -lualatex -interaction=nonstopmode -halt-on-error -cd slides/main.tex
+	cp slides/main.pdf deliverables/Group05_Slide.pdf
+	rm -f deliverables/Group05_Slide_overleaf.zip
+	cd slides && zip -qr ../deliverables/Group05_Slide_overleaf.zip main.tex hust images
 	test $$(pdfinfo deliverables/Group05_Finalreport.pdf | awk '/^Pages/ {print $$2}') -le 25
-	test $$(pdfinfo deliverables/Group05_Slide.pdf | awk '/^Pages/ {print $$2}') -le 15
+	test $$(pdfinfo deliverables/Group05_Slide.pdf | awk '/^Pages/ {print $$2}') -eq 15
 verify:
 	uv run python -m scripts.verify_artifacts
 docker:

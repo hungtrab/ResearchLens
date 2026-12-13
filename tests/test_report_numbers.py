@@ -314,18 +314,6 @@ SLIDE_WALKS = {"Cocitation": WALKS["settings"][0], "P3": walk("P3"), "Personaliz
                "P3, half life 4": walk("P3, half life 4")}
 
 
-@pytest.mark.parametrize("label", SLIDE_WALKS)
-def test_slide_walk_table_row(label):
-    setting = SLIDE_WALKS[label]
-    assert has_row(SLIDES, [label, f3(setting["selection"]), *(f3(setting[s]) for s in SUITES)])
-
-
-def test_slide_walk_table_marks_the_chosen_walk():
-    assert has_row(SLIDES, [rf"\textbf{{P3, half life {HALF_LIFE}}}", *(f3(CHOSEN[k]) for k in ("selection", *SUITES))])
-    assert (f"Selection: mean over {WALKS['selection_tasks']:,} tasks from the cut years 2010 to 2018, best setting per "
-            "family.") in SLIDES
-
-
 # ---------- cut years and learners ----------
 
 def cut_rows():
@@ -371,8 +359,7 @@ def test_cut_year_claims():
 
 def test_papers_of_2026():
     s, p = FRESH["summary"], FRESH["paired"]
-    assert f"Test 1 also ran once on {FRESH['tasks']} papers of 2026, fetched after we had published its protocol" in SLIDES
-    assert f"Papers of 2026: Test 1 on {FRESH['tasks']} papers fetched after we had published its protocol" in SLIDES
+    assert f"Test 1 on {FRESH['tasks']} papers fetched after we had published its protocol" in SLIDES
     assert min(p["ltr_minus_walk"]["ci95"][0], p["ltr_minus_fusion"]["ci95"][0]) > 0
     assert "On the papers of 2026, learning to rank beats both the walk and rank fusion" in SLIDES
     assert FRESH["cutoff_year"] == 2025 and FRESH["later_papers"]["file"] == "fresh_2026.jsonl"
@@ -504,7 +491,7 @@ def test_language_model_claims():
     seconds, ms = f"{LLM['seconds_per_request']['p50']:.0f}", f"{LATENCY['ltr']['p50_ms']:.0f}"
     assert f"takes about {seconds} seconds, against {ms} milliseconds" in REPORT
     assert f"needs {seconds} seconds per request instead of {ms} milliseconds" in REPORT
-    assert f"The LLM wins only on Test 3, in {seconds}~s." in SLIDES
+    assert f"An LLM needs {seconds}~s per request and does not beat it." in SLIDES
     differences = ", ".join(signed(d["mean"]) for d in graph[:2])
     assert f"Its differences from learning to rank are {differences} and {signed(graph[2]['mean'])}" in SLIDES
     pool = [percent(LLM["baselines"][s]["pool_recall"]) for s in SUITES]
@@ -720,7 +707,6 @@ def test_precision_and_map_claims():
     best = [sum(min(len(t.get("targets", t.get("relevant", []))), 10) / 10 for t in x["observations"])
             / len(x["observations"]) for x in TESTS]
     assert f"A perfect list would reach {f3(best[0])} on Test 1, {f3(best[1])} on Test 2 and {f3(best[2])} on Test 3" in REPORT
-    assert f"P@10 of only {three(best)}" in SLIDES
 
 
 @pytest.mark.parametrize("community", RESULTS["graph"]["community_summaries"], ids=lambda c: str(c["size"]))
@@ -751,32 +737,34 @@ def test_hits_leaders_sit_in_one_community():
 # ---------- slides ----------
 
 def slide_claims():
-    ndcg = TABLE["ltr"]["ndcg"]
-    assert all(ndcg[t] == max(TABLE[m]["ndcg"][t] for m in METHODS) for t in range(2))
+    walk = PAIRED["Random walk $-$ cocitation"]
+    assert [d["ci95"][0] > 0 for d in walk[:2]] == [True, True] and walk[2]["ci95"][1] < 0
     ltr_walk = PAIRED["Learning to rank $-$ random walk"]
     assert [within_noise(d) for d in ltr_walk] == [True, False, True] and ltr_walk[1]["ci95"][0] > 0
-    yield "Learning to rank scores highest on Tests 1 and 2 and beats the walk beyond noise only on Test 2"
-    walk = PAIRED["Random walk $-$ cocitation"]
-    yield (f"the walk beats cocitation by {signed(walk[0]['mean'])} and {signed(walk[1]['mean'])}, and loses by "
-           f"{f3(-walk[2]['mean'])} on Test 3")
     assert FRESH["paired"]["ltr_minus_walk"]["ci95"][0] > 0
     yield (f"Learning to rank beats rank fusion on Tests 1 and 2 in {LATENCY['ltr']['p50_ms']:.0f}~ms, and the walk on "
            "Test 2 and on the papers of 2026")
-    yield f"without the {DROPPED} records that have no authors"
-    yield f"\\bigmetric{{{g_sources()['OpenAlex']:,}}}{{papers}}"
-    g = RESULTS["graph"]
-    yield f"{g['communities']} communities, modularity {f3(g['modularity'])}"
-    yield f"(Spearman {f3(g['pagerank_indegree_spearman'])})"
-    yield f"The corpus: {g['papers']:,} papers and {g['edges']:,} citation links, without the {DROPPED} records"
-    yield f"\\bigmetric{{{CATALOG['papers']:,}}}"
+    ndcg = {m: [*TABLE[m]["ndcg"], FRESH["summary"][m]["ndcg"]] for m in METHODS}
+    best = [max(METHODS, key=lambda m: ndcg[m][t]) for t in range(4)]
+    assert best == ["ltr", "ltr", "cocitation", "ltr"]
+    yield "learning to rank is best on Tests 1, 2 and 2026; cocitation on Test 3."
+    classic = ["popular", "content", "ppr", "cocitation", "walk"]
+    top = sorted(classic, key=lambda m: -sum(ndcg[m]))[:2]
+    assert sorted(top) == ["cocitation", "walk"]
+    assert all(min(ndcg[m]) > max(ndcg["popular"] + ndcg["content"]) for m in top)
+    yield "citation signals beat popularity and text; cocitation and the walk lead."
+    g, sources = RESULTS["graph"], g_sources()
+    yield f"The corpus: {g['papers']:,} papers and {g['edges']:,} citation links; {DROPPED} records without authors dropped."
+    yield f"OpenAlex API & Eight topic queries, with references & {sources['OpenAlex']:,} papers"
+    yield f"Corpus & Merged and cleaned & \\textbf{{{g['papers']:,} papers}}"
+    yield f"Conference sites & 31 HTML pages, 24 ACL XML files, AAAI & {CATALOG['papers']:,} papers"
     assert not ROBOTS["catalog"]["disallowed"]
     yield f"No robots.txt rule blocks any of the {ROBOTS['catalog']['urls']} catalog pages."
     missing = ARXIV["without_abstract"]
-    yield f"\\bigmetric{{{missing['abstracts_filled']}}}{{abstracts}}"
-    yield f"Title search for the {missing['papers']} papers without an abstract."
-    yield f"\\bigmetric{{{TEMPORAL['tasks']}}}"
-    yield f"\\bigmetric{{{AUTHOR['authors']}}}"
-    yield f"\\bigmetric{{{RANDOM['hidden_links']}}}"
+    yield f"arXiv API & Titles of the {missing['papers']} papers without abstract & {missing['abstracts_filled']} abstracts"
+    yield f"hide a third of the references of {TEMPORAL['tasks']} later papers"
+    yield f"from what {AUTHOR['authors']} authors cited up to 2020"
+    yield f"hide {RANDOM['hidden_links']} random links of {RANDOM['tasks']} papers"
 
 
 def g_sources():
@@ -785,11 +773,11 @@ def g_sources():
 
 @pytest.mark.parametrize("method", METHODS)
 def test_slide_results_table_row(method):
-    """The slide table bolds the best nDCG@10 of each test."""
-    cells = []
-    for t, value in enumerate(TABLE[method]["ndcg"]):
-        best = max(TABLE[m]["ndcg"][t] for m in METHODS)
-        cells.append(rf"\textbf{{{f3(value)}}}" if value == best else f3(value))
+    """The slide table gives nDCG@10 on the three tests and the papers of 2026, the best of each column in bold."""
+    columns = [[TABLE[m]["ndcg"][t] for m in METHODS] for t in range(3)]
+    columns.append([FRESH["summary"][m]["ndcg"] for m in METHODS])
+    i = list(METHODS).index(method)
+    cells = [rf"\textbf{{{f3(c[i])}}}" if c[i] == max(c) else f3(c[i]) for c in columns]
     assert has_row(SLIDES, [TABLE[method]["label"], *cells])
 
 
@@ -868,41 +856,3 @@ def test_documents_write_compounds_without_hyphens(text):
 def test_documents_name_no_file_paths(text):
     found = re.findall(r"\b(?:artifacts|scripts|researchlens|tests|data)/\S*|\w+\.(?:py|json|jsonl|npz|pkl)\b", prose(text))
     assert not found, f"the documents should not name files: {found}"
-
-
-def pptx_slides(path=ROOT / "slides/Group05_Slide.pptx"):
-    """The text of each slide of the PowerPoint deck, in slide order."""
-    import zipfile
-    with zipfile.ZipFile(path) as z:
-        order = re.findall(r'r:id="(rId\d+)"', re.search(r"<p:sldIdLst>(.*?)</p:sldIdLst>",
-                                                         z.read("ppt/presentation.xml").decode()).group(1))
-        rels = dict(re.findall(r'Id="(rId\d+)"[^>]*Target="(slides/slide\d+\.xml)"',
-                               z.read("ppt/_rels/presentation.xml.rels").decode()))
-        return [" ".join(re.findall(r"<a:t>([^<]*)</a:t>", z.read("ppt/" + rels[r]).decode())) for r in order]
-
-
-def test_pptx_deck_fits_the_limit_and_links_the_code():
-    slides = pptx_slides()
-    assert len(slides) <= 15
-    assert "github.com/hungtrab/ResearchLens" in slides[-2] and "RESULTS.md" in slides[-2]
-
-
-@pytest.mark.parametrize("method", METHODS)
-def test_pptx_results_table_quotes_artifact(method):
-    """The results slide lists nDCG@10 of the three tests and of the papers of 2026 for every method."""
-    results = next(s for s in pptx_slides() if s.startswith("Results: nDCG@10"))
-    values = [*TABLE[method]["ndcg"], FRESH["summary"][method]["ndcg"]]
-    row = " ".join([TABLE[method]["label"], *(f3(v) for v in values)])
-    assert row in results, f"the results slide should hold {row!r}"
-
-
-def test_pptx_quotes_the_fresh_papers():
-    text = " ".join(pptx_slides())
-    assert f"Test 1 on {FRESH['tasks']} papers fetched after we published the protocol" in text
-    assert f"{round(100 * FRESH['summary']['ltr']['hit'])}%" in text
-    paired = FRESH["paired"]
-    walk, fusion = paired["ltr_minus_walk"]["mean"], paired["ltr_minus_fusion"]["mean"]
-    differences = next(s for s in pptx_slides() if s.startswith("Which differences hold"))
-    differences = re.sub(r" \[[^]]*\]", "", differences)  # each cell holds its 95% interval on a second line
-    assert f"Learning to rank − random walk +0.016 +0.018 +0.008 +{walk:.3f}" in differences
-    assert f"Learning to rank − rank fusion +0.042 +0.038 −0.018 +{fusion:.3f}" in differences

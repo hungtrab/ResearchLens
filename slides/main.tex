@@ -1,257 +1,264 @@
+% ResearchLens, final presentation of Group 5, on the HUST Beamer theme (blue, 16:9).
+% Compile with LuaLaTeX or XeLaTeX; on Overleaf set Menu > Compiler to LuaLaTeX.
+% Fifteen frames for a ten minute talk: motivation, problem, method, results, demo, conclusion.
 \documentclass[t,aspectratio=169,11pt]{beamer}
 \usepackage{fontspec}
 \usefonttheme{professionalfonts}
-\setmainfont{Noto Sans}\setsansfont{Noto Sans}\setmonofont{DejaVu Sans Mono}
+% Noto Sans ships with TeX Live, so the slides look the same on Overleaf.
+\setsansfont{NotoSans}[Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+\setmainfont{NotoSans}[Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
 \usepackage{amsmath,array,booktabs,graphicx,tikz}
-\newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usetikzlibrary{positioning}
-\def\slideContentLeftMargin{0.65cm}
-\def\slideContentRightMargin{0.65cm}
-\def\hustHeaderHeight{1.0cm}
-\usepackage[red,169]{hust/beamerthemeHUST}
-\graphicspath{{hust/images/}{../artifacts/figures/}{../artifacts/screenshots/}}
-\input{../report/metadata.tex}
-\definecolor{ink}{HTML}{172B3A}\definecolor{muted}{HTML}{65737C}
+\def\slideContentLeftMargin{0.8cm}
+\def\slideContentRightMargin{0.8cm}
+\def\hustHeaderHeight{0.75cm}
+\usepackage[blue,169]{hust/beamerthemeHUST}
+\graphicspath{{hust/images/}{images/}}
+
+\newcommand{\RepoURL}{https://github.com/hungtrab/ResearchLens}
+\newcommand{\ResultsURL}{https://github.com/hungtrab/ResearchLens/blob/main/RESULTS.md}
+\definecolor{ink}{HTML}{1F2937}
+\definecolor{muted}{HTML}{5B6770}
 \setbeamercolor{normal text}{fg=ink,bg=white}
 \setbeamercolor{itemize item}{fg=hustprimary}
-\setbeamerfont{normal text}{size=\normalsize}
-\setbeamertemplate{frametitle}{\begin{tikzpicture}[remember picture,overlay]\node[anchor=west,xshift=.45cm,yshift=-.46cm,text width=15cm] at (current page.north west) {\color{white}\fontsize{15}{17}\selectfont\bfseries\insertframetitle};\end{tikzpicture}}
-\setbeamertemplate{footline}{}
+\setbeamercolor{itemize subitem}{fg=muted}
+\setbeamercolor{enumerate item}{fg=hustprimary}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{itemize subitem}{--}
+\setbeamerfont{itemize/enumerate subbody}{size=\small}
+\setbeamertemplate{frametitle}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=west,xshift=.55cm,yshift=-.42cm] at (current page.north west)
+      {\color{white}\fontsize{14}{16}\selectfont\bfseries\insertframetitle};
+  \end{tikzpicture}}
 \setbeamertemplate{navigation symbols}{}
-\useStyleFull\showPageNumber
-\setlength{\parskip}{5pt}
 \hyphenpenalty=10000\exhyphenpenalty=10000
-\newcommand{\source}[1]{\par\vspace{.1cm}{\fontsize{9}{11}\selectfont\color{muted}#1\par}}
-\newcommand{\takeaway}[1]{\par{\color{hustprimary}\bfseries #1\par}}
-\newcommand{\bigmetric}[2]{{\fontsize{28}{32}\selectfont\bfseries\color{hustprimary}#1\par}{\small #2\par}}
-\newcommand{\ci}[1]{{\footnotesize\color{muted}[#1]}}
-\newcommand{\chartslide}[4]{\begin{frame}{#1}\begin{columns}[T,onlytextwidth]\column{.66\textwidth}\par\vspace{.15cm}\includegraphics[width=\linewidth,height=5.3cm,keepaspectratio]{#2}\column{.31\textwidth}\raggedright\small\par\vspace{.3cm}#3\end{columns}\source{#4}\end{frame}}
-\newcommand{\wideslide}[5]{\begin{frame}{#1}\centering\includegraphics[width=\linewidth,height=3.9cm,keepaspectratio]{#2}\par\raggedright\begin{columns}[T,onlytextwidth]\column{.31\textwidth}\footnotesize #3\column{.31\textwidth}\footnotesize #4\column{.31\textwidth}\footnotesize #5\end{columns}\end{frame}}
-\tikzset{box/.style={draw=ink!40,rounded corners=2pt,fill=white,align=left,inner sep=5pt,font=\footnotesize,text width=#1},box/.default=4.2cm,
-  key/.style={box=#1,fill=hustprimary,draw=hustprimary,text=white},key/.default=4.2cm,
-  arrow/.style={->,>=stealth,thick,color=ink!60}}
-\title{\ProjectName}\subtitle{\ProjectSubtitle}\author{\TeamName}\institute{\CourseName, semester \Semester}
-\hypersetup{pdftitle={ResearchLens: Recommending What to Read Next from a Library of Saved Papers},pdfauthor={Group 5: Tran Quang Hung, Vu Thuong Tin, Chu Anh Duc, Dinh Quoc Bao}}
+\newcommand{\ci}[1]{{\scriptsize\color{muted}[#1]}}
+\newcommand{\slidenote}[1]{\par\vfill{\scriptsize\color{muted}#1\par}\vspace{.95cm}}
+\newcommand{\gap}{\setlength{\itemsep}{5pt}}
+\renewcommand{\hustTitleAlign}{\alignLeft}\renewcommand{\hustSubtitleAlign}{\alignLeft}
+\renewcommand{\hustAuthorAlign}{\alignLeft}\renewcommand{\hustInstAlign}{\alignLeft}
+\renewcommand{\titlePageTitleX}{.6cm}
+\useStyleFull\showPageNumber
+
+\title{ResearchLens}
+\subtitle{Recommending what to read next\\from a library of saved papers}
+\author{Tran Quang Hung, Vu Thuong Tin, Chu Anh Duc, Dinh Quoc Bao}
+\institute{Group 5 \quad IT4868E Web Mining, semester 2026.1\\Instructor: Dr. Nguyễn Kiêm Hiếu}
+\hypersetup{pdftitle={ResearchLens: Recommending What to Read Next from a Library of Saved Papers},
+  pdfauthor={Group 5: Tran Quang Hung, Vu Thuong Tin, Chu Anh Duc, Dinh Quoc Bao}}
+
 \begin{document}
-{\setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{hust-red-169-title.png}}\setbeamertemplate{headline}{}\setbeamertemplate{footline}{}
-\begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay]
-\node[anchor=west,text width=10.4cm] at ([xshift=.75cm,yshift=-.2cm]current page.west) {\color{hustprimary}\fontsize{34}{39}\selectfont\bfseries ResearchLens\par\vspace{.25cm}{\fontsize{15}{20}\selectfont\color{ink}Recommending what to read next\par from a library of saved papers\par}\vspace{.5cm}{\fontsize{10}{14}\selectfont\color{ink}\CourseName, semester \Semester\par Instructor: \Instructor\par\vspace{.15cm}\TeamName: Tran Quang Hung, Vu Thuong Tin,\par Chu Anh Duc, Dinh Quoc Bao\par}\vspace{.25cm}{\fontsize{9}{11}\selectfont\color{muted}Hanoi, \ReportDate\par}};
-\end{tikzpicture}
-\end{frame}}
+\hidePageNumber
+\husttitlepage
+\showPageNumber
 
-\begin{frame}{Five papers saved. Which one to read next?}
+% ====================== Motivation ======================
+\begin{frame}{Motivation: what should I read next?}
 \begin{columns}[T,onlytextwidth]
-\column{.58\textwidth}
-\par\vspace{.3cm}
-\begin{tikzpicture}[node distance=.32cm]
-\node[box=2.15cm] (in) {\textbf{Input}\\ a small library of saved papers};
-\node[key=2.15cm,right=of in] (rl) {\textbf{ResearchLens}\\ ranks the corpus};
-\node[box=2.15cm,right=of rl] (out) {\textbf{Output}\\ ten papers, each with its evidence};
-\draw[arrow] (in) -- (rl); \draw[arrow] (rl) -- (out);
-\end{tikzpicture}
-\par\vspace{.2cm}
-{\small\textbf{Measured as:} no reader logs exist, so a suggestion is right if it is a held out citation of the library's owner.\par}
-\par\vspace{.12cm}
-{\small\textbf{RQ1.} Which link signal best recovers them: popularity, network closeness, cocitation, or a random walk?
-\par\vspace{.1cm}
-\textbf{RQ2.} Does combining signals beat the best one: a fixed rule, learning to rank, or an LLM?\par}
-\column{.37\textwidth}
-\par\vspace{.3cm}
-\takeaway{Why this is web mining}
-\small
-\textbf{Crawling.} OpenAlex and arXiv APIs within their terms, paper lists of seven conferences within robots.txt.\par
-\textbf{Structure mining.} Citations as hyperlinks for PageRank, HITS and cocitation.\par
-\textbf{Recommender.} Citing papers are users, cited papers are items.\par
-\textbf{Project type.} Hybrid: a method with its evaluation, and a system.
-\end{columns}
-\end{frame}
-
-\begin{frame}{What we proposed and what we built}
-\footnotesize
-\begin{tabular}{@{}R{3.2cm}R{3.3cm}R{7.3cm}@{}}\toprule
-\textbf{Proposal} & \textbf{Planned} & \textbf{Built}\\\midrule
-M1 Data and IE & OpenReview, arXiv, OpenAlex & OpenAlex harvester, arXiv and conference crawlers\\
-M2 IR and query & BM25, TF-IDF, search & BM25 merged with embedding search, SQLite FTS5 for the catalog\\
-M3 Graph mining & PageRank, HITS, communities & PageRank, personalized PageRank, HITS, cocitation, random walks, Louvain\\
-M4 Recommendation & Recommender, dashboard & Eight recommenders in one web app with a dashboard\\
-Evaluation & Precision@K, MAP, RMSE & P@10, MAP@10, nDCG@10, Hit@10; paired bootstrap\\
-Scope & 2,000 to 5,000 papers & 3,439 papers, and 132,097 in the conference catalog\\\bottomrule
-\end{tabular}
-\par\vspace{.15cm}
-\takeaway{Unlike the proposal: no OpenReview crawl or opinion mining, ranking metrics instead of RMSE, no user study.}
-\end{frame}
-
-\begin{frame}{Where the data comes from}
-\par\vspace{.2cm}
-\begin{columns}[T,onlytextwidth]
-\column{.31\textwidth}\bigmetric{3,015}{papers}\par\vspace{.2cm}\footnotesize\textbf{Crawled: OpenAlex API.} Eight topic queries. Each paper comes with its references. PeerRead adds 424 ICLR 2017 papers linked on OpenAlex.
-\column{.31\textwidth}\bigmetric{98}{abstracts}\par\vspace{.2cm}\footnotesize\textbf{Crawled: arXiv API.} Title search for the 778 papers without an abstract.
-\column{.33\textwidth}\bigmetric{132,097}{catalog papers}\par\vspace{.2cm}\footnotesize\textbf{Crawled: conference lists.} 31 HTML pages and 24 ACL Anthology XML files. AAAI from 336 OpenAlex pages.
-\end{columns}
-\source{The corpus: 3,439 papers and 13,358 citation links, without the 63 records that have no authors. No robots.txt rule blocks any of the 391 catalog pages.}
-\end{frame}
-
-\begin{frame}{Citations work like hyperlinks, so we use link analysis}
-\begin{columns}[T,onlytextwidth]
-\column{.55\textwidth}\par\vspace{.1cm}\includegraphics[width=\linewidth,height=4.3cm,keepaspectratio]{network}
-\column{.41\textwidth}\small\par\vspace{.1cm}
-\textbf{PageRank} agrees with citation counts inside the corpus (Spearman 0.950).\par
-\textbf{Personalized PageRank} restarts at the saved papers.\par
-\textbf{HITS} ranks five knowledge graph surveys as the best hubs.\par
-\textbf{Louvain} finds 530 communities, modularity 0.773.\par
-\textbf{Cocitation} counts the papers that cite a candidate and a saved paper.
-\end{columns}
-\source{Highest PageRank: 1 Temporal credit assignment in RL, 2 Human-level control through deep RL, 3 Sentiment analysis.}
-\end{frame}
-
-\begin{frame}{No reader logs, so three tests hide real citations}
-\par\vspace{.3cm}
-\begin{columns}[T,onlytextwidth]
-\column{.31\textwidth}\bigmetric{214}{papers after 2020}\par\vspace{.2cm}\small\textbf{Test 1, temporal split.} The graph keeps papers up to 2020. Hide a third of each later paper's references.
-\column{.31\textwidth}\bigmetric{245}{authors}\par\vspace{.2cm}\small\textbf{Test 2, author history.} From an author's papers up to 2020 and what they cite, predict what the author cites first after 2020.
-\column{.31\textwidth}\bigmetric{434}{random links}\par\vspace{.2cm}\small\textbf{Test 3, random split.} Hide links of 120 papers. Newer papers stay in the graph.
-\end{columns}
-\par\vspace{.3cm}
-\takeaway{Choices use tasks from older snapshots of the graph, cut from 2010 to 2018.}
-\small Test 1 also ran once on 263 papers of 2026, fetched after we had published its protocol.
-\source{Metrics: nDCG@10, Hit@10, P@10, MAP@10. Paired bootstrap, 95\% intervals.}
-\end{frame}
-
-\begin{frame}{RQ1: the walk wins on Tests 1 and 2, not on Test 3}
-\begin{columns}[T,onlytextwidth]
-\column{.39\textwidth}\par\vspace{.05cm}
+\column{.56\textwidth}
+\begin{itemize}\gap
+\item A student new to a topic has read a few papers and must pick the next ones among thousands.
+\item Keyword search finds papers that share words. Sorting by citations shows everyone the same famous papers.
+\item Researchers follow the citations of the papers they trust.
+\item \textbf{Our idea:} citations are the hyperlinks of science, so we mine them like the web.
+\end{itemize}
+\column{.4\textwidth}
 \centering
-\begin{tikzpicture}[node distance=.3cm]
-\node[box=1.3cm,align=center,inner sep=3pt] (s) {saved paper $s$};
-\node[box=1.3cm,align=center,inner sep=3pt,right=of s] (q) {citing paper $q$};
-\node[key=1.45cm,align=center,inner sep=3pt,right=of q] (c) {candidate $c$};
-\draw[arrow] (q) -- (s); \draw[arrow] (q) -- (c);
+\begin{tikzpicture}[font=\scriptsize,
+  paper/.style={draw=ink!50,rounded corners=2pt,align=center,inner sep=3pt,text width=1.85cm},
+  link/.style={->,>=stealth,thick,color=ink!70}]
+\node[paper] (q) {a paper by another author};
+\node[paper,below left=.9cm and -.35cm of q] (s) {\textbf{your saved paper}};
+\node[paper,below right=.9cm and -.35cm of q] (c) {\textbf{a candidate}};
+\draw[link] (q) -- node[left,color=muted] {cites} (s);
+\draw[link] (q) -- node[right,color=muted] {cites} (c);
 \end{tikzpicture}
-\par\vspace{.3cm}\raggedright\footnotesize
-\textbf{P3:} from a saved paper to a random paper $q$ citing it, then to a random paper $c$ that $q$ cites.
-\textbf{Time weight:} $w_q = 2^{-(t_{\max} - t_q)/2}$, so a citing paper counts half for every two years of age.
-\column{.58\textwidth}\par\vspace{.05cm}
-\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{0.92}
-\begin{tabular}{@{}lrrrr@{}}\toprule
-nDCG@10 & Selection & Test 1 & Test 2 & Test 3\\\midrule
-Cocitation & 0.222 & 0.212 & 0.110 & 0.289 \\
-P3 & 0.236 & 0.257 & 0.118 & 0.320 \\
-Personalized SALSA & 0.240 & 0.235 & 0.133 & 0.315 \\
-EASE, linear item model & 0.235 & 0.239 & 0.112 & 0.322 \\
-iALS, matrix factorization & 0.234 & 0.236 & 0.101 & 0.335 \\
-GF-CF, graph filter & 0.238 & 0.237 & 0.123 & 0.308 \\
-P3, half life 1 & 0.248 & 0.252 & 0.140 & 0.191 \\
-P3, half life 4 & 0.248 & 0.253 & 0.131 & 0.289 \\
-\textbf{P3, half life 2} & 0.251 & 0.256 & 0.135 & 0.236 \\\bottomrule
-\end{tabular}
+\par\vspace{.2cm}\raggedright\small
+Papers cited together are usually read together: \textbf{cocitation}.\par\vspace{.15cm}
+\footnotesize\color{muted}Example: 17 papers cite the GCN paper of Kipf and Welling together with one of three saved papers on graph neural networks, so it becomes suggestion 1.
 \end{columns}
-\par\vspace{.02cm}
-\takeaway{Chosen on older tasks, the walk beats cocitation by +0.044 and +0.025, and loses by 0.053 on Test 3.}
-\source{Selection: mean over 1,216 tasks from the cut years 2010 to 2018, best setting per family.}
 \end{frame}
 
-\begin{frame}{RQ2: learning to rank without manual labels}
-\par\vspace{.35cm}
-\begin{tikzpicture}[node distance=.6cm]
-\node[box=3.9cm] (cand) {\textbf{Candidates}\\[2pt] Top 300 of the hybrid\\ Papers cited together with a saved paper\\ References and citing papers of the saved papers};
-\node[box=3.9cm,right=of cand] (sig) {\textbf{Nine signals and their ranks}\\[2pt] Cocitation, walk, content, PPR, links with the saved papers, shared references, citation count, age};
-\node[key=4.6cm,right=of sig] (model) {\textbf{Logistic regression}\\[2pt] Trained on 2,006 tasks that hide real citations in older snapshots, cut years 2010 to 2018\\ Ranks by its score, not a calibrated probability};
-\draw[arrow] (cand) -- (sig); \draw[arrow] (sig) -- (model);
-\end{tikzpicture}
-\par\vspace{.4cm}
-\takeaway{Validation, trained up to 2016: 0.238 on the 233 tasks of 2018, against 0.212 for the walk alone.}
-\source{Baselines: hybrid, 0.7 content + 0.3 PPR; rank fusion of cocitation and the hybrid.}
+% ====================== Problem ======================
+\begin{frame}{Problem and research questions}
+\begin{itemize}\gap
+\item \textbf{Input:} a small library of papers the student has read.
+\item \textbf{Output:} the ten papers of the corpus to read next, each with the evidence behind it.
+\item \textbf{Ground truth:} no reading logs exist, so a suggestion counts as correct if the researcher really cited it later.
+\item \textbf{RQ1.} Which single link signal best finds those citations: popularity, closeness in the graph, cocitation or a random walk?
+\item \textbf{RQ2.} Does combining the signals beat the best one: a fixed rule, a learned ranker or a large language model?
+\end{itemize}
+\slidenote{Project type: hybrid, a method with its evaluation and a working system.}
 \end{frame}
 
-\begin{frame}{Results on the three tests}
-\begin{columns}[T,onlytextwidth]
-\column{.57\textwidth}\par\vspace{.1cm}
-\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.15}
-\begin{tabular}{@{}lrrr@{}}\toprule
-nDCG@10 & Test 1 & Test 2 & Test 3\\\midrule
-Popularity (PageRank) & 0.030 & 0.046 & 0.042 \\
-Content (TF-IDF) & 0.089 & 0.047 & 0.046 \\
-Personalized PageRank & 0.141 & 0.050 & 0.171 \\
-Cocitation & 0.212 & 0.110 & \textbf{0.289} \\
-Random walk (P3, time weighted) & 0.256 & 0.135 & 0.236 \\\midrule
-Hybrid (content + PPR) & 0.138 & 0.050 & 0.068 \\
-Rank fusion & 0.230 & 0.115 & 0.262 \\\midrule
-Learning to rank & \textbf{0.272} & \textbf{0.154} & 0.244 \\\bottomrule
+% ====================== Method ======================
+\begin{frame}{Data crawled from the web}
+\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{7.1cm}>{\raggedright\arraybackslash}p{3.4cm}@{}}\toprule
+\textbf{Source} & \textbf{How we collected it} & \textbf{Result}\\\midrule
+OpenAlex API & Eight topic queries, with references & 3,015 papers\\
+PeerRead & ICLR 2017 papers, linked on OpenAlex & 424 papers\\
+arXiv API & Titles of the 778 papers without abstract & 98 abstracts\\
+Conference sites & 31 HTML pages, 24 ACL XML files, AAAI & 132,097 papers\\\midrule
+Corpus & Merged and cleaned & \textbf{3,439 papers}\\\bottomrule
 \end{tabular}
-\column{.40\textwidth}\small\par\vspace{.1cm}
-\textbf{RQ1.} Cocitation is the best classic signal. The walk improves on it on Tests 1 and 2.\par\vspace{.15cm}
-\textbf{RQ2.} Learning to rank scores highest on Tests 1 and 2 and beats the walk beyond noise only on Test 2.\par\vspace{.15cm}
-\textbf{Test 3.} Cocitation is the best. The walk and learning to rank lose on its tasks from papers up to 2020.\par\vspace{.15cm}
-\textbf{P@10, MAP@10.} The same method wins each test as with nDCG@10. A perfect list has P@10 of only 0.357, 0.516 and 0.356.
-\end{columns}
+\normalsize
+\begin{itemize}\gap
+\item The corpus: 3,439 papers and 13,358 citation links; 63 records without authors dropped.
+\item No robots.txt rule blocks any of the 391 catalog pages.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Method: rank the corpus with link signals}
+\begin{enumerate}\setlength{\itemsep}{3pt}
+\item Build the citation graph: an edge from each paper to every paper it cites.
+\item Gather candidates near the library: its references, the papers citing it, papers cited with it.
+\item Score each candidate with link signals:
+  \begin{itemize}\setlength{\itemsep}{0pt}
+  \item \textbf{Popularity (PageRank):} what everyone cites.
+  \item \textbf{Content (TF-IDF):} papers whose words match the library.
+  \item \textbf{Personalized PageRank:} a random surfer who keeps returning to the library.
+  \item \textbf{Cocitation:} how many papers cite the candidate together with a saved paper.
+  \item \textbf{Random walk (P3):} saved paper $\to$ a paper citing it $\to$ a paper that one cites; newer citing papers count more.
+  \end{itemize}
+\item Combine the signals with learning to rank; show the top ten with their evidence.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Learning to rank without human labels}
+\begin{itemize}\gap
+\item To learn how much each signal matters we need labels, and nobody labels papers for us.
+\item So the citation graph labels itself:
+  \begin{itemize}\setlength{\itemsep}{1pt}
+  \item take a paper written later and its references in the corpus;
+  \item keep two thirds of them as the library and hide one third;
+  \item a candidate is positive if it is one of the hidden references.
+  \end{itemize}
+\item Trained on 2,006 tasks from snapshots of the graph cut between 2010 and 2018, before every test year.
+\item Nine signals and their ranks feed a logistic regression that learns the weights.
+\end{itemize}
+\slidenote{Validation, trained up to 2016: 0.238 on the 233 tasks of 2018, against 0.212 for the walk alone.}
+\end{frame}
+
+% ====================== Results ======================
+\begin{frame}{Evaluation: hide real citations, then find them}
+\begin{itemize}\gap
+\item \textbf{Test 1, temporal split:} freeze the graph at 2020, hide a third of the references of 214 later papers.
+\item \textbf{Test 2, author history:} from what 245 authors cited up to 2020, predict what each cites next.
+\item \textbf{Test 3, random split:} hide 434 random links of 120 papers.
+\item \textbf{Papers of 2026:} Test 1 on 263 papers fetched after we had published its protocol, so nothing was tuned on them.
+\item \textbf{Metric:} nDCG@10, from 0 to 1, higher when the hidden papers sit near the top of the ten.
+\end{itemize}
+\slidenote{Differences between methods use a paired bootstrap over tasks with 95\% intervals.}
+\end{frame}
+
+\begin{frame}{Results: nDCG@10}
+\centering\small\setlength{\tabcolsep}{8pt}\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}lcccc@{}}\toprule
+Method & Test 1 & Test 2 & Test 3 & Papers of 2026\\\midrule
+Popularity (PageRank) & 0.030 & 0.046 & 0.042 & 0.028 \\
+Content (TF-IDF) & 0.089 & 0.047 & 0.046 & 0.052 \\
+Personalized PageRank & 0.141 & 0.050 & 0.171 & 0.112 \\
+Cocitation & 0.212 & 0.110 & \textbf{0.289} & 0.201 \\
+Random walk (P3, time weighted) & 0.256 & 0.135 & 0.236 & 0.195 \\\midrule
+Hybrid (content + PPR) & 0.138 & 0.050 & 0.068 & 0.085 \\
+Rank fusion & 0.230 & 0.115 & 0.262 & 0.197 \\
+Learning to rank & \textbf{0.272} & \textbf{0.154} & 0.244 & \textbf{0.236} \\\bottomrule
+\end{tabular}
+\par\raggedright\vspace{.15cm}
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item \textbf{RQ1:} citation signals beat popularity and text; cocitation and the walk lead.
+\item \textbf{RQ2:} learning to rank is best on Tests 1, 2 and 2026; cocitation on Test 3.
+\end{itemize}
 \end{frame}
 
 \begin{frame}{Which differences hold}
-\centering\footnotesize
-\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.1}
+\centering\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.0}
 \begin{tabular}{@{}lcccc@{}}\toprule
-Paired difference in nDCG@10 & Test 1 & Test 2 & Test 3 & Papers of 2026\\\midrule
+Paired difference in nDCG@10 & Test 1 & Test 2 & Test 3 & 2026\\\midrule
 Random walk $-$ cocitation & \textbf{+0.044} & \textbf{+0.025} & \textbf{$-$0.053} & $-$0.006 \\
- & \ci{0.019, 0.070} & \ci{0.009, 0.042} & \ci{$-$0.084, $-$0.025} & \ci{$-$0.030, 0.017}\\[1pt]
+ & \ci{0.019, 0.070} & \ci{0.009, 0.042} & \ci{$-$0.084, $-$0.025} & \ci{$-$0.030, 0.017} \\[3pt]
 Rank fusion $-$ hybrid & \textbf{+0.092} & \textbf{+0.065} & \textbf{+0.194} & \textbf{+0.112} \\
- & \ci{0.067, 0.118} & \ci{0.044, 0.087} & \ci{0.163, 0.227} & \ci{0.087, 0.137}\\[1pt]
+ & \ci{0.067, 0.118} & \ci{0.044, 0.087} & \ci{0.163, 0.227} & \ci{0.087, 0.137} \\[3pt]
 Learning to rank $-$ random walk & +0.016 & \textbf{+0.018} & +0.008 & \textbf{+0.042} \\
- & \ci{$-$0.006, 0.039} & \ci{0.005, 0.033} & \ci{$-$0.025, 0.042} & \ci{0.016, 0.067}\\[1pt]
+ & \ci{$-$0.006, 0.039} & \ci{0.005, 0.033} & \ci{$-$0.025, 0.042} & \ci{0.016, 0.067} \\[3pt]
 Learning to rank $-$ rank fusion & \textbf{+0.042} & \textbf{+0.038} & $-$0.018 & \textbf{+0.039} \\
- & \ci{0.022, 0.063} & \ci{0.025, 0.053} & \ci{$-$0.053, 0.017} & \ci{0.015, 0.063}\\\bottomrule
+ & \ci{0.022, 0.063} & \ci{0.025, 0.053} & \ci{$-$0.053, 0.017} & \ci{0.015, 0.063} \\[3pt]
+\bottomrule
 \end{tabular}
-\par\vspace{.05cm}\raggedright
-\takeaway{On the papers of 2026, learning to rank beats both the walk and rank fusion.}
-\source{Bold: the interval excludes zero. Papers of 2026: Test 1 on 263 papers fetched after we had published its protocol.}
+\par\raggedright\vspace{.15cm}
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item Bold: the 95\% paired bootstrap interval excludes zero.
+\item On the papers of 2026, learning to rank beats both the walk and rank fusion.
+\end{itemize}
 \end{frame}
 
-\begin{frame}{The LLM wins Test 3 but loses Test 2}
-\par\vspace{.2cm}
-\small\setlength{\tabcolsep}{5pt}
+\begin{frame}{Can a language model rank better?}
+\centering\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.05}
 \begin{tabular}{@{}lrrrr@{}}\toprule
-100 candidates from rank fusion & Test 1 & Test 2 & Test 3 & Time\\\midrule
+Same 100 candidates from rank fusion & Test 1 & Test 2 & Test 3 & Time\\\midrule
 Rank fusion order & 0.230 & 0.115 & 0.262 & 19 ms \\
 Learning to rank & 0.273 & 0.153 & 0.252 & 24 ms \\
+\midrule
 SLM, Qwen2.5 1.5B, one paper at a time & 0.119 & 0.059 & 0.078 & 25.84 s \\
-LLM, GLM 5.3 Flash, with citation evidence & 0.280 & 0.128 & 0.330 & 122.21 s \\\bottomrule
+LLM, GLM 5.3 Flash, with citation evidence & 0.280 & 0.128 & 0.330 & 122.21 s \\
+\bottomrule
 \end{tabular}
-\par\vspace{.3cm}
-The LLM sees each candidate with the papers that cite it together with a saved paper. Its differences from learning to rank are +0.008, $-$0.025 and +0.078. It wins on Test 3 and loses on Test 2.
-\par\vspace{.2cm}
-\takeaway{To win, a model had to beat learning to rank in two of three tests. None did.}
-\source{nDCG@10 on the same candidates and the median time per request. Only the LLM ran remotely.}
+\par\raggedright\vspace{.15cm}
+\begin{itemize}\setlength{\itemsep}{3pt}
+\item The LLM sees each candidate with the papers that cite it together with a saved paper.
+\item Its differences from learning to rank are +0.008, $-$0.025 and +0.078. It wins on Test 3 and loses on Test 2.
+\item Rule fixed in advance: a model must beat learning to rank on two of three tests. None did.
+\end{itemize}
 \end{frame}
 
-\begin{frame}{The demo: a suggestion and its evidence}
+% ====================== Demo ======================
+\begin{frame}{Demo: search and save the papers you have read}
 \begin{columns}[T,onlytextwidth]
-\column{.6\textwidth}\par\vspace{.05cm}
-\includegraphics[width=\linewidth,height=5.6cm,keepaspectratio]{suggestion}
-\column{.37\textwidth}\par\vspace{.1cm}\small
-Learning to rank orders the suggestions. Each one shows
-\begin{itemize}
-\item its score and the signals behind it,
-\item direct citation links to saved papers,
-\item papers that cite it together with a saved paper,
-\item a note when its title matches a saved paper.
+\column{.68\textwidth}\includegraphics[width=\linewidth]{demo_search}
+\column{.29\textwidth}
+\begin{itemize}\gap
+\item Search by words (BM25) and by meaning (embeddings).
+\item Save the papers you have read.
+\item Other tabs search the conference catalog and arXiv.
 \end{itemize}
 \end{columns}
 \end{frame}
 
-\begin{frame}{What we learned}
-\vspace*{-.3cm}
+\begin{frame}{Demo: ten suggestions and the citation map}
 \begin{columns}[T,onlytextwidth]
-\column{.585\textwidth}
-\takeaway{RQ1}\small Cocitation is the best classic link signal. P3 with a time weight beats it on Tests 1 and 2, not on Test 3.\par\vspace{.15cm}
-\takeaway{RQ2}\small Learning to rank beats rank fusion on Tests 1 and 2 in 24~ms, and the walk on Test 2 and on the papers of 2026. The LLM wins only on Test 3, in 122~s.\par\vspace{.15cm}
-\takeaway{System}\small Runs on a laptop CPU with one command: search, save, recommend with citation evidence and a citation map, and import from the conference catalog.
-\column{.385\textwidth}
-\takeaway{Limits}\small No user study, so citations stand in for reading. Tests 1 to 3 were read many times. The corpus covers eight topic queries.\par\vspace{.2cm}
-\takeaway{Next}\small A user study and a larger citation graph built from the conference catalog.\par\vspace{.2cm}
-\takeaway{Code and results}\footnotesize\href{\RepoURL}{github.com/hungtrab/ResearchLens} and its \href{\ResultsURL}{RESULTS.md}
+\column{.68\textwidth}\includegraphics[width=\linewidth]{demo_recommendations}
+\column{.29\textwidth}
+\begin{itemize}\gap
+\item Left: saved papers. Right: the ten suggestions.
+\item Gray line: other papers cite both; thicker means more.
+\item Dark arrow: a direct citation.
+\end{itemize}
 \end{columns}
 \end{frame}
 
-{\setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{hust-red-169-end.png}}\setbeamertemplate{headline}{}\setbeamertemplate{footline}{}
-\begin{frame}[plain]\end{frame}}
+\begin{frame}{Demo: every suggestion explains itself}
+\begin{columns}[T,onlytextwidth]
+\column{.58\textwidth}\centering
+\includegraphics[height=5.3cm]{demo_evidence}\par\vspace{.1cm}
+\raggedright{\scriptsize\color{muted}Why this paper: direct citations, papers citing it together with the library, and the score of the ranker.\par}
+\column{.39\textwidth}\centering
+\includegraphics[height=5.3cm]{demo_link_analysis}\par\vspace{.1cm}
+\raggedright{\scriptsize\color{muted}The paper view: PageRank, HITS and its Louvain community.\par}
+\end{columns}
+\end{frame}
+
+% ====================== Conclusion ======================
+\begin{frame}{Conclusion}
+\begin{itemize}\gap
+\item \textbf{RQ1:} citation links, not popularity or text, find what researchers read next.
+\item \textbf{RQ2:} Learning to rank beats rank fusion on Tests 1 and 2 in 24~ms, and the walk on Test 2 and on the papers of 2026. An LLM needs 122~s per request and does not beat it.
+\item \textbf{System:} a web app that searches, recommends and explains each suggestion, on a laptop CPU.
+\item \textbf{Limits:} no user study, so citations stand in for reading; the corpus covers eight topics.
+\item \textbf{Code and results:} \href{\RepoURL}{github.com/hungtrab/ResearchLens} and its \href{\ResultsURL}{RESULTS.md}
+\end{itemize}
+\end{frame}
+
+\hustthankyou
 \end{document}
