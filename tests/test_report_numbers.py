@@ -633,8 +633,8 @@ def data_and_graph_claims():
            "citation links between corpus papers")
     yield f"The result is {CATALOG['papers']:,} papers, {CATALOG['abstracts']:,} of them with an abstract"
     yield f"A check of the {ROBOTS['catalog']['urls']} URLs of the final crawl against the robots.txt of their hosts finds none"
-    yield f"a catalog of {CATALOG['papers']:,} papers of eight AI conferences from 2020 to 2026"
-    yield f"{CATALOG['papers']:,} in the catalog; an app"
+    yield f"a separate catalog of {CATALOG['papers']:,} conference papers for literature discovery"
+    yield f"{CATALOG['papers']:,} in the catalog & Section"
     yield f"OpenAlex API for AAAI and missing fields & {CATALOG['papers']:,} papers"
     hosts = {}
     for url in {u for source in MANIFEST["sources"] for u in source.get("urls", [])}:
@@ -644,7 +644,6 @@ def data_and_graph_claims():
     yield (f"Crawl of {pages} HTML pages with the official paper lists of ICLR, NeurIPS, ICML and CVPR, "
            f"{hosts['raw.githubusercontent.com']} XML files of the ACL Anthology for ACL, EMNLP and NAACL, and "
            f"{hosts['api.openalex.org']} pages of the OpenAlex API")
-    yield f"changed the catalog from 129,596 papers to {CATALOG['papers']:,}"
     yield (f"The graph keeps only the {TEMPORAL['historical_papers']:,} papers published up to 2020, with "
            f"{TEMPORAL['historical_edges']:,} edges")
     yield f"Each of the {TEMPORAL['tasks']} papers"
@@ -670,7 +669,6 @@ def test_arxiv_results_agree():
 
 def arxiv_claims():
     check, missing = ARXIV["check_set"], ARXIV["without_abstract"]
-    yield f"arXiv abstracts for {missing['abstracts_filled']} papers that had none"
     yield f"Atom XML & {ARXIV['matched']} papers"
     yield (f"On a check set of {check['papers']} papers whose arXiv identifier OpenAlex gives, the crawler matched "
            f"{check['matched']}, all to the right identifier, so precision is {f3(check['precision'])} and recall "
@@ -810,7 +808,7 @@ def test_documents_link_the_code_and_the_results():
     assert re.search(r"\\newcommand\{\\ResultsURL\}\{https://github\.com/hungtrab/ResearchLens/blob/main/RESULTS\.md\}",
                      metadata)
     assert (ROOT / "RESULTS.md").exists()
-    assert r"\url{\RepoURL}" in REPORT and r"\url{\ResultsURL}" in REPORT
+    assert r"\url{\RepoURL}" in REPORT
     assert r"\href{\RepoURL}{github.com/hungtrab/ResearchLens}" in SLIDES and r"\href{\ResultsURL}{RESULTS.md}" in SLIDES
 
 

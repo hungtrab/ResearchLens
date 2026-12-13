@@ -72,63 +72,47 @@ We formulate paper recommendation as a problem of implicit feedback, in which ci
 \makeatother
 
 \section{Introduction}
-Finding the first few papers on a new topic is not hard. A search engine and one survey paper usually get a student there. The next step is harder. With five saved papers, the student still has to pick the next one from thousands of related papers, and keyword search helps little because the student does not yet know the words the field uses.
+Literature exploration often begins with a small collection of papers found through academic search engines, surveys or the references of known papers. Finding further relevant work then requires new queries and the inspection of many search results, which is harder when the reader does not yet know the terminology of the field. A collection of saved papers offers another starting point, because both the text of these papers and their citation relationships point to related research.
 
-ResearchLens starts from the papers the student has saved. It ranks the other papers of the corpus for this small library (Figure~\ref{fig:recommendations}). Each suggestion comes with evidence the student can check, such as the papers that cite it together with a saved paper and its direct citation links to the library. The paper view shows the abstract, link analysis scores, Louvain community and citations.
+We present ResearchLens, a paper recommendation system that takes a collection of saved papers as input, ranks the remaining papers of its recommendation corpus and returns the ten highest scoring ones. When the citation graph holds evidence for a suggestion, the system shows the direct citations between the suggestion and the saved papers and the papers that cite both the suggestion and a saved paper. Figure~\ref{fig:recommendations} shows the recommendation interface.
 
-\fig{recommendations}{0.77}{The first suggestion of ResearchLens for a library of three papers on graph neural networks from 2018 and 2019. The citation map above the list joins each numbered suggestion to the saved papers that other papers cite together with it, and marks direct citations with an arrow. The suggestion shows the score of the learning to rank model, the signals behind it, direct citation links to the library and the papers that cite it together with a saved paper.}{fig:recommendations}
+\fig{recommendations}{0.77}{Recommendations of ResearchLens for a library of three papers on graph neural networks. The citation map relates the saved papers to the suggestions through cocitation and direct citations. Each suggestion shows the score of the learning to rank model and the supporting citation evidence that the graph holds for it.}{fig:recommendations}
 
-The project is a web mining project in the sense of Liu's textbook \citep{liu2011}, and Table~\ref{tab:liu} maps its parts to the chapters of the book. We collect the data from the web with a harvester for the OpenAlex API, a crawler for the arXiv API and a crawler for conference websites. We analyze the citations between papers the way link analysis treats hyperlinks between web pages, with PageRank, HITS and cocitation. The ranking itself is a recommender system. A citing paper plays the role of a user, the papers it cites are the items that user chose, and a citation is implicit positive feedback \citep{mcnee2002}. This view lets us use random walk recommenders that were built for users and items. We have no logs of real readers, so the project does no web usage mining in the strict sense. In the terms of the course syllabus it is a hybrid project: a method and a system (Section~\ref{sec:system}).
+ResearchLens applies techniques from web crawling, structured data extraction, information retrieval, link analysis and recommender systems \citep{liu2011}, and Table~\ref{tab:liu} relates them to the chapters of the course textbook. Bibliographic data are collected through the OpenAlex and arXiv APIs and from the official paper lists of conferences. Citation relationships form a directed graph, which we analyze with PageRank, HITS and cocitation. Following McNee et al.\ \citep{mcnee2002}, we model citations as implicit feedback: citing papers play the role of users, cited papers the role of items, and each observed citation is a positive interaction. This formulation lets us apply collaborative filtering and graph based recommendation methods to citation data. The project uses no interaction logs of real readers; citations provide the implicit feedback these methods need.
 
 \begin{table}[htbp]\centering\footnotesize
-\caption{Chapters of Liu's textbook \citep{liu2011} and the parts of ResearchLens that use them.}\label{tab:liu}
+\caption{Chapters of Liu's textbook \citep{liu2011} and how ResearchLens applies them.}\label{tab:liu}
 \begin{tabularx}{\linewidth}{@{}P{4.4cm}L@{}}\toprule
-Chapter & In ResearchLens\\\midrule
-3 Supervised learning & Learning to rank with logistic regression, gradient boosted trees and XGBoost for comparison\\
-6 Information retrieval and web search & TF-IDF and BM25 for the search box and the content signal, embedding search merged by rank fusion, SQLite FTS5 index over the catalog\\
-7 Social network analysis & Citation graph with PageRank, personalized PageRank, HITS, cocitation and Louvain communities\\
-8 Web crawling & Conference crawler that obeys robots.txt, arXiv crawler that follows the API terms, OpenAlex harvester; all cache every answer and back off after errors\\
-9 Structured data extraction & One wrapper per site, written by hand, for HTML paper lists and proceedings, the XML of the ACL Anthology and the Atom XML of arXiv\\
-10 Information integration & Every source mapped to one record schema; records of one paper merged by normalized title and first author; PeerRead papers linked to OpenAlex by title\\
-12 Web usage mining & Collaborative filtering, random walks, matrix factorization and a graph filter with citations as implicit feedback; no logs of real readers\\\bottomrule
+Chapter & Application in ResearchLens\\\midrule
+3 Supervised learning & Logistic regression for learning to rank, with gradient boosted trees and XGBoost evaluated as alternative learners\\
+6 Information retrieval and web search & BM25 and embedding retrieval for corpus search, TF-IDF similarity as the content signal of the recommender, SQLite FTS5 for catalog search\\
+7 Social network analysis & Citation graph analysis with PageRank, personalized PageRank, HITS, cocitation and Louvain communities\\
+8 Web crawling & Collection through the OpenAlex and arXiv APIs and from conference paper lists, with a crawling procedure that respects robots.txt and the API terms\\
+9 Structured data extraction & Extraction of paper metadata from HTML pages, XML files and API responses\\
+10 Information integration & Normalization of records from all sources, record matching and deduplication\\
+12 Web usage mining & Recommendation methods for implicit feedback applied to citations, without reader interaction logs\\\bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{The problem.} Given a library $S$ of saved papers from the corpus $V$ and the citation graph $G_t$ of the papers published up to year $t$, rank ten papers of $V \setminus S$, each with its evidence. Without logs of real readers we cannot observe whether a suggestion is worth reading, so we measure a proxy: a suggestion is correct when the researcher behind the library cited it and we hid it, either another reference of the same paper or a paper the same author cites after year $t$ (Section~\ref{sec:eval}). A citation shows that a researcher used a paper, not that a student should read it, so the scores compare methods on one proxy rather than give the share of good suggestions (Section~\ref{sec:limits}).
+\paragraph{Problem definition.} Let $G = (V, E)$ be a directed citation graph, where $V$ is the set of available papers and $E$ the set of citations between them. Given a collection of saved papers $S \subseteq V$, a method computes a score $f(c, S, G)$ for every candidate $c \in V \setminus S$ and returns the ten candidates with the highest scores. In the temporal evaluations, $G$ holds only the papers published up to the cut year, so a candidate is never newer than the cut (Section~\ref{sec:eval}).
 
-We keep the two research questions of our progress report.
+Since reader interaction data are unavailable, we use citation recovery as a proxy for relevance. Evaluation tasks are built from observed citations and from the publication histories of authors: some references are withheld as prediction targets and the others form the saved collection. An observed citation indicates a relationship between two publications but does not establish that the cited paper is useful to a particular reader. The evaluation therefore compares methods by citation recovery and does not measure usefulness directly (Section~\ref{sec:limits}).
+
+\paragraph{Research questions.} This study addresses two research questions.
 \begin{itemize}
-\item \textbf{RQ1.} Which link signal best recovers the held out citations of the researcher behind a library? We compare popularity, closeness in the citation network and cocitation with text similarity, and then recommenders for users and items that refine cocitation: random walks, a linear item model (EASE), matrix factorization (iALS) and a graph filter (GF-CF).
-\item \textbf{RQ2.} Does a combination of signals beat the best single one? We compare a fixed rule, a learning to rank model, and small and large language models that rerank the same candidates.
+\item \textbf{RQ1.} How do individual recommendation methods compare in their ability to recover withheld citations across evaluation settings? We compare global PageRank, personalized PageRank, cocitation and text similarity with methods based on random walks, a linear item model, matrix factorization and graph filtering.
+\item \textbf{RQ2.} To what extent does combining several signals improve citation recovery over individual methods? We evaluate fixed combinations of signals and a learning to rank model. In a separate experiment, we compare the learning to rank model with language model rerankers on the same candidate set.
 \end{itemize}
-No part of the ranking depends on a language model, which appears only as a reranker that we compare against (Section~\ref{sec:llm}).
+The recommendation methods of the system do not use generative language models, which we evaluate only as alternative rerankers (Section~\ref{sec:llm}).
 
-Our contributions are the following.
+\paragraph{Contributions.} The main contributions of this project are as follows.
 \begin{itemize}
-\item A collection of 3,439 papers with 13,358 internal citation links, harvested from the OpenAlex API for eight topic queries and for 424 ICLR 2017 papers from PeerRead; arXiv abstracts for 98 papers that had none; and a catalog of 132,097 papers of eight AI conferences from 2020 to 2026, seven of them crawled from their official lists within robots.txt.
-\item Recommenders from link analysis and from recommender systems, with a walk chosen on 1,216 tasks from nine older snapshots of the graph, and a learning to rank model that combines nine signals and learns from 2,006 tasks built from the same snapshots, without manual labels.
-\item An offline evaluation with three tests built from hidden citations, three cut years, four ranking metrics, paired bootstrap intervals and language models as rerankers, and a last test on papers of 2026 with a protocol fixed in advance.
-\item A web app that runs on a laptop CPU and shows each suggestion with its citation evidence.
+\item A citation corpus of 3,439 research papers with 13,358 internal citation links, together with a separate catalog of 132,097 conference papers for literature discovery.
+\item An experimental comparison of recommendation methods based on citation analysis, collaborative filtering and text similarity, including a learning to rank model that combines nine signals and learns from labels derived from observed citations.
+\item An offline evaluation under temporal, author history and random split settings, with paired bootstrap confidence intervals, an additional evaluation on papers published in 2026 and a comparison with language model rerankers.
+\item A web application that integrates literature search, saved papers, recommendation and citation graph visualization, and displays supporting citation evidence when it is available.
 \end{itemize}
-
-\paragraph{From proposal to delivery.} Table~\ref{tab:plan} maps the work packages of our proposal to what we built and to the part of this report that evaluates it. Three items changed. OpenReview, one of the three planned sources, answers programs that are not logged in with a challenge page, and we dropped opinion mining from the final system to keep the scope focused on link analysis and recommendation. RMSE needs a rating to compare with and a citation has none, so we evaluate recommendations with ranking metrics instead. The user demo is the flow of Figure~\ref{fig:demo}, without a study of real readers.
-
-\begin{table}[htbp]\centering\footnotesize
-\caption{The proposal and what we delivered. M1 to M4 are the work packages of the proposal.}\label{tab:plan}
-\begin{tabularx}{\linewidth}{@{}P{2.1cm}P{3.5cm}LP{2.4cm}@{}}\toprule
-Work package & Proposal & Delivered & Evaluated in\\\midrule
-M1 Data and IE & OpenReview, arXiv and OpenAlex; crawl and clean; entities for paper, author, venue and topic & OpenAlex harvester, arXiv and conference crawlers; ICLR 2017 paper list from PeerRead linked to OpenAlex; deduplication; author, venue and topic links that filter the search & Section~\ref{sec:data}, with a check of the arXiv matcher\\
-M2 IR and query & Indexing, search, BM25 and TF-IDF, query processing & BM25 merged with embedding search over the corpus, SQLite FTS5 over the catalog, filters by entity and year & Section~\ref{sec:other}, on SciFact\\
-M3 Graph mining & Citation graph, PageRank and HITS, communities & PageRank, personalized PageRank, HITS, cocitation, random walks, Louvain communities named by their terms & Sections~\ref{sec:links} and \ref{sec:rq1}\\
-M4 Recommendation and UI & Recommender, dashboard, integration, demo & Eight recommenders in one web app with a statistics page and a citation graph, learning to rank by default & Sections~\ref{sec:system} to \ref{sec:llm}\\
-Evaluation & Precision@K, MAP, RMSE, user demo & P@10, MAP@10, nDCG@10 and Hit@10; paired bootstrap intervals; the demo flow & Section~\ref{sec:eval}\\
-Scope & 2,000 to 5,000 AI and ML papers, web demo, four members & 3,439 papers in the corpus and 132,097 in the catalog; an app that starts with one command & Section~\ref{sec:data}\\\bottomrule
-\end{tabularx}
-\end{table}
-
-\paragraph{Changes since the progress report.} We added random walks, EASE, iALS and GF-CF, chose P3 with a time weight on nine older snapshots of the graph and gave its score to learning to rank. The Decision model is now called learning to rank. Its learner is logistic regression, which ties gradient boosting on validation, and it no longer reads two embedding signals or a topic sentence, which in the tests was the text of the citing paper (Section~\ref{sec:learners}). We ran XGBoost and Test 1 at the cut years 2021 and 2022, and added a test on papers of 2026 whose protocol we published before fetching them. The conference crawler now reads robots.txt first, which changed the catalog from 129,596 papers to 132,097. We linked the PeerRead papers on OpenAlex and merged duplicate records (Section~\ref{sec:data}), and simplified the final system by removing peer review opinion mining so the project stays focused on link analysis and paper recommendation.
-
-The repository at \url{\RepoURL} holds the code, the data snapshot, the per task result files and the scripts that produced every number in this report. The results are summarized at \url{\ResultsURL}.
+Appendix~\ref{app:scope} compares the delivered system with the project proposal and lists the changes since the progress report.
 
 \section{Related work}\label{sec:related}
 \paragraph{Recommender systems.} Collaborative filtering recommends what similar users chose. Its item based form scores an item by its similarity to the items a user already has, where two items are similar when the same users chose both \citep{sarwar2001}. Content based filtering compares the text of an item with a profile of the user, and hybrid systems combine both kinds of evidence \citep{burke2002}. McNee et al.\ \citep{mcnee2002} applied collaborative filtering to the citation graph, with citing papers as users and citations as ratings. Strohman et al.\ \citep{strohman2007} combined text similarity with citation features to recommend citations for a draft. Beel et al.\ \citep{beel2016} reviewed more than 200 articles on paper recommenders and found that most evaluations are offline, without real users, as ours are.
@@ -467,6 +451,28 @@ ResearchLens recommends what to read next from a small library of saved papers, 
 
 The next steps follow from the limits. Logs from real readers, through a public deployment and a small user study, would let a test measure reading rather than citing. Expanding the citation graph from the conference catalog would show whether the results hold at a larger scale.
 
+\paragraph{Code and data availability.} The implementation, the data snapshot and the experiment scripts are available at \url{\RepoURL}.
+
 \bibliographystyle{plainnat}
 \bibliography{references}
+
+\appendix
+\section{Scope relative to the proposal}\label{app:scope}
+Table~\ref{tab:plan} summarizes the planned work packages, the implemented components and the sections of this report that describe them. OpenReview, one of the three planned sources, was left out of the final data collection because its API asked our unauthenticated requests to pass a challenge; we used the PeerRead copy of its ICLR 2017 papers instead. Opinion mining was left out of the final system to focus the project on citation analysis and paper recommendation. Since the evaluation ranks papers rather than predicting explicit ratings, we use ranking metrics instead of RMSE. Figure~\ref{fig:demo} shows the main workflow of the application; no user study was conducted.
+
+\begin{table}[htbp]\centering\footnotesize
+\caption{Planned work packages and implemented components. M1 to M4 are the work packages of the proposal.}\label{tab:plan}
+\begin{tabularx}{\linewidth}{@{}P{2.1cm}P{3.5cm}LP{2.4cm}@{}}\toprule
+Work package & Proposal & Delivered & Report section\\\midrule
+M1 Data and IE & OpenReview, arXiv and OpenAlex; crawl and clean; entities for paper, author, venue and topic & OpenAlex harvester, arXiv and conference crawlers; ICLR 2017 paper list from PeerRead linked to OpenAlex; deduplication; author, venue and topic links that filter the search & Section~\ref{sec:data}; the arXiv matcher is checked against known identifiers\\
+M2 IR and query & Indexing, search, BM25 and TF-IDF, query processing & BM25 merged with embedding search over the corpus, SQLite FTS5 over the catalog, filters by entity and year & Section~\ref{sec:other}, measured on SciFact, not on our corpus\\
+M3 Graph mining & Citation graph, PageRank and HITS, communities & PageRank, personalized PageRank, HITS, cocitation, random walks, Louvain communities characterized by representative terms & Sections~\ref{sec:links} and \ref{sec:rq1}\\
+M4 Recommendation and UI & Recommender, dashboard, integration, demo & Eight recommenders in one web app with a statistics page and a citation graph, learning to rank by default & Sections~\ref{sec:system} to \ref{sec:llm}\\
+Evaluation & Precision@K, MAP, RMSE, user demo & Offline evaluation with P@10, MAP@10, nDCG@10 and Hit@10 and paired bootstrap intervals; a demo of the workflow, without a user study & Section~\ref{sec:eval}\\
+Scope & 2,000 to 5,000 AI and ML papers, web demo, four members & 3,439 papers in the corpus and 132,097 in the catalog & Section~\ref{sec:data}\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Changes since the progress report.} The recommendation experiments now include random walks, EASE, iALS and GF-CF. A P3 random walk with a time weight was selected on nine older snapshots of the graph, and its score is one of the input signals of the learning to rank model. The learner is logistic regression, chosen because the more complex learners gave no improvement with a confidence interval above zero on the validation tasks (Section~\ref{sec:learners}). The model of the progress report also read two embedding signals and a topic sentence, which in the evaluation tasks was the text of the citing paper whose references were withheld. That input is not available to a reader of the application, so the final model leaves it out and reads only signals computed from the saved papers, the candidates and the citation graph. The evaluation adds Test 1 at the cut years 2021 and 2022 and a separate test on papers published in 2026 under a protocol specified before the data were collected. The conference catalog was rebuilt from permitted paper lists after the crawler was revised to respect robots.txt, and PeerRead papers were matched to OpenAlex records during data integration (Section~\ref{sec:data}).
+
 \end{document}
