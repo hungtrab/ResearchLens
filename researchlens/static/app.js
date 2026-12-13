@@ -67,11 +67,11 @@ function authors(p) {
   return names.length > 2 ? names.slice(0, 2).join(', ') + ' et al.' : names.join(', ');
 }
 
-function paperItem(p, extra = '') {
+function paperItem(p, extra = '', rank = null) {
   const publication = p.venue === 'Unknown venue' ? '' : short(p.venue, 56);
   const venue = publication.includes(String(p.year)) ? publication : [publication, p.year].filter(Boolean).join(' ');
   return `<article class="paper">
-    <div class="paper-head"><h3>${paperLink(p.id, p.title, 200)}</h3>${saveButton(p.id)}</div>
+    <div class="paper-head"><h3>${rank ? `<span class="rank-badge">${rank}</span>` : ''}${paperLink(p.id, p.title, 200)}</h3>${saveButton(p.id)}</div>
     <p class="meta">${meta(esc(authors(p)), esc(venue))}</p>
     ${extra}
   </article>`;
@@ -393,12 +393,14 @@ async function showLibrary(params, isCurrent) {
           <p>Save a paper to get recommendations based on your library.</p>
           <a class="button" href="${href('search')}">Find papers</a>
         </div><div class="results-heading"><h2>Popular papers</h2></div>`}
+        ${n ? '<div id="citation-map"></div>' : ''}
         <div id="recommendations"></div>
       </section>
       <aside class="library-panel" data-library-panel="library">${libraryPanel(false)}</aside>
     </div>`;
   const form = document.getElementById('options');
   const box = document.getElementById('recommendations');
+  const map = document.getElementById('citation-map');
   const jump = main.querySelector('.jump-to-saved');
   if (jump) jump.onclick = () => {
     const panel = main.querySelector('[data-library-panel]');
@@ -419,9 +421,10 @@ async function showLibrary(params, isCurrent) {
       const result = await api('/recommendations', { method: 'POST', body: JSON.stringify(body) });
       if (!isCurrent() || request !== ranking) return;
       const ranked = result.items.length
-        ? result.items.map(p => paperItem(p, result.cold_start ? '' : recommendationDetails(p))).join('')
+        ? result.items.map((p, i) => paperItem(p, result.cold_start ? '' : recommendationDetails(p), result.cold_start ? null : i + 1)).join('')
         : '<div class="empty"><h2>No recommendations with this method</h2><p>Choose a different method in Ranking options or save another paper.</p></div>';
       box.innerHTML = (result.notice ? `<p class="ranking-notice muted" role="status">${esc(result.notice)}</p>` : '') + ranked;
+      if (map) await citationMap(map, result.cold_start ? [] : result.items, () => isCurrent() && request === ranking);
     } catch (error) {
       if (!isCurrent() || request !== ranking) return;
       box.innerHTML = `<div class="empty"><p class="error">${esc(error.message)}</p><button class="secondary">Try again</button></div>`;
@@ -434,6 +437,34 @@ async function showLibrary(params, isCurrent) {
   };
   if (form) form.onchange = recommend;
   await recommend();
+}
+
+// The citation map above the list: the saved papers, the numbered suggestions and the papers that link them.
+let citationMapOpen = true;
+async function citationMap(container, items, stillCurrent) {
+  if (!items.length) { container.innerHTML = ''; return; }
+  let graph;
+  try {
+    graph = await api('/library-graph', { method: 'POST', body: JSON.stringify({ seeds: [...saved], suggestions: items.map(p => p.id) }) });
+  } catch {
+    if (stillCurrent()) container.innerHTML = '';
+    return;
+  }
+  if (!stillCurrent()) return;
+  // Without a single citation link the map would only repeat the list, and the notice above it already says why.
+  if (!graph.nodes.some(n => n.linked)) { container.innerHTML = ''; return; }
+  const linking = graph.nodes.some(n => n.role === 'linking');
+  const keys = ['<span class="key saved"></span>Saved paper', '<span class="key suggestion"></span>Suggestion, numbered as in the list'];
+  if (linking) keys.push('<span class="key linking"></span>Paper citing a saved paper and a suggestion');
+  container.innerHTML = `
+    <details class="citation-map"${citationMapOpen ? ' open' : ''}>
+      <summary>Citation map</summary>
+      <p class="map-legend">${keys.join(' ')}. An arrow points from the citing paper to the cited one. Click a paper to open it.</p>
+      <svg class="network library-map" viewBox="0 0 1000 400" role="img" aria-label="Citation links between the saved papers and the suggestions"></svg>
+    </details>`;
+  const details = container.querySelector('details');
+  details.ontoggle = () => { citationMapOpen = details.open; };
+  drawLibraryGraph(container.querySelector('svg'), graph, node => { location.hash = href('paper', { id: node.id }); });
 }
 
 function recommendationDetails(p) {

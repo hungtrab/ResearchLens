@@ -469,6 +469,34 @@ class MiningEngine:
             "total_edges": self.graph.number_of_edges(),
         }
 
+    def library_graph(self, seeds, suggestions, bridges=8):
+        """The citation map of a recommendation list: the saved papers, the suggestions in rank order and the papers
+        that link them, those citing a saved paper together with a suggestion, most links first. Only papers with a
+        citation link in the map get a spring layout position; the others are marked as not linked."""
+        seeds = [p for p in dict.fromkeys(seeds) if p in self.pos]
+        shown = [p for p in dict.fromkeys(suggestions) if p in self.pos and p not in seeds]
+        core, wanted = set(seeds) | set(shown), set(shown)
+        links = {}
+        for seed in seeds:
+            for citing in self.graph.predecessors(seed):
+                cited = set(self.graph.successors(citing))
+                if citing not in core and cited & wanted:
+                    links[citing] = len(cited & core)
+        linking = sorted(links, key=lambda p: (-links[p], -self.years[self.pos[p]], p))[:bridges]
+        ids = seeds + shown + linking
+        sub = self.graph.subgraph(ids)
+        linked = [p for p in ids if sub.degree(p)]
+        layout = nx.spring_layout(sub.subgraph(linked).to_undirected(), seed=42, iterations=100) if linked else {}
+        rank = {p: i + 1 for i, p in enumerate(shown)}
+        role = {**dict.fromkeys(seeds, "saved"), **dict.fromkeys(shown, "suggestion"),
+                **dict.fromkeys(linking, "linking")}
+        nodes = [dict(id=p, title=self.by_id[p]["title"], year=self.by_id[p].get("year"), role=role[p],
+                      rank=rank.get(p), linked=p in layout,
+                      x=float(layout[p][0]) if p in layout else None, y=float(layout[p][1]) if p in layout else None)
+                 for p in ids]
+        return {"nodes": nodes, "edges": [{"source": a, "target": b} for a, b in sub.edges],
+                "direction": "citing → cited"}
+
     def stats(self):
         connected = list(nx.weakly_connected_components(self.graph))
         top = sorted(self.ids, key=lambda p: -self.pagerank[p])[:10]

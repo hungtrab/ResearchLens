@@ -38,6 +38,11 @@ class RecommendationInput(BaseModel):
     limit: int = Field(default=12, ge=1, le=50)
 
 
+class LibraryGraphInput(BaseModel):
+    seeds: list[str] = Field(default_factory=list, max_length=10000)
+    suggestions: list[str] = Field(default_factory=list, max_length=50)
+
+
 def read_jsonl(path):
     return [json.loads(line) for line in path.read_text().split("\n") if line.strip()]
 
@@ -235,6 +240,13 @@ def create_app(data_dir=None, db_path=None):
             return engine().subgraph(paper_id, limit)
         except KeyError:
             raise HTTPException(404, "Paper not found")
+
+    @app.post("/api/library-graph")
+    def library_graph(body: LibraryGraphInput):
+        e = engine()
+        if any(p not in e.pos for p in [*body.seeds, *body.suggestions]):
+            raise HTTPException(422, "Unknown paper")
+        return e.library_graph(body.seeds, body.suggestions)
 
     @app.get("/api/stats")
     def stats():
