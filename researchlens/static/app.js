@@ -67,11 +67,11 @@ function authors(p) {
   return names.length > 2 ? names.slice(0, 2).join(', ') + ' et al.' : names.join(', ');
 }
 
-function paperItem(p, extra = '') {
+function paperItem(p, extra = '', rank = null) {
   const publication = p.venue === 'Unknown venue' ? '' : short(p.venue, 56);
   const venue = publication.includes(String(p.year)) ? publication : [publication, p.year].filter(Boolean).join(' ');
   return `<article class="paper">
-    <div class="paper-head"><h3>${paperLink(p.id, p.title, 200)}</h3>${saveButton(p.id)}</div>
+    <div class="paper-head"><h3>${rank ? `<span class="rank-badge">${rank}</span>` : ''}${paperLink(p.id, p.title, 200)}</h3>${saveButton(p.id)}</div>
     <p class="meta">${meta(esc(authors(p)), esc(venue))}</p>
     ${extra}
   </article>`;
@@ -119,7 +119,8 @@ function libraryPanel(onSearch) {
         `<button class="remove" data-save="${esc(p.id)}" aria-label="Remove ${esc(p.title)}">Remove</button>`}</li>`).join('')}</ol>`
       : '<p class="muted">Save a paper to get recommendations.</p>'}
     ${onSearch ? n ? `<a class="button panel-action" href="${href('library')}">See recommendations</a>` : '' :
-      `<div class="panel-actions"><a href="${href('search')}">Find papers</a>
+      `${n ? `<a class="button panel-action" href="${href('graph')}">See citation graph</a>` : ''}
+      <div class="panel-actions"><a href="${href('search')}">Find papers</a>
         ${n ? '<a href="/api/library/export?format=bibtex">Export BibTeX</a>' : ''}</div>`}`;
 }
 
@@ -285,8 +286,8 @@ function sameTitle(p) {
 
 function catalogItem(p) {
   const action = p.workspace_id
-    ? `<a class="button secondary" href="${href('paper', { id: p.workspace_id })}">Open in corpus</a>`
-    : `<button class="secondary" data-import="${esc(p.id)}">Import into corpus</button>`;
+    ? `<a class="button secondary catalog-action" href="${href('paper', { id: p.workspace_id })}">Open in corpus</a>`
+    : `<button class="secondary catalog-action" data-import="${esc(p.id)}">Import into corpus</button>`;
   return `<article class="paper">
     <div class="paper-head"><h3>${esc(p.title)}</h3>${action}</div>
     <p class="meta">${meta(esc(authors(p)), esc(p.venue), String(p.venue).includes(p.year) ? '' : p.year,
@@ -322,7 +323,7 @@ document.addEventListener('click', async event => {
       notify('Paper saved.');
       if (updateRecommendations) await updateRecommendations();
     } else {
-      button.outerHTML = `<a class="button secondary" href="${href('paper', { id: result.id })}">Open in corpus</a>`
+      button.outerHTML = `<a class="button secondary catalog-action" href="${href('paper', { id: result.id })}">Open in corpus</a>`
         + (result.warning ? `<p class="meta">${esc(result.warning)}</p>` : '');
     }
     stats = await api('/stats');
@@ -393,12 +394,14 @@ async function showLibrary(params, isCurrent) {
           <p>Save a paper to get recommendations based on your library.</p>
           <a class="button" href="${href('search')}">Find papers</a>
         </div><div class="results-heading"><h2>Popular papers</h2></div>`}
+        ${n ? '<div id="citation-map"></div>' : ''}
         <div id="recommendations"></div>
       </section>
       <aside class="library-panel" data-library-panel="library">${libraryPanel(false)}</aside>
     </div>`;
   const form = document.getElementById('options');
   const box = document.getElementById('recommendations');
+  const map = document.getElementById('citation-map');
   const jump = main.querySelector('.jump-to-saved');
   if (jump) jump.onclick = () => {
     const panel = main.querySelector('[data-library-panel]');
@@ -419,9 +422,10 @@ async function showLibrary(params, isCurrent) {
       const result = await api('/recommendations', { method: 'POST', body: JSON.stringify(body) });
       if (!isCurrent() || request !== ranking) return;
       const ranked = result.items.length
-        ? result.items.map(p => paperItem(p, result.cold_start ? '' : recommendationDetails(p))).join('')
+        ? result.items.map((p, i) => paperItem(p, result.cold_start ? '' : recommendationDetails(p), result.cold_start ? null : i + 1)).join('')
         : '<div class="empty"><h2>No recommendations with this method</h2><p>Choose a different method in Ranking options or save another paper.</p></div>';
       box.innerHTML = (result.notice ? `<p class="ranking-notice muted" role="status">${esc(result.notice)}</p>` : '') + ranked;
+      if (map) await citationMap(map, result.cold_start ? [] : result.items, () => isCurrent() && request === ranking);
     } catch (error) {
       if (!isCurrent() || request !== ranking) return;
       box.innerHTML = `<div class="empty"><p class="error">${esc(error.message)}</p><button class="secondary">Try again</button></div>`;
@@ -434,6 +438,33 @@ async function showLibrary(params, isCurrent) {
   };
   if (form) form.onchange = recommend;
   await recommend();
+}
+
+// The citation map above the list: how each numbered suggestion connects to the saved papers.
+let citationMapOpen = true;
+async function citationMap(container, items, stillCurrent) {
+  if (!items.length) { container.innerHTML = ''; return; }
+  let graph;
+  try {
+    graph = await api('/library-graph', { method: 'POST', body: JSON.stringify({ seeds: [...saved], suggestions: items.map(p => p.id) }) });
+  } catch {
+    if (stillCurrent()) container.innerHTML = '';
+    return;
+  }
+  if (!stillCurrent()) return;
+  // Without a single link the map would only repeat the list, and the notice above it already says why.
+  if (!graph.links.length) { container.innerHTML = ''; return; }
+  container.innerHTML = `
+    <details class="citation-map"${citationMapOpen ? ' open' : ''}>
+      <summary>Citation map</summary>
+      <p class="map-legend">A gray line joins a saved paper and a suggestion that other papers cite together, thicker
+        when more papers do. A dark line with an arrow is a direct citation. Hover a paper to see only its links, and
+        click it to open it.</p>
+      <svg class="library-map" role="img" aria-label="Citation links between the saved papers and the suggestions"></svg>
+    </details>`;
+  const details = container.querySelector('details');
+  details.ontoggle = () => { citationMapOpen = details.open; };
+  drawLibraryGraph(container.querySelector('svg'), graph, node => { location.hash = href('paper', { id: node.id }); });
 }
 
 function recommendationDetails(p) {
@@ -494,7 +525,6 @@ async function showPaper(params, isCurrent) {
         <p>${p.community.size > 1
           ? `In a Louvain community of ${fmt(p.community.size)} papers, named by its terms ${esc(p.community.terms.join(', '))}.`
           : 'No citation links in the corpus, so it forms a community of its own.'}</p>
-        <p><a href="${href('graph', { id: p.id })}">Show its citations in the graph</a></p>
         <details><summary>Keywords and topics</summary>
           <p>${p.keywords.map(k => esc(k.term)).join(', ') || 'No keywords available.'}</p>
           ${topics ? `<p>${topics}</p>` : ''}
@@ -508,19 +538,23 @@ async function showPaper(params, isCurrent) {
 // ---------- citation graph ----------
 
 async function showGraph(params, isCurrent) {
-  const id = params.get('id');
-  const graph = await api('/graph' + (id ? '?paper_id=' + encodeURIComponent(id) : ''));
+  const graph = await api('/graph?library=true&limit=80');
   if (!isCurrent()) return;
-  const focus = id ? graph.nodes.find(n => n.id === id) : null;
+  if (!graph.seeds.length) {
+    main.innerHTML = `<h1>Citation graph</h1>
+      <p class="lead">Save a paper first: the graph shows your saved papers and the papers they cite or that cite them.
+      <a href="${href('search')}">Find papers</a></p>`;
+    return;
+  }
   main.innerHTML = `
     <h1>Citation graph</h1>
-    <p class="lead">${focus
-      ? `${esc(focus.title)} and the papers it cites or that cite it, ${graph.nodes.length} papers.`
-      : `The ${graph.nodes.length} papers with the highest PageRank, out of ${fmt(graph.total_nodes)}.`}
-      Size shows PageRank, color shows the Louvain community, and an arrow points from the citing paper to the cited
-      paper. Click a paper to open it. ${focus ? `<a href="${href('graph')}">Show the whole corpus</a>` : ''}</p>
-    <svg id="network" class="network" viewBox="0 0 1000 520" role="img" aria-label="Citation graph"></svg>`;
-  drawGraph(document.getElementById('network'), graph, id, node => { location.hash = href('paper', { id: node.id }); });
+    <p class="lead">Your ${plural(graph.seeds.length, 'saved paper')}, outlined and named, with the papers they cite
+      or that cite them: ${graph.nodes.length} papers in all. A bigger circle has a higher PageRank, a color is a
+      Louvain community, and an arrow points from the citing paper to the cited one. Hover a paper to see its
+      citations, and click it to open it. <a href="${href('library')}">Back to the recommendations</a></p>
+    <svg id="network" class="network" viewBox="0 0 1000 560" role="img" aria-label="Citation graph"></svg>`;
+  drawGraph(document.getElementById('network'), graph, graph.seeds,
+    node => { location.hash = href('paper', { id: node.id }); });
 }
 
 // ---------- dashboard ----------
@@ -535,7 +569,7 @@ async function showDashboard(params, isCurrent) {
   const leaders = rows => '<ol>' + rows.map(r =>
     `<li>${paperLink(r.id, r.title, 80)} <span class="muted">${r.year || ''}</span></li>`).join('') + '</ol>';
   main.innerHTML = `
-    <h1>Dashboard</h1>
+    <h1>Statistics</h1>
     <div class="tiles">
       <div><b>${fmt(s.papers)}</b>papers in the workspace</div>
       <div><b>${fmt(s.edges)}</b>citations in the workspace</div>
@@ -593,9 +627,6 @@ async function route() {
     if (active) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  const tools = document.querySelector('.tool-menu');
-  tools.open = false;
-  tools.classList.toggle('active', Boolean(tools.querySelector('a.active')));
   window.scrollTo(0, 0);
   main.innerHTML = '<p class="muted" role="status">Loading…</p>';
   try {
@@ -609,15 +640,6 @@ async function route() {
   }
 }
 
-const toolMenu = document.querySelector('.tool-menu');
-document.addEventListener('click', event => {
-  if (!toolMenu.contains(event.target) || event.target.closest('.tool-links a')) toolMenu.open = false;
-});
-toolMenu.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !toolMenu.open) return;
-  toolMenu.open = false;
-  toolMenu.querySelector('summary').focus();
-});
 window.addEventListener('hashchange', route);
 refreshLibrary().then(route, error => {
   main.innerHTML = `<div class="empty"><h1>Could not load your library</h1><p class="error">${esc(error.message)}</p><button class="secondary">Reload page</button></div>`;

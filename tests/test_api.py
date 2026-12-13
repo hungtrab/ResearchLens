@@ -220,3 +220,31 @@ def test_a_suggestion_limits_cociting_evidence_to_three_newest_papers(app_config
     item = next(p for p in result["items"] if p["id"] == "P3")
     assert item["cociting_count"] == 4
     assert [c["paper_id"] for c in item["cociting"]] == ["P6", "P5", "P4"]
+
+
+def test_library_graph_links_saved_papers_and_suggestions(client):
+    graph = client.post("/api/library-graph", json={"seeds": ["P3", "P1"], "suggestions": ["P2", "P5"]}).json()
+    assert [(n["id"], n["role"], n["rank"]) for n in graph["nodes"]] == [
+        ("P3", "saved", None), ("P1", "saved", None), ("P2", "suggestion", 1), ("P5", "suggestion", 2)]
+    # P2 cites both saved papers; nothing cites P2 together with them, and P5 has no link at all.
+    assert graph["links"] == [dict(saved="P3", suggestion="P2", cociting=0, direct="cites_saved"),
+                              dict(saved="P1", suggestion="P2", cociting=0, direct="cites_saved")]
+    cocited = client.post("/api/library-graph", json={"seeds": ["P3"], "suggestions": ["P1"]}).json()
+    assert cocited["links"] == [dict(saved="P3", suggestion="P1", cociting=1, direct="cites_saved")]  # P2 cites both
+
+
+@pytest.mark.parametrize("body", [{"seeds": ["missing"]}, {"suggestions": ["missing"]}, {"suggestions": ["P1"] * 51}])
+def test_library_graph_validation(client, body):
+    assert client.post("/api/library-graph", json=body).status_code == 422
+
+
+def test_library_citation_graph_draws_the_saved_papers_and_their_neighbors(client):
+    assert client.get("/api/graph", params={"library": True}).json()["seeds"] == []
+    client.post("/api/library/P3")
+    graph = client.get("/api/graph", params={"library": True, "limit": 3}).json()
+    ids = [n["id"] for n in graph["nodes"]]
+    assert graph["seeds"] == ["P3"] and ids[0] == "P3" and len(ids) == 3
+    neighbors = {e["source"] for e in graph["edges"] if e["target"] == "P3"} | {
+        e["target"] for e in graph["edges"] if e["source"] == "P3"}
+    assert set(ids[1:]) <= neighbors
+    assert all({"pagerank", "community", "x", "y"} <= set(n) for n in graph["nodes"])

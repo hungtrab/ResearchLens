@@ -1,21 +1,25 @@
 {
   "files": {
     "Group05_Finalreport.pdf": {
-      "bytes": 1439808,
-      "sha256": "8d305361e61a766461ef278584bbcd1a431c0cb7acb411ebb7ce48f37599f255"
+      "bytes": 2534901,
+      "sha256": "541512df04c71583afc75216361fb4f3872e44c57d8b54d3d64dbaf014f00ae3"
     },
     "Group05_Slide.pdf": {
-      "bytes": 600142,
-      "sha256": "bcef6155d14e0e0faa46a71fe046c475eea7351821a1ae203281ce5fa4f8f5c4"
+      "bytes": 1474851,
+      "sha256": "e1f9dbf2b526df2aee474cf45e9a4b28acfad25c480703ac476df88166e41058"
+    },
+    "Group05_Slide_overleaf.zip": {
+      "bytes": 2079467,
+      "sha256": "3698c6b35df53dabdcb81e3faf79e95195b42001311a960229ad19728fe969ee"
     },
     "Group05_ProgressReport.pdf": {
       "bytes": 43713,
       "sha256": "760905262d7fca11931eb4c6bab254721f66ffe291364ab871a33af21ff17639"
     },
     "ResearchLens_Source.zip": {
-      "bytes": 13647988,
-      "sha256": "fa2e0c46e6d6755b8dd77f04c6095ac7ebd67505f38bc9fd8f1e9123e313fb3a"
+      "bytes": 20854148,
+      "sha256": "9780d96c91a149c2a5cd3eddffcb31b6d3d0cfb67bbc6acd4bdd909768f382d6"
     }
   },
-  "source_files": 132
+  "source_files": 153
 }

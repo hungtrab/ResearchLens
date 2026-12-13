@@ -38,6 +38,11 @@ class RecommendationInput(BaseModel):
     limit: int = Field(default=12, ge=1, le=50)
 
 
+class LibraryGraphInput(BaseModel):
+    seeds: list[str] = Field(default_factory=list, max_length=10000)
+    suggestions: list[str] = Field(default_factory=list, max_length=50)
+
+
 def read_jsonl(path):
     return [json.loads(line) for line in path.read_text().split("\n") if line.strip()]
 
@@ -184,6 +189,8 @@ def create_app(data_dir=None, db_path=None):
             "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
+        else:  # the page and its scripts: revalidate every time, so a browser never runs an old app.js
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
     def engine():
@@ -230,11 +237,23 @@ def create_app(data_dir=None, db_path=None):
                     cited_by=[e.summary(e.pos[r]) for r in e.graph.predecessors(pid)])
 
     @app.get("/api/graph")
-    def graph(paper_id: str | None = None, limit: int = Query(70, ge=1, le=200)):
+    def graph(request: Request, paper_id: str | None = None, library: bool = False,
+              limit: int = Query(70, ge=1, le=200)):
+        """The citation graph around one paper, around the saved papers (library=true) or of the whole corpus."""
         try:
+            if library:
+                return dict(engine().subgraph(limit=limit, seeds=app.state.store.saved(request.state.profile)),
+                            seeds=[p for p in app.state.store.saved(request.state.profile) if p in engine().pos])
             return engine().subgraph(paper_id, limit)
         except KeyError:
             raise HTTPException(404, "Paper not found")
+
+    @app.post("/api/library-graph")
+    def library_graph(body: LibraryGraphInput):
+        e = engine()
+        if any(p not in e.pos for p in [*body.seeds, *body.suggestions]):
+            raise HTTPException(422, "Unknown paper")
+        return e.library_graph(body.seeds, body.suggestions)
 
     @app.get("/api/stats")
     def stats():

@@ -28,6 +28,7 @@ llm_api/
 *.pdf
 !deliverables/*.pdf
 deliverables/*.zip
+!deliverables/Group05_Slide_overleaf.zip
 data/raw/
 data/scifact/
 data/conferences/raw/
@@ -39,3 +40,4 @@ HUST_THEME_BEAMER.zip
 template/
 
 webminingslide/
+.DS_Store

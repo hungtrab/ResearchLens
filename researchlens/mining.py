@@ -439,8 +439,16 @@ class MiningEngine:
                               cociting_count=len(evidence), cociting=self.with_titles(evidence)))
         return {"cold_start": False, "items": items}
 
-    def subgraph(self, pid=None, limit=70):
-        if pid:
+    def subgraph(self, pid=None, limit=70, seeds=None):
+        """The papers to draw in the citation graph: one paper and its neighbors, the saved papers and the papers
+        they cite or that cite them, or else the papers with the highest PageRank. Neighbors with a higher PageRank
+        come first."""
+        if seeds is not None:
+            seeds = [p for p in dict.fromkeys(seeds) if p in self.pos][:limit]
+            neighborhood = {n for s in seeds for n in (*self.graph.predecessors(s), *self.graph.successors(s))}
+            neighborhood -= set(seeds)
+            ids = seeds + sorted(neighborhood, key=lambda p: (-self.pagerank[p], p))[:limit - len(seeds)]
+        elif pid:
             if pid not in self.pos:
                 raise KeyError(pid)
             neighborhood = set(self.graph.predecessors(pid)) | set(self.graph.successors(pid))
@@ -468,6 +476,26 @@ class MiningEngine:
             "total_nodes": len(self.graph),
             "total_edges": self.graph.number_of_edges(),
         }
+
+    def library_graph(self, seeds, suggestions):
+        """How each suggestion connects to the saved papers: for every pair of a saved paper and a suggestion, the
+        number of papers that cite both and the direct citation between them, if any. Pairs with neither are left out."""
+        seeds = [p for p in dict.fromkeys(seeds) if p in self.pos]
+        shown = [p for p in dict.fromkeys(suggestions) if p in self.pos and p not in seeds]
+        citing = {p: set(self.graph.predecessors(p)) for p in seeds + shown}
+        links = []
+        for seed in seeds:
+            for paper in shown:
+                both = len(citing[seed] & citing[paper])
+                direct = ("saved_cites" if self.graph.has_edge(seed, paper)
+                          else "cites_saved" if self.graph.has_edge(paper, seed) else None)
+                if both or direct:
+                    links.append(dict(saved=seed, suggestion=paper, cociting=both, direct=direct))
+        nodes = [dict(id=p, title=self.by_id[p]["title"], year=self.by_id[p].get("year"), role="saved", rank=None)
+                 for p in seeds]
+        nodes += [dict(id=p, title=self.by_id[p]["title"], year=self.by_id[p].get("year"), role="suggestion",
+                       rank=i + 1) for i, p in enumerate(shown)]
+        return {"nodes": nodes, "links": links}
 
     def stats(self):
         connected = list(nx.weakly_connected_components(self.graph))
