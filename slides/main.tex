@@ -15,7 +15,7 @@
   \setmainfont{NotoSans}[Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
 \fi
 \usepackage{amsmath,array,booktabs,graphicx,tikz}
-\usetikzlibrary{positioning}
+\usetikzlibrary{positioning,arrows.meta}
 \def\slideContentLeftMargin{0.8cm}
 \def\slideContentRightMargin{0.8cm}
 \def\hustHeaderHeight{0.75cm}
@@ -44,6 +44,13 @@
 \newcommand{\slidenote}[1]{\par\vfill{\scriptsize\color{muted}#1\par}\vspace{.95cm}}
 \newcommand{\shotcaption}[1]{\par\vspace{.1cm}\raggedright{\scriptsize\color{muted}#1\par}}
 \newcommand{\gap}{\setlength{\itemsep}{5pt}}
+% Verdicts of a paired difference: its 95% interval above zero, below zero, or across it.
+\definecolor{good}{HTML}{2E7D32}
+\definecolor{bad}{HTML}{C62828}
+\newcommand{\verdict}[3]{{\setlength{\fboxsep}{2pt}\colorbox{#1}{\color{#2}\strut #3}}}
+\newcommand{\better}[1]{\verdict{good!16}{good}{\textbf{#1}}}
+\newcommand{\worse}[1]{\verdict{bad!14}{bad}{\textbf{#1}}}
+\newcommand{\tie}[1]{\verdict{ink!7}{muted}{#1}}
 \renewcommand{\hustTitleAlign}{\alignLeft}\renewcommand{\hustSubtitleAlign}{\alignLeft}
 \renewcommand{\hustAuthorAlign}{\alignLeft}\renewcommand{\hustInstAlign}{\alignLeft}
 \renewcommand{\titlePageTitleX}{.6cm}
@@ -93,32 +100,43 @@ Papers often cited together tend to be related: \textbf{cocitation}.
 
 % ====================== Problem ======================
 \begin{frame}{Problem and research questions}
-\begin{itemize}\gap
-\item \textbf{Input:} a small library of papers the student has read.
-\item \textbf{Output:} the ten papers of the corpus to read next, each with the evidence behind it.
+\begin{itemize}\setlength{\itemsep}{3pt}
+\item \textbf{Input:} the student's library: the few papers they have read and saved.
+\item \textbf{Output:} ten papers of the corpus to read next, each with its evidence.
 \item \textbf{Ground truth:} no reading logs exist, so a suggestion counts as correct if the researcher really cited it later.
 \item \textbf{RQ1.} Which single link signal best finds those citations: popularity, closeness in the graph, cocitation or a random walk?
 \item \textbf{RQ2.} Does combining the signals beat the best one: a fixed rule, a learned ranker or a large language model?
 \end{itemize}
-\slidenote{Project type: hybrid, a method with its evaluation and a working system.}
+\par\vspace{.3cm}
+\noindent\colorbox{hustprimary!8}{\parbox{\dimexpr\textwidth - 2\fboxsep}{\small
+\textbf{Project type: hybrid}, as the course defines it: a new \textbf{method} (RQ1 and RQ2, tested offline) and a \textbf{working system} (a web app that uses it).}}
 \end{frame}
 
-% ====================== Method ======================
-\begin{frame}{Data crawled from the web}
-\small\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{7.1cm}>{\raggedright\arraybackslash}p{3.4cm}@{}}\toprule
-\textbf{Source} & \textbf{How we collected it} & \textbf{Result}\\\midrule
-OpenAlex API & Eight topic queries, with references & 3,015 papers\\
-PeerRead & ICLR 2017 papers, linked on OpenAlex & 424 papers\\
-arXiv API & Titles of the 778 papers without abstract & 98 abstracts\\
-Conference sites & 31 HTML pages, 24 ACL XML files, AAAI & 132,097 papers\\\midrule
-Corpus & Merged and cleaned & \textbf{3,439 papers}\\\bottomrule
-\end{tabular}
-\normalsize
-\begin{itemize}\gap
-\item The corpus: 3,439 papers and 13,358 citation links; 63 records without authors dropped.
-\item No robots.txt rule blocks any of the 391 catalog pages.
-\end{itemize}
+\begin{frame}{Data: from the web to the corpus}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  srcbox/.style={draw=hustprimary,rounded corners=2pt,fill=hustprimary!8,align=left,text width=4.9cm,inner sep=3pt,minimum height=.8cm},
+  procbox/.style={draw=ink!50,rounded corners=2pt,fill=white,align=left,text width=3.4cm,inner sep=3pt,minimum height=.8cm},
+  outbox/.style={draw=hustprimary,rounded corners=2pt,fill=hustprimary,text=white,align=center,text width=2.9cm,inner sep=3pt,minimum height=1cm},
+  arr/.style={-stealth,thick,color=muted}]
+\node[srcbox] (oa) at (0,2.55) {\textbf{OpenAlex API}: 8 topic queries $\times$ 400 works, with their references $\to$ 3,015 papers};
+\node[srcbox] (pr) at (0,1.25) {\textbf{PeerRead}: ICLR 2017 paper list, titles matched on OpenAlex $\to$ 424 papers};
+\node[srcbox] (ax) at (0,-.05) {\textbf{arXiv API}: 778 papers without abstract searched by title $\to$ 98 abstracts};
+\node[srcbox] (cs) at (0,-1.55) {\textbf{Conference sites}: 8 venues, 2020 to 2026, from HTML lists, ACL XML and OpenAlex};
+\node[procbox] (mg) at (5.35,1.9) {\textbf{Merge and clean}: one record per paper; 63 records without authors dropped};
+\node[procbox] (rb) at (5.35,-1.55) {\textbf{Crawl politely}: robots.txt first, no PDF; none of 391 pages disallowed};
+\node[outbox] (co) at (9.65,1.9) {\textbf{Corpus}\\3,439 papers\\13,358 citation links};
+\node[outbox] (ca) at (9.65,-1.55) {\textbf{Catalog}\\132,097 papers\\full text search};
+\draw[arr] (oa.east) -- (mg.west);
+\draw[arr] (pr.east) -- (mg.west);
+\draw[arr] (mg) -- (co);
+\draw[arr] (ax.east) -| ([xshift=-5mm]co.south);
+\draw[arr] (cs) -- (rb);
+\draw[arr] (rb) -- (ca);
+\draw[arr,dashed] ([xshift=5mm]ca.north) -- node[right,align=left,color=ink]{import\\one paper} ([xshift=5mm]co.south);
+\end{tikzpicture}
+\par\vspace{.2cm}\raggedright\scriptsize
+\textbf{The 8 queries:} graph neural networks, information retrieval, recommender systems, sentiment analysis, large language models, deep learning, reinforcement learning, knowledge graphs.
 \end{frame}
 
 \begin{frame}{Method: rank the corpus with link signals}
@@ -139,12 +157,12 @@ Corpus & Merged and cleaned & \textbf{3,439 papers}\\\bottomrule
 \column{.55\textwidth}
 \footnotesize\renewcommand{\arraystretch}{1.3}
 \begin{tabular}{@{}l@{\quad}l@{}}\toprule
-\textbf{Signal} & \textbf{Favors papers that\dots}\\\midrule
-PageRank & everyone cites\\
-TF-IDF & share words with the library\\
+\textbf{One signal alone (RQ1)} & \textbf{Favors papers that\dots}\\\midrule
+Popularity (PageRank) & everyone cites\\
+Text similarity & share words with the library\\
 Personalized PageRank & sit close to the library\\
 Cocitation & are cited with a saved paper\\
-Random walk (P3) & the same, newer citers first\\\bottomrule
+Random walk, 3 steps & the same, newer citers first\\\bottomrule
 \end{tabular}
 \column{.42\textwidth}\centering
 \begin{tikzpicture}[font=\scriptsize,
@@ -189,19 +207,19 @@ Random walk (P3) & the same, newer citers first\\\bottomrule
 \par\vspace{.2cm}\raggedright\scriptsize
 \begin{itemize}\setlength{\itemsep}{3pt}
 \item Trained on 2,006 tasks from snapshots of the graph cut between 2010 and 2018.
-\item A logistic regression reads each signal and its rank among the candidates: 18 inputs, one weight each.
+\item Each signal enters twice, as its value and as its rank among the candidates: $9 \times 2 =$ 18 inputs, one weight each, in a logistic regression.
 \end{itemize}
 \column{.53\textwidth}
 \scriptsize\renewcommand{\arraystretch}{1.18}\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}r@{\;\;}l@{\;\;}l@{}}\toprule
 \multicolumn{3}{@{}l}{\small\textbf{Nine signals of a candidate}}\\\midrule
 1 & Cocitation & cited along with a saved paper\\
-2 & Random walk (P3) & saved $\to$ citer $\to$ it, newer first\\
+2 & Random walk, 3 steps & saved $\to$ citer $\to$ it, newer first\\
 3 & Personalized PageRank & close to the library\\
 4 & Cited by saved & saved papers that cite it\\
 5 & Cites saved & saved papers that it cites\\
 6 & Shared references & cites what the library cites\\\midrule
-7 & Content (TF-IDF) & same words as the library\\\midrule
+7 & Text similarity & same words as the library\\\midrule
 8 & Citation count & times the corpus cites it\\
 9 & Age & years since publication\\\bottomrule
 \end{tabular}
@@ -211,86 +229,110 @@ Random walk (P3) & the same, newer citers first\\\bottomrule
 
 % ====================== Results ======================
 \begin{frame}{Evaluation: hide real citations, then find them}
-\footnotesize\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.3cm}@{}}\toprule
-\textbf{Test} & \textbf{The library} & \textbf{To find} & \textbf{Size}\\\midrule
-1. Temporal split & two thirds of the references of a paper after 2020; graph frozen at 2020 & the other third & 214 papers\\
-2. Author history & what an author cited up to 2020 & what the author first cites after 2020 & 245 authors\\
-3. Random split & the other links of a paper & its 434 hidden links & 120 papers\\\midrule
-Papers of 2026 & as Test 1, on papers fetched after we published its protocol & the other third & 263 papers\\\bottomrule
-\end{tabular}
-\par\vspace{.35cm}
-\begin{columns}[T,onlytextwidth]
-\column{.42\textwidth}\centering
+\centering
 \begin{tikzpicture}[font=\scriptsize,
-  slot/.style={draw=ink!40,minimum width=.42cm,minimum height=.42cm,inner sep=0pt,text=muted},
-  hit/.style={slot,fill=hustprimary,draw=hustprimary,text=white}]
-\foreach \i in {1,...,10} \node[slot] at (.48*\i,0) {\i};
-\foreach \i in {1,4} \node[hit] at (.48*\i,0) {\i};
-\node[anchor=north,color=muted,align=center] at (2.64,-.3) {the ten suggestions; filled: a hidden paper};
+  head/.style={font=\footnotesize\bfseries,text=hustprimary,anchor=west},
+  num/.style={circle,fill=hustprimary,text=white,font=\scriptsize\bfseries,inner sep=1.5pt},
+  ref/.style={circle,minimum size=.34cm,inner sep=0pt,draw=hustprimary,fill=hustprimary},
+  hid/.style={circle,minimum size=.34cm,inner sep=0pt,draw=hustprimary,dashed,thick,fill=white,text=hustprimary},
+  slot/.style={draw=ink!35,minimum width=.27cm,minimum height=.27cm,inner sep=0pt,text=muted,font=\tiny},
+  hit/.style={slot,fill=hustprimary,draw=hustprimary,text=white},
+  bigarrow/.style={-{Stealth[length=7pt]},line width=2pt,color=hustprimary!35}]
+% 1. Hide
+\node[num] at (0,3.15) {1}; \node[head] at (.2,3.15) {Hide some citations};
+\node[draw=hustprimary,fill=hustprimary!8,rounded corners=2pt,inner sep=2.5pt] (p) at (1.6,2.4) {\textbf{a real paper or author}};
+\foreach \i in {0,...,3} \node[ref] (r\i) at (.25+.55*\i,1.25) {};
+\foreach \i in {4,5} \node[hid] (r\i) at (.25+.55*\i,1.25) {\textbf{?}};
+\foreach \i in {0,...,5} \draw[-stealth,color=ink!45] (p) -- (r\i);
+\draw[color=hustprimary] (.05,.95) -- (.05,.88) -- (2.1,.88) -- (2.1,.95);
+\node at (1.05,.6) {\textbf{kept}: the library};
+\draw[color=hustprimary,dashed] (2.35,.95) -- (2.35,.88) -- (3.2,.88) -- (3.2,.95);
+\node at (2.8,.6) {\textbf{hidden}};
+\draw[bigarrow] (3.55,1.7) -- (4.05,1.7);
+% 2. Rank
+\node[num] at (4.2,3.15) {2}; \node[head] at (4.4,3.15) {Rank the corpus};
+\node[draw=hustprimary,fill=hustprimary,text=white,rounded corners=2pt,align=center,inner sep=3pt,text width=3.1cm] (m) at (5.95,2.25)
+  {\textbf{ResearchLens}\\sees only the library};
+\foreach \i in {1,...,10} \node[slot] (t\i) at (4.15+.33*\i,1.25) {\i};
+\draw[-stealth,color=ink!45] (m) -- (5.95,1.45);
+\node at (5.95,.6) {its \textbf{top ten} suggestions};
+\draw[bigarrow] (7.75,1.7) -- (8.25,1.7);
+% 3. Score
+\node[num] at (8.45,3.15) {3}; \node[head] at (8.65,3.15) {Score with nDCG@10};
+\node[anchor=west,color=muted] at (8.35,2.6) {two papers hidden; blue = found};
+\foreach \y/\score/\say in {2.15/0.88/found early, 1.7/0.36/found late, 1.25/0/not found} {
+  \foreach \i in {1,...,10} \node[slot] at (8.2+.29*\i,\y) {\i};
+  \node[anchor=west] at (11.2,\y) {\textbf{\score}\ {\color{muted}\say}};
+}
+\foreach \i in {1,4} \node[hit] at (8.2+.29*\i,2.15) {\i};
+\foreach \i in {9,10} \node[hit] at (8.2+.29*\i,1.7) {\i};
+\node[anchor=west,align=left] at (8.35,.6) {found early counts more;\\1 = all at the top, 0 = none in the ten};
 \end{tikzpicture}
-\column{.55\textwidth}\footnotesize
-\textbf{nDCG@10}, from 0 to 1: higher when the hidden papers sit near the top of the ten.
-\par\vspace{.1cm}{\color{muted}Differences between methods: paired bootstrap over tasks, 95\% intervals.}
-\end{columns}
+\par\vspace{.25cm}\raggedright{\footnotesize\textbf{Four tests}}\par\vspace{.1cm}
+\begin{tikzpicture}[card/.style={fill=hustprimary!7,rounded corners=2pt,inner sep=4pt,anchor=north west,font=\scriptsize}]
+\node[card] at (0,0) {\parbox[t][1.55cm][t]{3.15cm}{\raggedright \textbf{Test 1, later paper:} hide one third of the references of a paper written after 2020. {\color{muted}214 papers}}};
+\node[card] at (3.6,0) {\parbox[t][1.55cm][t]{3.15cm}{\raggedright \textbf{Test 2, author:} from what an author cited up to 2020, find what they cite next. {\color{muted}245 authors}}};
+\node[card] at (7.2,0) {\parbox[t][1.55cm][t]{3.15cm}{\raggedright \textbf{Test 3, random:} hide random citation links of a paper. {\color{muted}434 links}}};
+\node[card] at (10.8,0) {\parbox[t][1.55cm][t]{3.15cm}{\raggedright \textbf{2026 papers:} Test 1 on papers fetched after we published its protocol. {\color{muted}263 papers}}};
+\end{tikzpicture}
 \end{frame}
-\begin{frame}{Results: nDCG@10}
-\centering\small\setlength{\tabcolsep}{8pt}\renewcommand{\arraystretch}{1.08}
+
+\begin{frame}{Results: nDCG@10, higher is better}
+\centering\footnotesize\setlength{\tabcolsep}{8pt}\renewcommand{\arraystretch}{0.95}
 \begin{tabular}{@{}lcccc@{}}\toprule
-Method & Test 1 & Test 2 & Test 3 & Papers of 2026\\\midrule
+{\color{muted}Single signals (RQ1)} & Test 1 & Test 2 & Test 3 & 2026 papers\\\midrule
 Popularity (PageRank) & 0.030 & 0.046 & 0.042 & 0.028 \\
-Content (TF-IDF) & 0.089 & 0.047 & 0.046 & 0.052 \\
+Text similarity & 0.089 & 0.047 & 0.046 & 0.052 \\
 Personalized PageRank & 0.141 & 0.050 & 0.171 & 0.112 \\
 Cocitation & 0.212 & 0.110 & \textbf{0.289} & 0.201 \\
-Random walk (P3, time weighted) & 0.256 & 0.135 & 0.236 & 0.195 \\\midrule
-Hybrid (content + PPR) & 0.138 & 0.050 & 0.068 & 0.085 \\
+Random walk, 3 steps, time weighted & 0.256 & 0.135 & 0.236 & 0.195 \\\midrule
+{\color{muted}Combinations (RQ2)} & & & & \\
+Text + personalized PageRank & 0.138 & 0.050 & 0.068 & 0.085 \\
 Rank fusion & 0.230 & 0.115 & 0.262 & 0.197 \\
 Learning to rank & \textbf{0.272} & \textbf{0.154} & 0.244 & \textbf{0.236} \\\bottomrule
 \end{tabular}
-\par\raggedright\vspace{.15cm}
-\begin{itemize}\setlength{\itemsep}{2pt}
-\item \textbf{RQ1:} citation signals beat popularity and text; cocitation and the walk lead.
-\item \textbf{RQ2:} learning to rank is best on Tests 1, 2 and 2026; cocitation on Test 3.
-\end{itemize}
-\end{frame}
-
-\begin{frame}{Which differences hold}
-\centering\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.0}
-\begin{tabular}{@{}lcccc@{}}\toprule
-Paired difference in nDCG@10 & Test 1 & Test 2 & Test 3 & 2026\\\midrule
-Random walk $-$ cocitation & \textbf{+0.044} & \textbf{+0.025} & \textbf{$-$0.053} & $-$0.006 \\
- & \ci{0.019, 0.070} & \ci{0.009, 0.042} & \ci{$-$0.084, $-$0.025} & \ci{$-$0.030, 0.017} \\[3pt]
-Rank fusion $-$ hybrid & \textbf{+0.092} & \textbf{+0.065} & \textbf{+0.194} & \textbf{+0.112} \\
- & \ci{0.067, 0.118} & \ci{0.044, 0.087} & \ci{0.163, 0.227} & \ci{0.087, 0.137} \\[3pt]
-Learning to rank $-$ random walk & +0.016 & \textbf{+0.018} & +0.008 & \textbf{+0.042} \\
- & \ci{$-$0.006, 0.039} & \ci{0.005, 0.033} & \ci{$-$0.025, 0.042} & \ci{0.016, 0.067} \\[3pt]
-Learning to rank $-$ rank fusion & \textbf{+0.042} & \textbf{+0.038} & $-$0.018 & \textbf{+0.039} \\
- & \ci{0.022, 0.063} & \ci{0.025, 0.053} & \ci{$-$0.053, 0.017} & \ci{0.015, 0.063} \\[3pt]
-\bottomrule
-\end{tabular}
-\par\raggedright\vspace{.15cm}
-\begin{itemize}\setlength{\itemsep}{2pt}
-\item Bold: the 95\% paired bootstrap interval excludes zero.
-\item On the papers of 2026, learning to rank beats both the walk and rank fusion.
+\par\raggedright\vspace{.1cm}\footnotesize
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item \textbf{RQ1, best single signal:} the 3-step walk on Tests 1 and 2, cocitation on Test 3; both far above popularity and text.
+\item \textbf{RQ2, combining:} learning to rank is best on Tests 1, 2 and 2026; cocitation on Test 3.
 \end{itemize}
 \end{frame}
 
 \begin{frame}{Can a language model rank better?}
-\centering\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.05}
+\centering\footnotesize\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.1}
 \begin{tabular}{@{}lrrrr@{}}\toprule
-Same 100 candidates from rank fusion & Test 1 & Test 2 & Test 3 & Time\\\midrule
+nDCG@10 & Test 1 & Test 2 & Test 3 & Time per request\\\midrule
 Rank fusion order & 0.230 & 0.115 & 0.262 & 19 ms \\
-Learning to rank & 0.273 & 0.153 & 0.252 & 24 ms \\
+Learning to rank & 0.272 & 0.154 & 0.244 & 24 ms \\
 \midrule
-SLM, Qwen2.5 1.5B, one paper at a time & 0.119 & 0.059 & 0.078 & 25.84 s \\
-LLM, GLM 5.3 Flash, with citation evidence & 0.280 & 0.128 & 0.330 & 122.21 s \\
-\bottomrule
+Small language model (Qwen2.5 1.5B) & 0.119 & 0.059 & 0.078 & 25.84 s \\
+Large language model (GLM 5.3 Flash) & 0.280 & 0.128 & 0.330 & 122.21 s \\
+\midrule
+Large model vs learning to rank & \tie{+0.008} & \worse{$-$0.026} & \better{+0.086} & \\\bottomrule
 \end{tabular}
-\par\raggedright\vspace{.15cm}
-\begin{itemize}\setlength{\itemsep}{3pt}
-\item The LLM sees each candidate with the papers that cite it together with a saved paper.
-\item Its differences from learning to rank are +0.008, $-$0.025 and +0.078. It wins on Test 3 and loses on Test 2.
-\item Rule fixed in advance: a model must beat learning to rank on two of three tests. None did.
+\par\raggedright\vspace{.12cm}\small
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item Top rows as on slide 8; the models reorder the first 100 candidates.
+\item The large model sees the citation evidence of each candidate. It wins on Test 3 and loses on Test 2.
+\item Rule fixed in advance: clearly beat learning to rank on two of three tests. None did, and the large model is about 5,000 times slower.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Ablation: papers that nobody cites yet}
+\centering\footnotesize\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Hidden paper cited by & Tasks & \multicolumn{2}{c}{In the candidates} & \multicolumn{2}{c}{nDCG@10}\\\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+\ldots\ papers at the cut & & without & with & without & with\\\midrule
+none & 310 & 39.8\% & 41.4\% & 0.009 & 0.012 \\
+1 to 5 & 260 & 62.9\% & 64.9\% & 0.082 & 0.080 \\
+more than 5 & 403 & 82.0\% & 82.5\% & 0.221 & 0.220 \\\midrule
+all & 500 & 63.7\% & 64.8\% & 0.148 & 0.150 \\\bottomrule
+\end{tabular}
+\par\raggedright\vspace{.08cm}\footnotesize
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item Corpus grown with the conference catalog to 100,486 papers, graph cut at 2025; 500 papers of 2026, a third of their references hidden.
+\item Learning to rank without and with a tenth signal, bibliographic coupling: shared references with a saved paper.
+\item A paper not yet cited is almost never found. Coupling adds a few candidates; every 95\% interval of the nDCG@10 difference contains zero.
 \end{itemize}
 \end{frame}
 
@@ -338,7 +380,7 @@ LLM, GLM 5.3 Flash, with citation evidence & 0.280 & 0.128 & 0.330 & 122.21 s \\
 \begin{frame}{Conclusion}
 \begin{itemize}\gap
 \item \textbf{RQ1:} citation links, not popularity or text, best find what researchers cite next.
-\item \textbf{RQ2:} Learning to rank beats rank fusion on Tests 1 and 2 in 24~ms, and the walk on Test 2 and on the papers of 2026. An LLM needs 122~s per request and does not beat it.
+\item \textbf{RQ2:} Learning to rank beats rank fusion on Tests 1 and 2 in 24~ms, and the walk on Test 2 and on the papers of 2026. A large language model needs 122~s per request and does not beat it.
 \item \textbf{System:} a web app on a laptop CPU that searches the corpus, the catalog and arXiv, recommends, explains each suggestion and draws the citation graph.
 \item \textbf{Limits:} no user study, so citations stand in for reading; a new paper that nobody cites yet ranks low.
 \item \textbf{Code and results:} \href{\RepoURL}{github.com/hungtrab/ResearchLens} and its \href{\ResultsURL}{RESULTS.md}

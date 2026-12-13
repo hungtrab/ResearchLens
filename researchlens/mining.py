@@ -14,10 +14,10 @@ from sklearn.preprocessing import normalize
 
 from researchlens import embedding
 from researchlens.catalog import title_key
-from researchlens.ltr import SIGNALS
+from researchlens.ltr import COUPLING_SIGNALS
 
 TOKEN = re.compile(r"(?u)\b[a-zA-Z][a-zA-Z0-9_-]+\b")
-RECOMMEND_METHODS = ("ltr", "walk", "cocitation", "fusion", "hybrid", "ppr", "content", "popular")
+RECOMMEND_METHODS = ("ltr", "walk", "cocitation", "coupling", "fusion", "hybrid", "ppr", "content", "popular")
 PPR_METHODS = ("ltr", "fusion", "hybrid", "ppr")  # personalized PageRank is the slow step; only these read it
 SEARCH_METHODS = ("bm25_embedding", "embedding", "bm25", "tfidf", "pagerank")
 RRF_K = 60
@@ -122,7 +122,7 @@ def plural(n, word):
 
 def ltr_reason(score, row):
     """The model's score and the signals a reader can check. The score is not a calibrated probability."""
-    signal = dict(zip(SIGNALS, row))
+    signal = dict(zip(COUPLING_SIGNALS, row))
     cociting = round(math.expm1(signal["cocitation"]))  # the signal is log(1 + count)
     cited_by_saved, cites_saved = int(signal["cited_by_saved"]), int(signal["cites_saved"])
     parts = [f"cited together with a saved paper by {plural(cociting, 'paper')}"] if cociting else []
@@ -132,7 +132,7 @@ def ltr_reason(score, row):
         parts.append(f"cites {plural(cites_saved, 'saved paper')}")
     if not (cociting or cited_by_saved or cites_saved):  # no graph evidence: show what the score rests on instead
         shared = round(math.expm1(signal["shared_references"]))
-        if shared:
+        if shared and not signal.get("bibliographic_coupling"):
             parts.append(f"shares references with the saved papers {plural(shared, 'time')}")
         parts.append(f"title and abstract similarity {signal['content']:.2f} of the best")
     parts.append(f"{plural(int(signal['age']), 'year')} old")
@@ -176,6 +176,19 @@ class MiningEngine:
         edges = [(self.pos[a], self.pos[b]) for a, b in self.graph.edges]
         rows, cols = zip(*edges) if edges else ((), ())
         self.links = sp.csr_matrix((np.ones(len(edges)), (rows, cols)), shape=(n, n))  # links[q, c]: q cites c
+        self.incoming = np.asarray(self.links.sum(axis=0)).ravel()
+        self.outgoing = np.asarray(self.links.sum(axis=1)).ravel()
+        self.transition = normalize(self.links, norm="l1").T.tocsr()
+        self.dangling = self.outgoing == 0
+        ref_ids = {}
+        columns, offsets = [], [0]
+        for paper in papers:
+            columns.extend(ref_ids.setdefault(ref, len(ref_ids)) for ref in dict.fromkeys(paper.get("references", []))
+                           if ref != paper["id"])
+            offsets.append(len(columns))
+        self.reference_vectors = normalize(sp.csr_matrix(
+            (np.ones(len(columns)), columns, offsets), shape=(n, len(ref_ids)))) if ref_ids else None
+        self.reference_postings = self.reference_vectors.T.tocsr() if ref_ids else None
         self.years = np.array([p.get("year") or 0 for p in papers], dtype=float)
         known_years = self.years[self.years > 0]
         self.years[self.years == 0] = float(np.median(known_years)) if len(known_years) else 0.0
@@ -314,8 +327,8 @@ class MiningEngine:
         paper of the corpus, so recent citing papers count most."""
         start = np.zeros(len(self.ids))
         start[[self.pos[s] for s in seeds]] = 1
-        cited_by = np.maximum(np.asarray(self.links.sum(axis=0)).ravel(), 1)
-        references = np.maximum(np.asarray(self.links.sum(axis=1)).ravel(), 1)
+        cited_by = np.maximum(self.incoming, 1)
+        references = np.maximum(self.outgoing, 1)
         citing = (self.links @ (start / cited_by)) * 0.5 ** ((self.years.max() - self.years) / half_life)
         return self.links.T @ (citing / references)
 
@@ -328,15 +341,52 @@ class MiningEngine:
     def ppr_scores(self, seeds, eligible):
         """Personalized PageRank that restarts at the saved papers, scaled so the best candidate that is not saved
         scores 1."""
-        personalization = {pid: 1 / len(seeds) if pid in seeds else 0 for pid in self.ids}
-        ppr = nx.pagerank(self.graph, alpha=0.85, personalization=personalization, max_iter=300, tol=1e-9)
-        graph = np.array([ppr[pid] for pid in self.ids])
-        return graph / (graph[eligible].max(initial=0) or 1)
+        n = len(self.ids)
+        restart = np.zeros(n)
+        restart[[self.pos[s] for s in seeds]] = 1
+        restart /= restart.sum()
+        graph = np.full(n, 1 / n)
+        for _ in range(300):
+            previous = graph
+            graph = 0.85 * (self.transition @ previous) + (0.85 * previous[self.dangling].sum() + 0.15) * restart
+            if np.abs(graph - previous).sum() < n * 1e-9:
+                return graph / (graph[eligible].max(initial=0) or 1)
+        raise nx.PowerIterationFailedConvergence(300)
+
+    def coupling_scores(self, seeds):
+        """Maximum cosine between a paper's binary reference vector and any saved paper's vector."""
+        scores = np.zeros(len(self.ids))
+        if self.reference_vectors is not None:
+            for seed in set(seeds):
+                matches = self.reference_vectors.getrow(self.pos[seed]) @ self.reference_postings
+                np.maximum.at(scores, matches.indices, matches.data)
+        scores[[self.pos[seed] for seed in seeds]] = 0
+        return scores.clip(max=1)
+
+    def coupling_evidence(self, pid, seeds):
+        refs = set(self.by_id[pid].get("references", [])) - {pid}
+        best_score, best_seed, best_shared = 0.0, None, set()
+        for seed in sorted(seeds):
+            saved = set(self.by_id[seed].get("references", [])) - {seed}
+            shared = refs & saved
+            if shared:
+                score = len(shared) / math.sqrt(len(refs) * len(saved))
+                if score > best_score:
+                    best_score, best_seed, best_shared = score, seed, shared
+        if best_seed is None:
+            return None
+        community = self.communities[pid]
+        return dict(score=best_score, seed_id=best_seed, seed_title=self.by_id[best_seed]["title"],
+                    shared_count=len(best_shared),
+                    shared_references=[dict(id=ref, title=self.by_id.get(ref, {}).get("title"))
+                                       for ref in sorted(best_shared, key=lambda ref: (ref not in self.pos, ref))[:5]],
+                    shared_community=community if community == self.communities[best_seed] else None)
 
     def base_scores(self, seeds):
         """What learning to rank reads: content similarity, personalized PageRank, the walk score and the papers that
         cite each candidate together with a saved paper."""
-        eligible = np.array([pid not in set(seeds) for pid in self.ids])
+        eligible = np.ones(len(self.ids), dtype=bool)
+        eligible[[self.pos[seed] for seed in seeds]] = False
         return (self.content_scores(seeds, eligible), self.ppr_scores(seeds, eligible), self.walk_scores(seeds),
                 self.cociting_papers(seeds))
 
@@ -382,8 +432,10 @@ class MiningEngine:
             order = np.argsort(-self.pr, kind="stable")[:limit]
             return {"cold_start": True, "items": [dict(self.summary(i, float(self.pr[i])), reason=reason) for i in order]}
 
-        eligible = np.array([pid not in seeds for pid in self.ids])
-        content, walk = self.content_scores(seeds, eligible), self.walk_scores(seeds)
+        eligible = np.ones(len(self.ids), dtype=bool)
+        eligible[[self.pos[seed] for seed in seeds]] = False
+        content = self.content_scores(seeds, eligible) if method != "coupling" else np.zeros(len(self.ids))
+        walk = self.walk_scores(seeds) if method in {"walk", "ltr"} else np.zeros(len(self.ids))
         cociting = self.cociting_papers(seeds)
         ppr = self.ppr_scores(seeds, eligible) if method in PPR_METHODS else np.zeros(len(self.ids))
         hybrid = 0.7 * content + 0.3 * ppr
@@ -399,6 +451,7 @@ class MiningEngine:
             order = self.mmr_select(eligible_ranking(scores, eligible), scores, limit, diversity)
         else:
             scores = {"popular": unit(self.pr), "content": content, "ppr": ppr, "hybrid": hybrid, "walk": walk,
+                      "coupling": self.coupling_scores(seeds) if method == "coupling" else None,
                       "ltr": np.zeros(len(self.ids))}[method]
             signals = {}
             if method == "ltr":
@@ -408,6 +461,8 @@ class MiningEngine:
                 eligible &= np.isin(np.arange(len(self.ids)), list(signals))
             if method == "walk":  # only papers the walk reaches
                 eligible &= walk > 0
+            if method == "coupling":
+                eligible &= scores > 0
             order = self.mmr_select(eligible_ranking(scores, eligible), scores, limit, diversity)
 
         seed_terms = set(tokens(" ".join(self.texts[self.pos[s]] for s in seeds)))
@@ -431,12 +486,22 @@ class MiningEngine:
                 reason = f"Hybrid rank {hybrid_rank[i]} and {cocited}, merged by reciprocal rank fusion."
             if method == "ltr":
                 reason = ltr_reason(scores[i], signals[i])
+            coupling = self.coupling_evidence(pid, seeds) if method in {"ltr", "coupling"} else None
+            if coupling:
+                explanation = (f"Shares {plural(coupling['shared_count'], 'reference')} with "
+                               f"\"{coupling['seed_title']}\" (bibliographic coupling {coupling['score']:.3f}).")
+                reason = f"{reason} {explanation}" if reason else explanation
+                if coupling["shared_community"] is not None:
+                    reason += " Both papers are in the same citation-graph research community."
             if words and method in {"content", "hybrid", "fusion"}:
                 reason += " Shared terms: " + ", ".join(words) + "."
             if diversity:
                 reason += f" Reranked for diversity with weight {diversity:g}."
-            items.append(dict(self.summary(i, float(scores[i])), reason=reason, shared_terms=words,
-                              cociting_count=len(evidence), cociting=self.with_titles(evidence)))
+            item = dict(self.summary(i, float(scores[i])), reason=reason, shared_terms=words,
+                        cociting_count=len(evidence), cociting=self.with_titles(evidence))
+            if coupling:
+                item["bibliographic_coupling"] = coupling
+            items.append(item)
         return {"cold_start": False, "items": items}
 
     def subgraph(self, pid=None, limit=70, seeds=None):

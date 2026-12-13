@@ -1,38 +1,69 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[10pt,twocolumn,a4paper]{article}
+% Laid out like the ICML template: two columns of 3.25 in on a 6.75 x 9 in text block, Times, a running title,
+% numbered sections in bold, captions in small type, author and year citations.
 \usepackage{fontspec}
-\setmainfont{Latin Modern Roman}
-\setsansfont{Latin Modern Sans}
+\setmainfont{TeX Gyre Termes}
+\setsansfont{TeX Gyre Heros}
 \setmonofont{Latin Modern Mono}
-\usepackage[margin=2.2cm]{geometry}
+\usepackage[a4paper,textwidth=6.75in,textheight=9in,columnsep=0.25in,headsep=0.2in,headheight=12pt,centering]{geometry}
 \usepackage{graphicx,booktabs,tabularx,array,amsmath,amssymb}
 \usepackage{caption,subcaption,float,placeins,enumitem}
-\usepackage[titles]{tocloft}
-\usepackage{multicol}
-\setlength{\cftbeforesecskip}{3pt}
-\usepackage[numbers,sort&compress]{natbib}
-\renewcommand{\bibfont}{\footnotesize}
-\setlength{\bibsep}{0pt}
+\usepackage[round]{natbib}
+\renewcommand{\bibfont}{\small}
+\setlength{\bibsep}{2pt}
 \usepackage{url}
-\def\UrlBreaks{\do\/}
+\def\UrlBreaks{\do\/\do-\do.\do\_}
 \usepackage[hidelinks,unicode]{hyperref}
 \usepackage{doi}
 \urlstyle{same}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 \input{metadata.tex}
-\captionsetup{font=small}
-\setlength{\emergencystretch}{2em}
+\captionsetup{font=small,labelsep=period,skip=4pt}
+\setlength{\emergencystretch}{3em}
 \renewcommand{\topfraction}{0.85}
 \renewcommand{\bottomfraction}{0.6}
 \renewcommand{\textfraction}{0.12}
 \renewcommand{\floatpagefraction}{0.9}
-\setlist{itemsep=2pt,topsep=3pt}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\dblfloatpagefraction}{0.9}
+\setcounter{dbltopnumber}{3}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.5em}
 \graphicspath{{../artifacts/figures/}{../artifacts/screenshots/}}
 \hypersetup{pdftitle={ResearchLens: Recommending What to Read Next from a Library of Saved Papers},pdfauthor={Group 5: Vu Thuong Tin, Tran Quang Hung, Dinh Quoc Bao, Chu Anh Duc}}
+% \fig takes one column, \figwide both.
 \newcommand{\fig}[4]{\begin{figure}[htbp]\centering\includegraphics[width=#2\linewidth]{#1}\caption{#3}\label{#4}\end{figure}}
+\newcommand{\figwide}[4]{\begin{figure*}[tbp]\centering\includegraphics[width=#2\textwidth]{#1}\caption{#3}\label{#4}\end{figure*}}
+
+\makeatletter
+% Sections as in ICML: "1. Introduction" in large bold, "1.1. Protocol" in bold, run in paragraphs in bold.
+\renewcommand{\@seccntformat}[1]{\csname the#1\endcsname.\quad}
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{-1.6ex \@plus -0.5ex \@minus -.2ex}{0.9ex \@plus .2ex}{\large\bfseries\raggedright}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}{-1.4ex \@plus -0.5ex \@minus -.2ex}{0.6ex \@plus .2ex}{\normalsize\bfseries\raggedright}}
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}{0.8ex \@plus 0.3ex}{-1em}{\normalsize\bfseries}}
+% The running title above a rule, and the page number below, on every page after the cover.
+\def\ps@icml{\def\@oddhead{\vbox{\hbox to\textwidth{\hfil\small\bfseries ResearchLens: Recommending What to Read Next from a Library of Saved Papers\hfil}\vskip 3pt\hrule height 1pt}}%
+  \let\@evenhead\@oddhead\def\@oddfoot{\hfil\small\thepage\hfil}\let\@evenfoot\@oddfoot}
+% The first page of the paper has no running title, as in ICML.
+\def\ps@icmlfirst{\let\@oddhead\@empty\let\@evenhead\@empty\def\@oddfoot{\hfil\small\thepage\hfil}\let\@evenfoot\@oddfoot}
+\makeatother
+% The title block of ICML: the title between two rules, the authors, their affiliation.
+\newcommand{\icmltitleblock}{%
+  \vspace*{0.05in}\hrule height 1pt\vskip 0.25in
+  {\centering\Large\bfseries ResearchLens: Recommending What to Read Next\\from a Library of Saved Papers\par}
+  \vskip 0.22in\hrule height 1pt\vskip 0.2in
+  {\centering\bfseries Vu Thuong Tin \quad Tran Quang Hung \quad Dinh Quoc Bao \quad Chu Anh Duc\par}
+  \vskip 0.06in
+  {\centering\small \TeamName, \CourseName, semester \Semester, Hanoi University of Science and Technology\\
+   Instructor: \Instructor\par}
+  \vskip 0.3in}
+\renewenvironment{abstract}{\centerline{\large\bfseries Abstract}\vspace{0.6ex}\begin{list}{}{\leftmargin=0.25in\rightmargin=0.25in\listparindent=0pt\itemindent=0pt\parsep=4pt\topsep=0pt}\item\relax}{\end{list}\vspace{1ex}}
 
 \begin{document}
 \begin{titlepage}
+\thispagestyle{empty}
 \centering
 \includegraphics[width=12cm]{images/hust-logo.png}\par
 \vspace{0.8cm}
@@ -58,6 +89,8 @@ Members: & Vu Thuong Tin, 20230091\\
 {\large Hanoi, \ReportDate\par}
 \end{titlepage}
 
+\twocolumn[\icmltitleblock]
+\pagestyle{icml}\thispagestyle{icmlfirst}
 \begin{abstract}
 Finding the next relevant paper to read can be hard when a reader explores an unfamiliar research topic. We present ResearchLens, a paper recommendation system that ranks candidate papers for a user's library of saved papers and shows the citation evidence behind each suggestion. Recommendations are drawn from a corpus of 3,439 papers on artificial intelligence and machine learning, connected by 13,358 citation links between corpus papers and collected through the OpenAlex API. A separate catalog of 132,097 conference papers, built by a crawler of official conference websites, supports search and import, and an arXiv crawler supplies missing abstracts.
 
@@ -66,21 +99,17 @@ We formulate paper recommendation as a problem of implicit feedback, in which ci
 \medskip\noindent\textbf{Keywords.} paper recommendation, citation analysis, implicit feedback, random walks, learning to rank, web mining.
 \end{abstract}
 
-\makeatletter
-\section*{\contentsname}
-{\footnotesize\setlength{\parskip}{0pt}\begin{multicols}{2}\@starttoc{toc}\end{multicols}}
-\makeatother
 
 \section{Introduction}
 Literature exploration often begins with a small collection of papers found through academic search engines, surveys or the references of known papers. Finding further relevant work then requires new queries and the inspection of many search results, which is harder when the reader does not yet know the terminology of the field. A collection of saved papers offers another starting point, because both the text of these papers and their citation relationships point to related research.
 
 We present ResearchLens, a paper recommendation system that takes a collection of saved papers as input, ranks the remaining papers of its recommendation corpus and returns the ten highest scoring ones. When the citation graph holds evidence for a suggestion, the system shows the direct citations between the suggestion and the saved papers and the papers that cite both the suggestion and a saved paper. Figure~\ref{fig:recommendations} shows the recommendation interface.
 
-\fig{recommendations}{0.77}{Recommendations of ResearchLens for a library of three papers on graph neural networks. The citation map relates the saved papers to the suggestions through cocitation and direct citations. Each suggestion shows the score of the learning to rank model and the supporting citation evidence that the graph holds for it.}{fig:recommendations}
+\fig{recommendations}{1}{Recommendations of ResearchLens for a library of three papers on graph neural networks. The citation map relates the saved papers to the suggestions through cocitation and direct citations. Each suggestion shows the score of the learning to rank model and the supporting citation evidence that the graph holds for it.}{fig:recommendations}
 
-ResearchLens applies techniques from web crawling, structured data extraction, information retrieval, link analysis and recommender systems \citep{liu2011}, and Table~\ref{tab:liu} relates them to the chapters of the course textbook. Bibliographic data are collected through the OpenAlex and arXiv APIs and from the official paper lists of conferences. Citation relationships form a directed graph, which we analyze with PageRank, HITS and cocitation. Following McNee et al.\ \citep{mcnee2002}, we model citations as implicit feedback: citing papers play the role of users, cited papers the role of items, and each observed citation is a positive interaction. This formulation lets us apply collaborative filtering and graph based recommendation methods to citation data. The project uses no interaction logs of real readers; citations provide the implicit feedback these methods need.
+ResearchLens applies techniques from web crawling, structured data extraction, information retrieval, link analysis and recommender systems \citep{liu2011}, and Table~\ref{tab:liu} relates them to the chapters of the course textbook. Bibliographic data are collected through the OpenAlex and arXiv APIs and from the official paper lists of conferences. Citation relationships form a directed graph, which we analyze with PageRank, HITS and cocitation. Following \citet{mcnee2002}, we model citations as implicit feedback: citing papers play the role of users, cited papers the role of items, and each observed citation is a positive interaction. This formulation lets us apply collaborative filtering and graph based recommendation methods to citation data. The project uses no interaction logs of real readers; citations provide the implicit feedback these methods need.
 
-\begin{table}[htbp]\centering\footnotesize
+\begin{table*}[tbp]\centering\footnotesize
 \caption{Chapters of Liu's textbook \citep{liu2011} and how ResearchLens applies them.}\label{tab:liu}
 \begin{tabularx}{\linewidth}{@{}P{4.4cm}L@{}}\toprule
 Chapter & Application in ResearchLens\\\midrule
@@ -92,7 +121,7 @@ Chapter & Application in ResearchLens\\\midrule
 10 Information integration & Normalization of records from all sources, record matching and deduplication\\
 12 Web usage mining & Recommendation methods for implicit feedback applied to citations, without reader interaction logs\\\bottomrule
 \end{tabularx}
-\end{table}
+\end{table*}
 
 \paragraph{Problem definition.} Let $G = (V, E)$ be a directed citation graph, where $V$ is the set of available papers and $E$ the set of citations between them. Given a collection of saved papers $S \subseteq V$, a method computes a score $f(c, S, G)$ for every candidate $c \in V \setminus S$ and returns the ten candidates with the highest scores. In the temporal evaluations, $G$ holds only the papers published up to the cut year, so a candidate is never newer than the cut (Section~\ref{sec:eval}).
 
@@ -115,15 +144,15 @@ The recommendation methods of the system do not use generative language models, 
 Appendix~\ref{app:scope} compares the delivered system with the project proposal and lists the changes since the progress report.
 
 \section{Related work}\label{sec:related}
-\paragraph{Research paper recommendation.} Collaborative filtering generates recommendations from patterns in observed interactions between users and items. Item based collaborative filtering estimates the similarity of items from these interactions and recommends items related to those a user has interacted with \citep{sarwar2001}. Content based filtering compares the features of items with a representation of the user's preferences, and hybrid recommender systems combine several approaches \citep{burke2002}. In ResearchLens, the content features come from titles and abstracts and the collaborative signals from citations. McNee et al.\ \citep{mcnee2002} applied collaborative filtering to citation recommendation by treating citing papers as users, cited papers as items and citations as interactions; ResearchLens takes over this formulation. Strohman et al.\ \citep{strohman2007} combined textual similarity and citation information to recommend references for a manuscript. ResearchLens differs in its input, a collection of saved papers instead of the text of a manuscript. Beel et al.\ \citep{beel2016} surveyed more than 200 publications on research paper recommendation and found offline evaluation to be the most common approach, although offline experiments cannot establish the usefulness of recommendations to real readers.
+\paragraph{Research paper recommendation.} Collaborative filtering generates recommendations from patterns in observed interactions between users and items. Item based collaborative filtering estimates the similarity of items from these interactions and recommends items related to those a user has interacted with \citep{sarwar2001}. Content based filtering compares the features of items with a representation of the user's preferences, and hybrid recommender systems combine several approaches \citep{burke2002}. In ResearchLens, the content features come from titles and abstracts and the collaborative signals from citations. \citet{mcnee2002} applied collaborative filtering to citation recommendation by treating citing papers as users, cited papers as items and citations as interactions; ResearchLens takes over this formulation. \citet{strohman2007} combined textual similarity and citation information to recommend references for a manuscript. ResearchLens differs in its input, a collection of saved papers instead of the text of a manuscript. \citet{beel2016} surveyed more than 200 publications on research paper recommendation and found offline evaluation to be the most common approach, although offline experiments cannot establish the usefulness of recommendations to real readers.
 
-\paragraph{Recommendation from implicit feedback.} Random walk recommenders represent interactions as a bipartite graph of users and items and score items by transitions between them. P3 \citep{cooper2014} ranks items by the probability of reaching them in a random walk of three steps from the user: user to item, item to user and user to item. RP3beta \citep{christoffel2015,paudel2017} divides this probability by a power $\beta$ of the item's popularity, the number of users who interacted with it, to reduce the influence of popular items. SALSA \citep{lempel2000} computes hub and authority scores from a random walk on a bipartite representation of the link graph, and Gupta et al.\ \citep{gupta2013} used a personalized form of it in the account recommendations of Twitter.
+\paragraph{Recommendation from implicit feedback.} Random walk recommenders represent interactions as a bipartite graph of users and items and score items by transitions between them. P3 \citep{cooper2014} ranks items by the probability of reaching them in a random walk of three steps from the user: user to item, item to user and user to item. RP3beta \citep{christoffel2015,paudel2017} divides this probability by a power $\beta$ of the item's popularity, the number of users who interacted with it, to reduce the influence of popular items. SALSA \citep{lempel2000} computes hub and authority scores from a random walk on a bipartite representation of the link graph, and \citet{gupta2013} used a personalized form of it in the account recommendations of Twitter.
 
-Other methods use the same interactions without a random walk. EASE \citep{steck2019} learns a regularized linear model of item to item weights, with a zero diagonal and a closed form solution. Implicit ALS \citep{hu2008ials} learns latent vectors of users and items by alternating least squares, with confidence weights that separate observed interactions from unobserved ones. LightGCN \citep{he2020lightgcn} learns user and item embeddings by propagating them over the interaction graph, and Shen et al.\ \citep{shen2021gfcf} proposed GF-CF, a graph filter that needs no gradient training and was competitive with neural recommenders on the data sets of their study. Ding and Li \citep{ding2005} gave older ratings lower weights through a time decay function. ResearchLens applies the same principle to citations by giving older citing papers less weight in its random walk. Ferrari Dacrema et al.\ \citep{ferraridacrema2019} showed that recent neural recommenders often failed to outperform carefully tuned conventional baselines, which is why our comparison includes several established methods.
+Other methods use the same interactions without a random walk. EASE \citep{steck2019} learns a regularized linear model of item to item weights, with a zero diagonal and a closed form solution. Implicit ALS \citep{hu2008ials} learns latent vectors of users and items by alternating least squares, with confidence weights that separate observed interactions from unobserved ones. LightGCN \citep{he2020lightgcn} learns user and item embeddings by propagating them over the interaction graph, and \citet{shen2021gfcf} proposed GF-CF, a graph filter that needs no gradient training and was competitive with neural recommenders on the data sets of their study. \citet{ding2005} gave older ratings lower weights through a time decay function. ResearchLens applies the same principle to citations by giving older citing papers less weight in its random walk. \citet{ferraridacrema2019} showed that recent neural recommenders often failed to outperform carefully tuned conventional baselines, which is why our comparison includes several established methods.
 
 \paragraph{Citation graph analysis.} PageRank \citep{page1999} scores a node by the stationary distribution of a random walk over the link graph, with random jumps to any node. Personalized PageRank biases these jumps towards selected nodes \citep{haveliwala2002}; ResearchLens places them on the saved papers. HITS \citep{kleinberg1999} assigns every node a hub score and an authority score that reinforce each other: a good hub links to good authorities, and a good authority is linked from good hubs. Both scores describe the structure of the graph, not the scientific quality of a paper. Cocitation relates two papers by the number of publications that cite both of them \citep{small1973}, and bibliographic coupling relates two papers by the references they share \citep{kessler1963}. Under the implicit feedback formulation, cocitation serves as a similarity of items, and ResearchLens uses both relations as signals for recommendation. The Louvain algorithm \citep{blondel2008} finds communities by a heuristic optimization of modularity; ResearchLens uses its communities to summarize and visualize the graph, not to rank.
 
-\paragraph{Ranking and reranking.} Learning to rank uses supervised learning to combine features of relevance into a ranking function \citep{liu2009ltr}. Gradient boosted trees \citep{friedman2001,chen2016xgboost} are a common choice of learner, and ResearchLens compares them with logistic regression in a pointwise formulation. Reciprocal rank fusion \citep{cormack2009} combines ranked lists through the positions of the candidates instead of their scores, so it can merge methods whose scores lie on different scales without training. Maximal marginal relevance (MMR) \citep{carbonell1998} balances relevance against diversity by penalizing candidates that are similar to those already selected. Sun et al.\ \citep{sun2023rankgpt} used large language models (LLMs) to rerank candidates placed in the prompt, and Hou et al.\ \citep{hou2024llmrank} found that LLMs used as recommendation rankers are sensitive to the order and the popularity of the candidates. These studies motivate our comparison of learning to rank with LLM rerankers on a common candidate set.
+\paragraph{Ranking and reranking.} Learning to rank uses supervised learning to combine features of relevance into a ranking function \citep{liu2009ltr}. Gradient boosted trees \citep{friedman2001,chen2016xgboost} are a common choice of learner, and ResearchLens compares them with logistic regression in a pointwise formulation. Reciprocal rank fusion \citep{cormack2009} combines ranked lists through the positions of the candidates instead of their scores, so it can merge methods whose scores lie on different scales without training. Maximal marginal relevance (MMR) \citep{carbonell1998} balances relevance against diversity by penalizing candidates that are similar to those already selected. \citet{sun2023rankgpt} used large language models (LLMs) to rerank candidates placed in the prompt, and \citet{hou2024llmrank} found that LLMs used as recommendation rankers are sensitive to the order and the popularity of the candidates. These studies motivate our comparison of learning to rank with LLM rerankers on a common candidate set.
 
 \paragraph{Information retrieval.} BM25 \citep{robertson2009} ranks documents by lexical matching, while text embedding models such as BGE \citep{xiao2023cpack} support retrieval by semantic similarity. The search component of ResearchLens combines the two through reciprocal rank fusion; the recommender does not use the embeddings.
 
@@ -132,7 +161,7 @@ Other methods use the same interactions without a random walk. EASE \citep{steck
 \section{Data collected from the web}\label{sec:data}
 Table~\ref{tab:data} summarizes the data sources, the collection methods and the purpose of each data set. The recommendation corpus is built from bibliographic records of OpenAlex and from a list of ICLR 2017 papers in PeerRead, which we match to OpenAlex records to obtain their references. A crawler of the arXiv API retrieves missing abstracts, and a separate catalog of conference papers, collected from official paper lists, supports search and import beyond the corpus. SciFact is an external benchmark that we use to compare retrieval methods for the search component.
 
-\begin{table}[htbp]\centering\footnotesize
+\begin{table*}[tbp]\centering\footnotesize
 \caption{Data sources and their roles. The corpus supports recommendation and citation analysis, and the conference catalog supports literature discovery and the import of papers.}\label{tab:data}
 \begin{tabularx}{\linewidth}{@{}lLrP{2.6cm}@{}}\toprule
 Data & Source and collection method & Size & Purpose\\\midrule
@@ -142,7 +171,7 @@ arXiv records & arXiv API: title search for corpus papers without an abstract an
 Conference catalog & Crawl of 31 HTML pages with the official paper lists of ICLR, NeurIPS, ICML and CVPR, 24 XML files of the ACL Anthology for ACL, EMNLP and NAACL, and 336 pages of the OpenAlex API for AAAI and missing fields & 132,097 papers & Literature discovery and import\\
 Retrieval benchmark & SciFact test set from BEIR & 5,183 abstracts, 300 queries & Comparison of retrieval methods\\\bottomrule
 \end{tabularx}
-\end{table}
+\end{table*}
 
 \subsection{Paper corpus}\label{sec:corpus}
 We build the corpus from eight topic queries to the OpenAlex works API \citep{openalex}: graph neural networks, information retrieval, recommender systems, sentiment analysis, large language models, deep learning, reinforcement learning and knowledge graphs. The topics cover the areas of AI and machine learning that the course touches, and they overlap, for example graph neural networks with knowledge graphs. For each topic we keep the first 400 English records that OpenAlex returns in relevance order, published before 2026; 400 per topic keeps the corpus within the 2,000 to 5,000 papers planned in our proposal. The corpus is therefore a sample chosen by the relevance ranking of OpenAlex, not a representative sample of the AI literature. OpenAlex provides abstracts as inverted indices, from which we reconstruct the text by ordering the words by their positions. For each record we keep the title, authors, year, venue, abstract, citation count and the identifiers of the cited works.
@@ -151,7 +180,7 @@ We add the 427 ICLR 2017 papers of the PeerRead data set \citep{peerreadrepo}, w
 
 The same rule groups duplicate records, such as a preprint and its conference version, which OpenAlex holds as separate works. Table~\ref{tab:steps} gives the number of records after each step. In each group of 2 or more records, the record with the highest citation count keeps its identifier and metadata, the group takes the earliest year and an available abstract, and the reference lists of all records are combined. Records that several topic queries return are kept once by their OpenAlex identifier. We then exclude the 63 records without authors, and the citations to them, because the corpus requires author metadata.
 
-\begin{table}[htbp]\centering\footnotesize
+\begin{table*}[tbp]\centering\footnotesize
 \caption{Records after each step of building the corpus.}\label{tab:steps}
 \begin{tabular}{@{}lr@{}}\toprule
 Step & Records\\\midrule
@@ -163,7 +192,7 @@ Records in groups of 2 or more, and groups & 973 in 473\\
 Records after grouping & 3,502\\
 Corpus, after excluding records without authors & 3,439\\\bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 The corpus has 3,439 papers, 3,015 from the topic queries and 424 from PeerRead. 2,661 of them, or 77\%, have an abstract; for the others, the content signal reads only the title. A citation becomes an edge only when both papers are in the corpus, which gives a graph of 3,439 nodes and 13,358 directed edges. Citations to papers outside the corpus are not used, so the graph and the scores computed on it, such as PageRank and the citation counts inside the corpus, cover only part of the literature. Of the papers, 2,403 were published up to 2020 and 1,036 from 2021 to 2025, the two sides of the cut of Test 1 (Section~\ref{sec:eval}).
 
@@ -184,7 +213,7 @@ The recommendation corpus is kept small so that the graphs of the many evaluatio
 
 \paragraph{Import.} A reader can import a catalog record into the corpus. The import searches OpenAlex by title and accepts a result with the same DOI, or with the same normalized title of at least 20 characters and the same year; when it finds a match, it takes the OpenAlex record with its references; otherwise it keeps the catalog metadata without references and warns the reader. The app then rebuilds the corpus engine, so PageRank, HITS, the communities, the text vectors and the candidates of every method are computed again. Corpus papers keep their full reference lists, 220,089 references of which 13,358 point inside the corpus, so a corpus paper that cites the imported paper gains its edge at this point. The learning to rank model is not retrained; it scores the new paper from the same signals. An imported paper with few citations inside the corpus still receives little support from the graph signals (Section~\ref{sec:limits}).
 
-\fig{catalog}{0.85}{Records in the conference catalog by venue and year, after grouping. A zero means that no records were collected for that venue and year.}{fig:catalog}
+\fig{catalog}{1}{Records in the conference catalog by venue and year, after grouping. A zero means that no records were collected for that venue and year.}{fig:catalog}
 
 \subsection{Abstracts from arXiv}
 The OpenAlex snapshot has no abstract for 778 of the 3,439 papers, which leaves only their titles to the content signal and to search. To fill some of these gaps, a third crawler queries the arXiv API \citep{arxivapi}. For each paper it submits the title as a phrase query on the title field and reads up to ten results from the Atom XML response. It accepts the first result whose title equals the paper's title after removing case and punctuation and whose author list shares at least one author with the paper's, compared by first initial and surname. Requiring any shared author, rather than the first author as in Section~\ref{sec:corpus}, tolerates a changed author order; equal titles together with a shared name still do not guarantee the same paper. The robots.txt of the API host disallows all paths for crawlers, while the API manual directs programs to that host and its terms allow one request every three seconds over a single connection. The crawler sends only the documented query, one request at a time and five seconds apart, waits five minutes after an HTTP 429 or 5xx response and tries at most six times, caches the responses and downloads no PDF.
@@ -208,11 +237,11 @@ The ranking by PageRank has a Spearman correlation of 0.950 with the ranking by 
 \end{equation}
 A paper scores high when walks that start from the library and follow references reach it often. Because the walk only moves from a citing to a cited paper, it reaches the references of the saved papers and their references, which are mostly older, and never a paper that only cites the library or is only cited together with it. A library of isolated papers gives every other paper a score of zero.
 
-\paragraph{HITS.} The authority and hub vectors are updated as $a \leftarrow A^{\top} h$ and $h \leftarrow A a$, starting from a uniform vector and rescaled to unit length after every step, until $a$ changes by less than $10^{-9}$ or after 200 steps. A paper gets a high authority score when papers with high hub scores cite it, and a high hub score when it cites papers with high authority scores. The five papers with the highest hub scores are surveys of knowledge graph research from 2020 to 2024, and two of the five with the highest authority scores are knowledge graph embedding papers from 2014 and 2015. This concentration is consistent with the tightly knit community effect that Lempel and Moran \citep{lempel2000} described for the web. The ten papers with the highest hub scores span 2 Louvain communities, those with the highest authority 4 and those with the highest PageRank 6; among the top 50 the counts are 6, 5 and 9.
+\paragraph{HITS.} The authority and hub vectors are updated as $a \leftarrow A^{\top} h$ and $h \leftarrow A a$, starting from a uniform vector and rescaled to unit length after every step, until $a$ changes by less than $10^{-9}$ or after 200 steps. A paper gets a high authority score when papers with high hub scores cite it, and a high hub score when it cites papers with high authority scores. The five papers with the highest hub scores are surveys of knowledge graph research from 2020 to 2024, and two of the five with the highest authority scores are knowledge graph embedding papers from 2014 and 2015. This concentration is consistent with the tightly knit community effect that \citet{lempel2000} described for the web. The ten papers with the highest hub scores span 2 Louvain communities, those with the highest authority 4 and those with the highest PageRank 6; among the top 50 the counts are 6, 5 and 9.
 
 \paragraph{Communities.} Louvain runs on the undirected graph, where the 62 pairs of papers that cite each other give one unweighted edge, with the default resolution of 1 and seed 42. It finds 530 communities with modularity 0.773, but 509 of them are single isolated papers; the other 2,930 papers fall into 21 communities, and the eight largest hold 2,855 of them (Figure~\ref{fig:network}). The ninth largest has only 26 papers. We describe each community by the four terms with the highest mean TF-IDF weight over its papers. The terms of the eight largest correspond to our eight topic queries (Table~\ref{tab:communities}). Since the corpus was collected with these queries, this is a consistency check rather than an evaluation of the clustering.
 
-\begin{table}[htbp]\centering\footnotesize
+\begin{table*}[tbp]\centering\footnotesize
 \caption{The eight largest Louvain communities, described by their four terms with the highest mean TF-IDF weight, and the paper with the highest PageRank in each.}\label{tab:communities}
 \begin{tabularx}{\linewidth}{@{}rP{5.3cm}L@{}}\toprule
 Papers & Terms & Paper with the highest PageRank\\\midrule
@@ -225,7 +254,7 @@ Papers & Terms & Paper with the highest PageRank\\\midrule
 328 & language, large, models, llms & Large Language Models Are Zero-Shot Reasoners \\
 242 & retrieval, information, language, ir & Information filtering and information retrieval \\\bottomrule
 \end{tabularx}
-\end{table}
+\end{table*}
 
 \paragraph{Cocitation.} For a library $S$ and a candidate $c$, the cocitation score counts the papers that cite $c$ and at least one saved paper:
 \begin{equation}
@@ -233,7 +262,7 @@ Papers & Terms & Paper with the highest PageRank\\\midrule
 \end{equation}
 Each citing paper counts once, however many saved papers it cites, so a survey that cites much of the library adds no more than a paper that cites one saved paper. The app shows these citing papers as evidence, so a reader can open them and see where the association comes from. A high count means that many papers cite the two together, independently of the words they use; it does not show that they address the same problem, since a paper may cite two works to contrast them or as background.
 
-\fig{network}{0.5}{The 160 papers with the highest PageRank, computed on the whole graph, in a spring layout. Node size shows PageRank, color shows the Louvain community and edges point from the citing to the cited paper. The numbers mark the three papers with the highest PageRank: (1) Temporal credit assignment in reinforcement learning, (2) Human-level control through deep reinforcement learning and (3) Sentiment analysis.}{fig:network}
+\fig{network}{1}{The 160 papers with the highest PageRank, computed on the whole graph, in a spring layout. Node size shows PageRank, color shows the Louvain community and edges point from the citing to the cited paper. The numbers mark the three papers with the highest PageRank: (1) Temporal credit assignment in reinforcement learning, (2) Human-level control through deep reinforcement learning and (3) Sentiment analysis.}{fig:network}
 
 \section{Recommendation methods}\label{sec:methods}
 We treat recommendation as learning from implicit feedback on the citation graph: each citing paper acts as a user, each cited paper as an item and each citation as an observed interaction. A missing citation is unobserved, not a sign that two papers are unrelated. The reader's saved library $S$ is the interaction profile of one more user, without adding a node to the graph. The candidates are the papers outside $S$; some methods score all of them and others only a subset, as stated below. The app returns the ten candidates with the highest scores, with citation evidence when there is any. With an empty library it falls back to the papers with the highest PageRank, a ranking that needs no profile. Below, $A_{qc} = 1$ when paper $q$ cites paper $c$, $\mathrm{cites}(c) = \sum_q A_{qc}$ and $\mathrm{refs}(q) = \sum_c A_{qc}$.
@@ -246,18 +275,26 @@ We treat recommendation as learning from implicit feedback on the citation graph
 \item \textbf{Cocitation.} Candidates are ranked by $\mathrm{cocite}(c, S)$ of Section~\ref{sec:links}, the number of distinct papers that cite the candidate and a saved paper. Only candidates with a positive count enter the ranking, so the list can hold fewer than ten papers.
 \item \textbf{Random walk.} We adapt P3 \citep{cooper2014} to citations and weight it by time \citep{ding2005}. P3 walks three steps from a user: to a saved paper $s$, chosen with probability $1/|S|$, backwards along a citation to a paper $q$ that cites $s$, and forwards to a paper $c$ that $q$ cites. The first factor is the same for every candidate, so we omit it and sum over the paths $s \leftarrow q \to c$:
 \begin{equation}
-\mathrm{walk}(c, S) = \sum_{s \in S} \ \sum_{q:\, q \to s,\ q \to c} \frac{w_q}{\mathrm{cites}(s)\,\mathrm{refs}(q)} , \qquad w_q = 2^{-(t_{\max} - t_q)/h} ,
+\begin{gathered}
+\mathrm{walk}(c, S) = \sum_{s \in S} \ \sum_{q:\, q \to s,\ q \to c} \frac{w_q}{\mathrm{cites}(s)\,\mathrm{refs}(q)} ,\\
+w_q = 2^{-(t_{\max} - t_q)/h} ,
+\end{gathered}
 \end{equation}
 where $t_q$ is the publication year of $q$, $t_{\max}$ the year of the newest paper in the graph and $h = 2$ years the half life. Both denominators are positive on every path, and a saved paper that nobody cites contributes nothing. Without the weight, the score is $|S|$ times the probability that the walk ends at $c$; with it, the score is a weighted path sum rather than a probability. The walk reaches exactly the candidates that cocitation scores, and only they enter its ranking, but a path counts less when $q$ has many references or $s$ is cited by many papers. The weight halves the contribution of a citing paper for every two years by which it predates $t_{\max}$; it favors recent citing papers, not recent candidates, and changing $t_{\max}$ rescales all scores without changing the order. Since the walk scores are not divided by $|S|$, their scale grows with the library, which matters only when learning to rank reads them (Section~\ref{sec:ltr}). We selected P3 with $h = 2$ among other random walks, other half lives, EASE, iALS and GF-CF on tasks built from graphs cut at earlier years; $h = 2$ had the highest mean, within 0.003 of $h = 1$ and $h = 4$, and the selection was revised after we had seen test results (Sections~\ref{sec:walks} and~\ref{sec:limits}).
 \end{itemize}
 
 \subsection{Fixed combinations}
-The \textbf{hybrid} scales content similarity and PPR to $[0,1]$ over the candidates and adds them with weights 0.7 and 0.3. \textbf{Rank fusion} merges the cocitation ranking and the hybrid ranking with reciprocal rank fusion \citep{cormack2009}, using $k = 60$:
+\textbf{Weighted hybrid.} Content similarity and PPR are each divided by their largest value over the candidates, so the best candidate of each scores 1; a signal that is zero for every candidate, such as PPR for a library of isolated papers, stays zero. The hybrid adds them with fixed weights:
 \begin{equation}
-\mathrm{RRF}(c) = \sum_{r \in \{\text{cocitation},\ \text{hybrid}\}} \frac{1}{k + \mathrm{rank}_r(c)} .
+\mathrm{hybrid}(c, S) = 0.7\,\widetilde{\mathrm{content}}(c, S) + 0.3\,\widetilde{\mathrm{PPR}}(c, S) .
 \end{equation}
-We fuse ranks rather than scores because the two scores live on different scales. Cocitation counts are small integers with many ties and are zero for most candidates, while hybrid scores are continuous. Ranks put both on one scale without tuning, and the hybrid still ranks the candidates that have no cocitation vote.
+We set the weights by hand when building the first version and did not tune them, so they are a heuristic; PPR alone scores higher than content similarity in every test (Table~\ref{tab:main}), and a scale of $[0,1]$ does not give the two signals the same spread or the same influence.
 
+\textbf{Reciprocal rank fusion.} RRF \citep{cormack2009} combines the cocitation ranking, which holds only candidates with a positive count, with the hybrid ranking, which holds every candidate. With $L_r$ the candidates of ranking $r$ and ranks starting at 1,
+\begin{equation}
+\mathrm{RRF}(c, S) = \sum_{r \in \{\text{cocitation},\ \text{hybrid}\}:\ c \in L_r} \frac{1}{k + \mathrm{rank}_r(c)} ,
+\end{equation}
+so a candidate absent from a ranking gets nothing from it. We use $k = 60$, the value of Cormack et al., without tuning it. Equal cocitation counts are ordered by paper identifier and equal hybrid scores by corpus order, so ties decide some ranks. We fuse ranks because cocitation gives nonnegative integers and the hybrid gives values in $[0,1]$, which a weighted sum could only combine with another tuned weight; ranks need no common scale and no trained model, but they discard how far apart two scores are.
 \subsection{Learning to rank}\label{sec:ltr}
 Fixed weights are a guess, so a learning to rank model learns how much each signal counts.
 
@@ -273,9 +310,9 @@ Ten papers that all repeat one idea make a poor reading list. The app can rerank
 \section{System}\label{sec:system}
 Figure~\ref{fig:architecture} shows the architecture and Table~\ref{tab:stack} the technology of each part. The backend holds the corpus, the citation graph, the link analysis scores and the learning to rank model in memory. A browser profile gets an anonymous cookie, and its saved papers live in SQLite. The interface flags a suggestion whose title equals that of a saved paper and groups search results by title. For one demo library the app also loads 12 papers and 17 citation links added by hand with their sources. No experiment uses them, and the three summaries we wrote for them in place of abstracts are labeled as such.
 
-\fig{architecture}{0.78}{Architecture. Data flows from the web sources through the crawlers and the harvester into the mining core, which serves the web app and the experiments.}{fig:architecture}
+\figwide{architecture}{0.8}{Architecture. Data flows from the web sources through the crawlers and the harvester into the mining core, which serves the web app and the experiments.}{fig:architecture}
 
-\begin{table}[htbp]\centering\footnotesize
+\begin{table*}[tbp]\centering\footnotesize
 \caption{Technology of each part of the system.}\label{tab:stack}
 \begin{tabularx}{\linewidth}{@{}lP{4.6cm}L@{}}\toprule
 Part & Technology & Role\\\midrule
@@ -287,22 +324,18 @@ Web app & FastAPI, plain JavaScript, SVG & REST API, four views and a paper page
 Language models & Qwen2.5 with llama.cpp, GLM 5.3 Flash through the NVIDIA API & Reranker comparison only, not part of the app\\
 Packaging & uv lock file, Docker & Reproducible install, one command start\\\bottomrule
 \end{tabularx}
-\end{table}
+\end{table*}
 
-The interface follows the demo flow of our proposal (Figure~\ref{fig:demo}), with three pages in its menu: Find papers, Recommendations and Statistics. A reader searches the corpus by words and meaning and saves the papers already read (a). The Library page ranks the rest of the corpus with learning to rank and shows each suggestion with its evidence (Figure~\ref{fig:recommendations}). The reader can switch to any other method of Section~\ref{sec:methods} and turn on MMR with the slider. The paper view shows the abstract, the link analysis scores and the Louvain community named by its terms (b), and the citations. The second tab of the search page searches the conference catalog, and its import button adds a paper to the corpus (c), so that a paper the reader has read but the corpus lacks can still be saved. A third tab searches arXiv. Above the suggestions, a citation map joins each suggestion to the saved papers that other papers cite together with it, thicker when more papers do, and marks direct citations and suggestions found by text alone; a click opens a paper. Below the saved papers, a button draws the citation graph of the library (Figure~\ref{fig:graph}): the saved papers and the papers they cite or that cite them, up to 80 papers, each circle sized by PageRank and colored by its Louvain community. Hovering a paper lights up its citations. The statistics page shows the corpus, the test results, the named communities and the HITS hubs and authorities. When no paper holds the words of a query, search says so and offers arXiv, even when the search by meaning still lists papers.
+The interface follows the demo flow of our proposal (Figure~\ref{fig:demo}), with three pages in its menu: Find papers, Recommendations and Statistics. A reader searches the corpus by words and meaning and saves the papers already read (a). The Library page ranks the rest of the corpus with learning to rank and shows each suggestion with its evidence (Figure~\ref{fig:recommendations}). The reader can switch to any other method of Section~\ref{sec:methods} and turn on MMR with the slider. The paper view shows the abstract, the link analysis scores and the Louvain community named by its terms (c), and the citations. The second tab of the search page searches the conference catalog, and its import button adds a paper to the corpus (b), so that a paper the reader has read but the corpus lacks can still be saved. A third tab searches arXiv. Above the suggestions, a citation map joins each suggestion to the saved papers that other papers cite together with it, thicker when more papers do, and marks direct citations and suggestions found by text alone; a click opens a paper. Below the saved papers, a button draws the citation graph of the library (Figure~\ref{fig:graph}): the saved papers and the papers they cite or that cite them, up to 80 papers, each circle sized by PageRank and colored by its Louvain community. Hovering a paper lights up its citations. The statistics page shows the corpus, the test results, the named communities and the HITS hubs and authorities. When no paper holds the words of a query, search says so and offers arXiv, even when the search by meaning still lists papers.
 
-\begin{figure}[htbp]\centering
-\begin{minipage}[t]{0.42\linewidth}\vspace{0pt}
-\begin{subfigure}{\linewidth}\includegraphics[width=\linewidth]{search}\caption{Search the corpus and save papers}\end{subfigure}
-\end{minipage}\hspace{0.05\linewidth}
-\begin{minipage}[t]{0.42\linewidth}\vspace{0pt}
-\begin{subfigure}{\linewidth}\includegraphics[width=\linewidth]{paper}\caption{Link analysis in the paper view}\end{subfigure}\\[8pt]
-\begin{subfigure}{\linewidth}\includegraphics[width=\linewidth]{catalog_search}\caption{Conference catalog with import}\end{subfigure}
-\end{minipage}
+\begin{figure*}[tbp]\centering
+\begin{subfigure}[t]{0.31\textwidth}\includegraphics[width=\linewidth]{search}\caption{Search the corpus and save papers}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.31\textwidth}\includegraphics[width=\linewidth]{catalog_search}\caption{Conference catalog with import}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.31\textwidth}\includegraphics[width=\linewidth]{paper}\caption{Link analysis in the paper view}\end{subfigure}
 \caption{Three steps of the demo flow, in a narrow window. Figure~\ref{fig:recommendations} shows the recommendations.}\label{fig:demo}
-\end{figure}
+\end{figure*}
 
-\fig{graph}{0.8}{The citation graph of the demo library of Figure~\ref{fig:recommendations}. The saved papers are outlined and named; a bigger circle has a higher PageRank, a color is a Louvain community, and an arrow points from the citing paper to the cited one.}{fig:graph}
+\fig{graph}{1}{The citation graph of the demo library of Figure~\ref{fig:recommendations}. The saved papers are outlined and named; a bigger circle has a higher PageRank, a color is a Louvain community, and an arrow points from the citing paper to the cited one.}{fig:graph}
 
 The app starts with one command, through uv or Docker, and needs no GPU or API key. It ranks with learning to rank by default, with content similarity for saved papers without citation links, and without the trained model with the walk or, when no paper cites a saved paper together with another, content. Automated tests cover the mining functions, the API, the crawlers and the agreement between the numbers in this report and the result files.
 
@@ -319,7 +352,10 @@ Our choices use tasks from the past, not these tests: the walk is chosen on task
 
 The main metric is nDCG@10 with binary relevance \citep{jarvelin2002}. With $\mathrm{rel}_i = 1$ when the paper at rank $i$ is hidden,
 \begin{equation}
-\mathrm{DCG@10} = \sum_{i=1}^{10} \frac{\mathrm{rel}_i}{\log_2(i+1)}, \qquad \mathrm{nDCG@10} = \frac{\mathrm{DCG@10}}{\mathrm{IDCG@10}},
+\begin{gathered}
+\mathrm{DCG@10} = \sum_{i=1}^{10} \frac{\mathrm{rel}_i}{\log_2(i+1)},\\
+\mathrm{nDCG@10} = \frac{\mathrm{DCG@10}}{\mathrm{IDCG@10}},
+\end{gathered}
 \end{equation}
 where IDCG@10 is the DCG of a perfect list. Hit@10 is the share of tasks with at least one hidden paper in the first ten suggestions. Our proposal also listed precision at $k$ and MAP. P@10 is the share of the first ten suggestions that are hidden papers. With $H$ the hidden papers of a task and $\mathrm{P@}i$ the precision of the first $i$ suggestions, $\mathrm{AP@10} = \frac{1}{|H|} \sum_{i=1}^{10} \mathrm{P@}i \cdot \mathrm{rel}_i$, and MAP@10 is its mean over the tasks. Because all methods run on the same tasks, we compare two methods with a paired bootstrap \citep{efron1993}. We resample the tasks 2,000 times with seed 42 and report the 95\% percentile interval of the mean difference. An interval above zero means that the first method is better on these tasks. A citation carries no rating, so RMSE does not apply to the recommenders.
 
@@ -328,7 +364,7 @@ Table~\ref{tab:main} gives every method on the three tests, and Table~\ref{tab:p
 
 Personalized PageRank comes next and beats content similarity in all three tests, most clearly on Test 3 (0.171 against 0.046), where the newer papers that cite the library stay in the graph. Popularity has the lowest nDCG@10 in every test. Its Hit@10 on Test 2 is 0.282, above personalized PageRank at 0.224 and content similarity at 0.204, which suggests that authors often turn to well known papers when they cite something new.
 
-\begin{table}[htbp]\centering\footnotesize
+\begin{table*}[tbp]\centering\footnotesize
 \caption{Results on the three tests: nDCG@10, Hit@10 and the median time per request in milliseconds, measured warm in the server process. Personalized PageRank is the slow step.}\label{tab:main}
 \begin{tabular}{@{}lrrrrrrr@{}}\toprule
  & \multicolumn{2}{c}{Test 1} & \multicolumn{2}{c}{Test 2} & \multicolumn{2}{c}{Test 3} & \\\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
@@ -342,9 +378,9 @@ Hybrid (content + PPR) & 0.138 & 0.411 & 0.050 & 0.196 & 0.068 & 0.242 & 16.8 \\
 Rank fusion & 0.230 & 0.645 & 0.115 & 0.416 & 0.262 & 0.733 & 18.8 \\\midrule
 Learning to rank & 0.272 & 0.715 & 0.154 & 0.469 & 0.244 & 0.658 & 23.6 \\\bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
-\begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{table*}[tbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{Paired differences in nDCG@10 with 95\% bootstrap intervals. A positive value means that the first method is better. The first three rows answer RQ1 and the last four RQ2.}\label{tab:paired}
 \begin{tabular}{@{}llll@{}}\toprule
 Comparison & Test 1 & Test 2 & Test 3\\\midrule
@@ -356,7 +392,7 @@ Rank fusion $-$ cocitation & +0.018 [$-$0.003, 0.040] & +0.005 [$-$0.008, 0.017]
 Learning to rank $-$ random walk & +0.016 [$-$0.006, 0.039] & +0.018 [0.005, 0.033] & +0.008 [$-$0.025, 0.042] \\
 Learning to rank $-$ rank fusion & +0.042 [0.022, 0.063] & +0.038 [0.025, 0.053] & $-$0.018 [$-$0.053, 0.017] \\\bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \paragraph{Choosing the walk.}\label{sec:walks} We compared random walks and three other recommenders for users and items, each with a few settings (Table~\ref{tab:walks}). The walks are P3, the first round of the walk alone; RP3beta, which divides P3 by $\mathrm{cites}(c)^{\beta}$; personalized SALSA with restart $r$; and P3 with a time weight, in which the vote of a citing paper halves for every $h$ years of its age \citep{ding2005}. EASE is a linear item model, not a walk: its item to item weights come from a ridge regression on the reference lists with penalty $\lambda$. iALS factorizes the matrix of citing and cited papers into $f$ factors per paper by alternating least squares, with confidence $1 + \alpha$ for a citation against 1 for any other pair, penalty $\lambda$ and 15 rounds, and fits one more user vector to the saved papers. GF-CF divides each link by the square roots of the degrees of its two papers, as LightGCN does, and scores a candidate by the item to item similarity of the result plus $w$ times a low pass filter built from its top $k$ singular vectors. We tried 60 settings of iALS, with $f$ of 32, 64 or 128, $\lambda$ of 1, 10, 100 or 1000 and $\alpha$ of 1, 10, 40, 100 or 400, and 24 of GF-CF, with $k$ of 8, 16, 32, 64, 128 or 256 and $w$ of 0.3, 1, 3 or 10, and list the best of each. Each setting ranks the candidates it scores above zero.
 
@@ -366,7 +402,7 @@ P3 with a half life of 2 years has the best selection score, 0.251, and is the w
 
 On the tests, the chosen walk beats cocitation on Tests 1 and 2 and loses to it on Test 3, as shown above. On Test 3, the shorter the half life, the lower the score: 0.311, 0.289, 0.236 and 0.191 for half lives of 8, 4, 2 and 1 years, against 0.320 for plain P3. The selection tasks cannot tell half lives of 1, 2 and 4 years apart, and on Tests 1 and 2 these differ by at most 0.009.
 
-\begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{5pt}
+\begin{table*}[tbp]\centering\footnotesize\setlength{\tabcolsep}{5pt}
 \caption{Random walks, EASE, iALS and GF-CF on the citation graph, nDCG@10. Selection is the mean nDCG@10 over the 1,216 tasks of the cut years 2010 to 2018, and Difference the paired difference from the chosen walk on the same tasks, with its 95\% interval from a bootstrap over citing papers and authors. The table gives the best setting of each recommender by selection, with iALS and GF-CF chosen among 60 and 24 settings, and P3 with every half life. Our results page lists every setting.}\label{tab:walks}
 \begin{tabular}{@{}lrrrrr@{}}\toprule
 Setting & Selection & Difference & Test 1 & Test 2 & Test 3\\\midrule
@@ -382,11 +418,11 @@ P3, half life 2 & 0.251 & \emph{chosen} & 0.256 & 0.135 & 0.236 \\
 P3, half life 4 & 0.248 & $-$0.003 [$-$0.006, 0.000] & 0.253 & 0.131 & 0.289 \\
 P3, half life 8 & 0.245 & $-$0.006 [$-$0.011, $-$0.001] & 0.255 & 0.127 & 0.311 \\\bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \paragraph{Precision and MAP.} Table~\ref{tab:pmap} gives P@10 and MAP@10, the ranking metrics of our proposal. Both put the same method first in each test as nDCG@10 does: learning to rank on Tests 1 and 2 and cocitation on Test 3. The other changes of order are between methods whose values differ by less than 0.007. P@10 is low for every method because a task hides few papers, 3.7 on average in Test 1. A perfect list would reach 0.357 on Test 1, 0.516 on Test 2 and 0.356 on Test 3.
 
-\begin{table}[htbp]\centering\footnotesize
+\begin{table*}[tbp]\centering\footnotesize
 \caption{P@10 and MAP@10 on the three tests.}\label{tab:pmap}
 \begin{tabular}{@{}lrrrrrr@{}}\toprule
  & \multicolumn{2}{c}{Test 1} & \multicolumn{2}{c}{Test 2} & \multicolumn{2}{c}{Test 3}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
@@ -400,7 +436,7 @@ Hybrid (content + PPR) & 0.056 & 0.085 & 0.029 & 0.027 & 0.031 & 0.039 \\
 Rank fusion & 0.090 & 0.144 & 0.069 & 0.058 & 0.110 & 0.162 \\\midrule
 Learning to rank & 0.106 & 0.175 & 0.093 & 0.080 & 0.100 & 0.155 \\\bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \subsection{RQ2: does combining help}\label{sec:rq2}
 \paragraph{A fixed rule.} The hybrid adds content similarity to personalized PageRank, but it falls below personalized PageRank alone on Tests 1 and 3 and only matches it on Test 2. Rank fusion beats the hybrid in all three tests, by 0.092, 0.065 and 0.194. Against cocitation it is within noise in all three tests. It stays below the walk on Tests 1 and 2 and above it on Test 3.
@@ -412,7 +448,7 @@ Learning to rank & 0.106 & 0.175 & 0.093 & 0.080 & 0.100 & 0.155 \\\bottomrule
 \subsection{Other cut years}\label{sec:cutyears}
 A single cut year could favor one method by chance. We repeated Test 1 with the graph cut at 2021 and at 2022, with the same rules for tasks (Table~\ref{tab:cutyears}). Later cuts leave fewer test papers, 153 and 93, so the intervals widen. Learning to rank stays ahead of the walk and of rank fusion at every cut. Its gain over rank fusion has an interval above zero at every cut, and its gain over the walk only at 2021. The walk stays above cocitation at every cut, with a gain within noise at 2021. The model, trained on cut years up to 2018, still works at 2022.
 
-\begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{table*}[tbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{Test 1 with three cut years: nDCG@10 and paired differences with 95\% bootstrap intervals.}\label{tab:cutyears}
 \begin{tabular}{@{}llll@{}}\toprule
  & 2020 & 2021 & 2022\\\midrule
@@ -427,7 +463,7 @@ Random walk $-$ cocitation & +0.044 [0.019, 0.070] & +0.007 [$-$0.018, 0.034] & 
 Learning to rank $-$ random walk & +0.016 [$-$0.006, 0.039] & +0.033 [0.005, 0.063] & +0.024 [$-$0.008, 0.056] \\
 Learning to rank $-$ rank fusion & +0.042 [0.022, 0.063] & +0.035 [0.008, 0.064] & +0.058 [0.027, 0.091] \\\bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \subsection{Papers of 2026}\label{sec:fresh}
 Every choice above was made while the test scores were known, which can favor the chosen methods. For one more test that no choice could see, we published its protocol in our repository before fetching any of its papers, and ran it once. For each block of 100 corpus papers, OpenAlex gave a random sample of 200 works published in 2026 that cite one of them. Test 1 then ran unchanged on the 263 of these 4,680 works that have at least six references in the corpus, with the whole corpus, which ends in 2025, as the graph. Learning to rank reaches 0.236, cocitation 0.201, rank fusion 0.197 and the walk 0.195. Learning to rank beats the walk by +0.042 [0.016, 0.067] and rank fusion by +0.039 [0.015, 0.063], and finds a hidden paper in the first ten for 60\% of the tasks, against 52\% for the walk. The walk and cocitation are level, with a difference of $-$0.006 [$-$0.030, 0.017].
@@ -435,7 +471,7 @@ Every choice above was made while the test scores were known, which can favor th
 \subsection{Choice of learner}\label{sec:learners}
 We kept the candidates and training tasks fixed and changed the learner or the signals (Table~\ref{tab:learners}). On validation, gradient boosting, the learner of our progress report, differs from logistic regression by 0.000 [$-$0.014, 0.014], and XGBoost \citep{chen2016xgboost}, a next step of our progress report, is within noise both as a classifier and with its ranking objective, which targets nDCG directly. Since no learner is ahead beyond noise, the app takes the simplest one, logistic regression, whose weights a reader can check. On inputs scaled to unit variance, the largest weights are those of the rank of the age, $-$0.73, which puts the newest candidates of a library first, the rank of the content similarity, +0.58, the citation count, +0.55, and the rank of the walk score, +0.36. Without the percentile ranks the difference is $-$0.011 [$-$0.021, $-$0.001]. An earlier version also read two embedding signals: the cosine similarity of the bge-small vector of a candidate to the mean vector of the library and to the closest saved paper. With them the difference is +0.002 [$-$0.009, 0.013], so we leave them out. On the tests, no other learner differs from logistic regression beyond noise, but the signals matter. The embedding signals raise Test 2 by +0.017 [0.008, 0.027]. Without the ranks, the difference is $-$0.015 [$-$0.024, $-$0.006] on Test 2 and +0.047 [0.025, 0.071] on Test 3. The rank of the age favors the newest candidates, which may explain part of the loss on the older tasks of Test 3.
 
-\begin{table}[htbp]\centering\footnotesize
+\begin{table*}[tbp]\centering\footnotesize
 \caption{Learners and signals for the learning to rank model, with the same candidates and training tasks. Every learner reads the signals and their percentile ranks, and the last two rows change the signals of the app model. Validation uses the 233 tasks of the cut year 2018 and models trained on the cut years up to 2016. All columns give nDCG@10, with a hidden paper outside the candidates counted as missed.}\label{tab:learners}
 \begin{tabular}{@{}lrrrr@{}}\toprule
 Learner & Validation & Test 1 & Test 2 & Test 3\\\midrule
@@ -446,14 +482,14 @@ XGBoost, ranking objective & 0.233 & 0.276 & 0.145 & 0.254 \\\midrule
 Logistic regression, without the ranks & 0.227 & 0.272 & 0.139 & 0.291 \\
 Logistic regression, with two embedding signals & 0.240 & 0.272 & 0.171 & 0.242 \\\bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \subsection{Language models as rerankers}\label{sec:llm}
-Language models can read the abstracts, which our signals use only through TF-IDF, so we tested whether they rank better. Each model reranked the same candidates, the first 100 papers of rank fusion, given the titles of up to 30 saved papers. A small language model (SLM), Qwen2.5 \citep{qwen2024} with 1.5B parameters running on the CPU through llama.cpp, judged one candidate at a time, and we ranked the candidates by how much more likely the model was to answer yes than no. A large model, GLM 5.3 Flash through the NVIDIA API, named the ten most useful candidates in order in one answer, in the style of RankGPT \citep{sun2023rankgpt}. Its prompt also gave each candidate its citation evidence from our graph: the papers citing it together with a saved paper, its citation links with the saved papers and its citation count in the collection. The candidates appeared in the prompt in the order of rank fusion, so the answer may inherit part of that order, a sensitivity that Hou et al.\ \citep{hou2024llmrank} report for LLM rankers. Before the runs we fixed the rule that a language model wins if its gain over learning to rank on the same candidates has an interval above zero in at least two of the three tests, and reran it against each later version of learning to rank.
+Language models can read the abstracts, which our signals use only through TF-IDF, so we tested whether they rank better. Each model reranked the same candidates, the first 100 papers of rank fusion, given the titles of up to 30 saved papers. A small language model (SLM), Qwen2.5 \citep{qwen2024} with 1.5B parameters running on the CPU through llama.cpp, judged one candidate at a time, and we ranked the candidates by how much more likely the model was to answer yes than no. A large model, GLM 5.3 Flash through the NVIDIA API, named the ten most useful candidates in order in one answer, in the style of RankGPT \citep{sun2023rankgpt}. Its prompt also gave each candidate its citation evidence from our graph: the papers citing it together with a saved paper, its citation links with the saved papers and its citation count in the collection. The candidates appeared in the prompt in the order of rank fusion, so the answer may inherit part of that order, a sensitivity that \citet{hou2024llmrank} report for LLM rankers. Before the runs we fixed the rule that a language model wins if its gain over learning to rank on the same candidates has an interval above zero in at least two of the three tests, and reran it against each later version of learning to rank.
 
 Table~\ref{tab:llm} gives the results. The first 100 candidates of rank fusion hold 70\%, 37\% and 71\% of the hidden papers, so no reranker can reach the rest. On them, learning to rank scores about as on the whole corpus in Tests 1 and 2 and higher in Test 3. The SLM falls below even the order of rank fusion it was given, with intervals below zero in all three tests. The LLM does better, above the order of rank fusion it was given on Tests 1 and 3, while its gain on Test 2 is within noise. Against learning to rank on the same candidates the differences are +0.008 [$-$0.016, 0.031], $-$0.025 [$-$0.043, $-$0.008] and +0.078 [0.045, 0.111]. It wins on Test 3 and loses on Test 2, so by our rule it does not beat learning to rank. It also takes about 122 seconds, against 24 milliseconds, because the model reasons before it answers. In 23 of the 579 tasks the reasoning used up the limit of 16,384 tokens before the answer named a candidate, and the order of rank fusion stood in. These numbers come from one run of a remote model, whose answers may change between runs and versions.
 
-\begin{table}[htbp]\centering\footnotesize
+\begin{table*}[tbp]\centering\footnotesize
 \caption{Rerankers on the first 100 candidates of rank fusion: nDCG@10 and the median time per request. The LLM ran remotely and the other rankers on a laptop CPU.}\label{tab:llm}
 \begin{tabular}{@{}lrrrr@{}}\toprule
 Ranker & Test 1 & Test 2 & Test 3 & Time\\\midrule
@@ -462,7 +498,7 @@ Learning to rank & 0.273 & 0.153 & 0.252 & 24 ms \\
 SLM, Qwen2.5 1.5B, one paper at a time & 0.119 & 0.059 & 0.078 & 25.84 s \\
 LLM, GLM 5.3 Flash, with citation evidence & 0.280 & 0.128 & 0.330 & 122.21 s \\\bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \subsection{Search and speed}\label{sec:other}
 On SciFact \citep{wadden2020,thakur2021}, 300 claims over 5,183 abstracts, the search box reaches nDCG@10 of 0.697 by merging BM25 \citep{robertson2009} and bge-small-en-v1.5 embeddings \citep{xiao2023cpack} with reciprocal rank fusion, against 0.651 for BM25 alone and 0.721 for the embeddings alone, a difference within noise that keeps exact matches of rare words such as method names.
@@ -495,7 +531,7 @@ The next steps follow from the limits. Logs from real readers, through a public 
 \section{Scope relative to the proposal}\label{app:scope}
 Table~\ref{tab:plan} summarizes the planned work packages, the implemented components and the sections of this report that describe them. OpenReview, one of the three planned sources, was left out of the final data collection because its API asked our unauthenticated requests to pass a challenge; we used the PeerRead copy of its ICLR 2017 papers instead. Opinion mining was left out of the final system to focus the project on citation analysis and paper recommendation. Since the evaluation ranks papers rather than predicting explicit ratings, we use ranking metrics instead of RMSE. Figure~\ref{fig:demo} shows the main workflow of the application; no user study was conducted.
 
-\begin{table}[htbp]\centering\footnotesize
+\begin{table*}[tbp]\centering\footnotesize
 \caption{Planned work packages and implemented components. M1 to M4 are the work packages of the proposal.}\label{tab:plan}
 \begin{tabularx}{\linewidth}{@{}P{2.1cm}P{3.5cm}LP{2.4cm}@{}}\toprule
 Work package & Proposal & Delivered & Report section\\\midrule
@@ -506,7 +542,7 @@ M4 Recommendation and UI & Recommender, dashboard, integration, demo & Eight rec
 Evaluation & Precision@K, MAP, RMSE, user demo & Offline evaluation with P@10, MAP@10, nDCG@10 and Hit@10 and paired bootstrap intervals; a demo of the workflow, without a user study & Section~\ref{sec:eval}\\
 Scope & 2,000 to 5,000 AI and ML papers, web demo, four members & 3,439 papers in the corpus and 132,097 in the catalog & Section~\ref{sec:data}\\\bottomrule
 \end{tabularx}
-\end{table}
+\end{table*}
 
 \paragraph{Changes since the progress report.} The recommendation experiments now include random walks, EASE, iALS and GF-CF. A P3 random walk with a time weight was selected on nine older snapshots of the graph, and its score is one of the input signals of the learning to rank model. The learner is logistic regression, chosen because the more complex learners gave no improvement with a confidence interval above zero on the validation tasks (Section~\ref{sec:learners}). The model of the progress report also read two embedding signals and a topic sentence, which in the evaluation tasks was the text of the citing paper whose references were withheld. That input is not available to a reader of the application, so the final model leaves it out and reads only signals computed from the saved papers, the candidates and the citation graph. The evaluation adds Test 1 at the cut years 2021 and 2022 and a separate test on papers published in 2026 under a protocol specified before the data were collected. The conference catalog was rebuilt from permitted paper lists after the crawler was revised to respect robots.txt, and PeerRead papers were matched to OpenAlex records during data integration (Section~\ref{sec:data}).
 

@@ -1,4 +1,4 @@
-.PHONY: install run test collect fresh arxiv conferences evaluate rankers figures results screenshots documents verify docker package clean
+.PHONY: install run test collect fresh arxiv conferences evaluate evaluate-cold-start rankers figures results screenshots documents verify docker package clean
 
 install:
 	uv sync --frozen --extra dev
@@ -42,6 +42,9 @@ evaluate:
 	uv run python -m scripts.benchmark_recommend
 	uv run python scripts/evaluate_catalog.py
 	uv run python -m scripts.check_future_cociting
+evaluate-cold-start:
+	uv run python -m scripts.evaluate_cold_start
+
 # Language models rerank the first 100 candidates of rank fusion: a local GGUF model for the SLM, and LLM_BASE_URL,
 # LLM_API_KEY and LLM_MODEL for the LLM. Answers are cached, so a rerun with the same prompts makes no API call.
 rankers:
@@ -65,7 +68,7 @@ documents: figures
 	rm -f deliverables/Group05_Slide_overleaf.zip
 	cd slides && zip -qr ../deliverables/Group05_Slide_overleaf.zip main.tex hust images
 	test $$(pdfinfo deliverables/Group05_Finalreport.pdf | awk '/^Pages/ {print $$2}') -le 25
-	test $$(pdfinfo deliverables/Group05_Slide.pdf | awk '/^Pages/ {print $$2}') -eq 15
+	test $$(pdfinfo deliverables/Group05_Slide.pdf | awk '/^Pages/ {print $$2}') -le 15
 verify:
 	uv run python -m scripts.verify_artifacts
 docker:
