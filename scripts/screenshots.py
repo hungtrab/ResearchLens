@@ -1,6 +1,6 @@
 """Screenshots of the running app for the report and slides, taken with a fresh browser profile.
 
-They follow the demo flow of the project plan: search, save papers, get recommendations with their evidence, open a
+They follow the demo flow of the project plan: search, save papers, get recommendations with their evidence and the citation map, open a
 paper with its link analysis and citations, and search the conference catalog. Each image is one part of a page in a narrow window, so that
 its text stays readable when printed. The run fails when the browser reports an error, so it also checks that the flow
 works from end to end.
@@ -65,7 +65,7 @@ def main():
         page.goto(f"{BASE}/#paper?id={FOCAL_PAPER}")
         page.locator("aside h2", has_text="Link analysis").wait_for()
         region(page, page.locator("aside h2", has_text="Link analysis"),
-               page.locator("aside a", has_text="Show its citations in the graph"), "paper")
+               page.locator("aside p", has_text="Louvain community"), "paper")
 
         page.goto(f"{BASE}/#search?q=citation%20recommendation&conference=ACL&source=catalog")
         page.locator("#results .paper").first.wait_for(timeout=60000)

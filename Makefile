@@ -56,11 +56,12 @@ results:
 screenshots:
 	uv run python -m scripts.screenshots
 documents: figures
-	latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd report/main.tex
-	latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd slides/main.tex
+	latexmk -lualatex -interaction=nonstopmode -halt-on-error -cd report/main.tex
 	mkdir -p deliverables
 	cp report/main.pdf deliverables/Group05_Finalreport.pdf
-	cp slides/main.pdf deliverables/Group05_Slide.pdf
+	# The slides are the PowerPoint deck on the HUST template; LibreOffice exports its PDF.
+	soffice --headless --convert-to pdf --outdir deliverables slides/Group05_Slide.pptx
+	cp slides/Group05_Slide.pptx deliverables/Group05_Slide.pptx
 	test $$(pdfinfo deliverables/Group05_Finalreport.pdf | awk '/^Pages/ {print $$2}') -le 25
 	test $$(pdfinfo deliverables/Group05_Slide.pdf | awk '/^Pages/ {print $$2}') -le 15
 verify:

@@ -3,7 +3,7 @@
 Recommending what to read next from a library of saved papers. Group 5, IT4868E Web Mining, Hanoi University of Science and Technology, semester 2026.1.
 
 - Final report: [deliverables/Group05_Finalreport.pdf](deliverables/Group05_Finalreport.pdf)
-- Slides: [deliverables/Group05_Slide.pdf](deliverables/Group05_Slide.pdf)
+- Slides: [deliverables/Group05_Slide.pdf](deliverables/Group05_Slide.pdf), exported from the PowerPoint deck [slides/Group05_Slide.pptx](slides/Group05_Slide.pptx) on the HUST template
 - Progress report: [deliverables/Group05_ProgressReport.pdf](deliverables/Group05_ProgressReport.pdf)
 - Evaluation results: [RESULTS.md](RESULTS.md)
 - Demo fixes and checks: [FIXES.md](FIXES.md)

@@ -868,3 +868,33 @@ def test_documents_write_compounds_without_hyphens(text):
 def test_documents_name_no_file_paths(text):
     found = re.findall(r"\b(?:artifacts|scripts|researchlens|tests|data)/\S*|\w+\.(?:py|json|jsonl|npz|pkl)\b", prose(text))
     assert not found, f"the documents should not name files: {found}"
+
+
+def pptx_slides(path=ROOT / "slides/Group05_Slide.pptx"):
+    """The text of each slide of the PowerPoint deck, in slide order."""
+    import zipfile
+    with zipfile.ZipFile(path) as z:
+        order = re.findall(r'r:id="(rId\d+)"', re.search(r"<p:sldIdLst>(.*?)</p:sldIdLst>",
+                                                         z.read("ppt/presentation.xml").decode()).group(1))
+        rels = dict(re.findall(r'Id="(rId\d+)"[^>]*Target="(slides/slide\d+\.xml)"',
+                               z.read("ppt/_rels/presentation.xml.rels").decode()))
+        return [" ".join(re.findall(r"<a:t>([^<]*)</a:t>", z.read("ppt/" + rels[r]).decode())) for r in order]
+
+
+def test_pptx_deck_fits_the_limit_and_links_the_code():
+    slides = pptx_slides()
+    assert len(slides) <= 15
+    assert "github.com/hungtrab/ResearchLens" in slides[-2] and "RESULTS.md" in slides[-2]
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_pptx_results_table_quotes_artifact(method):
+    results = next(s for s in pptx_slides() if s.startswith("Results on the three tests"))
+    row = " ".join([TABLE[method]["label"], *(f3(v) for v in TABLE[method]["ndcg"])])
+    assert row in results, f"the results slide should hold {row!r}"
+
+
+def test_pptx_quotes_the_fresh_papers():
+    text = " ".join(pptx_slides())
+    assert f"Test 1 on {FRESH['tasks']} papers fetched after we had published its protocol" in text
+    assert "On the papers of 2026, learning to rank beats both the walk and rank fusion" in text
