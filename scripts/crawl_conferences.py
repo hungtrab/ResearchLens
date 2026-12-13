@@ -355,7 +355,7 @@ def main():
     jobs = []
     for c in CONFERENCES:
         jobs.append((c, None, "OpenAlex", partial(openalex, c, args.from_year, args.to_year)))
-        if c == "AAAI":  # no official paper list; OpenAlex only
+        if c == "AAAI":  # no wrapper for the AAAI proceedings; OpenAlex only
             continue
         for y in years:
             if c in ("ICLR", "NeurIPS"):

@@ -1,0 +1,35 @@
+{
+  "records": 132097,
+  "before_grouping": {
+    "Official": 112448,
+    "OpenAlex": 66708
+  },
+  "empty_editions": [
+    [
+      "EMNLP",
+      2026
+    ],
+    [
+      "NAACL",
+      2020
+    ],
+    [
+      "NAACL",
+      2023
+    ],
+    [
+      "NAACL",
+      2026
+    ]
+  ],
+  "fields": {
+    "abstract": 74513,
+    "authors": 103296,
+    "doi": 80158
+  },
+  "openalex_id": 66692,
+  "official_and_openalex": 47033,
+  "openalex_only_aaai": 19099,
+  "openalex_only_other": 560,
+  "collected_at": "2026-12-08T11:56:20.995375+00:00"
+}

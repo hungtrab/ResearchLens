@@ -91,6 +91,7 @@ def shared_titles():
 
 
 SHARED_TITLES, SHARED_RECORDS = shared_titles()
+CATALOG_FIELDS = json.loads((ROOT / "artifacts/catalog_fields.json").read_text())
 VERSIONS = json.loads((ROOT / "artifacts/merged_versions.json").read_text())
 VERSIONS_TEST1 = json.loads((ROOT / "artifacts/temporal_recovery_versions.json").read_text())
 DROPPED = json.loads((ROOT / "data/provenance.json").read_text())["dropped_without_authors"]
@@ -655,8 +656,20 @@ def data_and_graph_claims():
     yield f"({f3(g['pagerank_external_citations_spearman'])})"
     yield (f"{g['papers']:,} papers on artificial intelligence and machine learning, connected by {g['edges']:,} "
            "citation links between corpus papers")
-    yield f"The result is {CATALOG['papers']:,} papers, {CATALOG['abstracts']:,} of them with an abstract"
-    yield f"A check of the {ROBOTS['catalog']['urls']} URLs of the final crawl against the robots.txt of their hosts finds none"
+    cf = CATALOG_FIELDS
+    assert cf["records"] == CATALOG["papers"] and cf["fields"]["abstract"] == CATALOG["abstracts"]
+    pct = lambda n: f"{round(100 * n / cf['records'])}\\%"  # noqa: E731
+    yield (f"Of the {cf['records']:,} records, {cf['fields']['abstract']:,} ({pct(cf['fields']['abstract'])}) have an "
+           f"abstract, {cf['fields']['authors']:,} ({pct(cf['fields']['authors'])}) have authors and "
+           f"{cf['fields']['doi']:,} ({pct(cf['fields']['doi'])}) have a DOI")
+    assert cf["openalex_id"] == cf["official_and_openalex"] + cf["openalex_only_aaai"] + cf["openalex_only_other"]
+    yield (f"{cf['openalex_id']:,} carry an OpenAlex identifier: {cf['official_and_openalex']:,} that match an official "
+           f"record, {cf['openalex_only_aaai']:,} of AAAI and {cf['openalex_only_other']} that appear only in OpenAlex")
+    yield (f"The {cf['before_grouping']['Official']:,} official and {cf['before_grouping']['OpenAlex']:,} OpenAlex "
+           f"records become {cf['records']:,} after grouping")
+    yield f"none of the {ROBOTS['catalog']['urls']} URLs of the final crawl is disallowed"
+    refs = sum(len(p["references"]) for p in PAPERS)
+    yield f"{refs:,} references of which {RESULTS['graph']['edges']:,} point inside the corpus"
     yield f"a separate catalog of {CATALOG['papers']:,} conference papers for literature discovery"
     yield f"{CATALOG['papers']:,} in the catalog & Section"
     yield f"OpenAlex API for AAAI and missing fields & {CATALOG['papers']:,} papers"
