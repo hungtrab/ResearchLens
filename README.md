@@ -125,4 +125,4 @@ Third party data keep their own terms. The HUST logos and slide theme belong to 
 
 ## Team
 
-Tran Quang Hung, Vu Thuong Tin, Chu Anh Duc and Dinh Quoc Bao. Instructor: Dr. Nguyễn Kiêm Hiếu.
+Tran Quang Hung, Vu Thuong Tin, Chu Anh Duc and Dinh Quoc Bao. Instructor: Dr. Nguyen Kiem Hieu.
