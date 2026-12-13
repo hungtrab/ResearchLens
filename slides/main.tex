@@ -147,7 +147,7 @@ Papers cited together are usually read together: \textbf{cocitation}.
   arr/.style={-stealth,thick,color=muted}]
 \node[box] (g) {\textbf{Citation graph}\\paper $\to$ its references};
 \node[box,right=of g] (c) {\textbf{Candidates}\\near the library};
-\node[box,right=of c] (s) {\textbf{Five signals}\\per candidate};
+\node[box,right=of c] (s) {\textbf{Nine signals}\\per candidate};
 \node[box,right=of s] (l) {\textbf{Learning to rank}\\weighs the signals};
 \node[box,right=of l,fill=hustprimary,text=white] (t) {\textbf{Top ten}\\with evidence};
 \foreach \a/\b in {g/c,c/s,s/l,l/t} \draw[arr] (\a) -- (\b);
@@ -157,12 +157,12 @@ Papers cited together are usually read together: \textbf{cocitation}.
 \column{.55\textwidth}
 \footnotesize\renewcommand{\arraystretch}{1.3}
 \begin{tabular}{@{}l@{\quad}l@{}}\toprule
-\textbf{Signal} & \textbf{Favors papers that\dots}\\\midrule
-PageRank & everyone cites\\
-TF-IDF & share words with the library\\
+\textbf{One signal alone (RQ1)} & \textbf{Favors papers that\dots}\\\midrule
+Popularity (PageRank) & everyone cites\\
+Text similarity & share words with the library\\
 Personalized PageRank & sit close to the library\\
 Cocitation & are cited with a saved paper\\
-Random walk (P3) & the same, newer citers first\\\bottomrule
+Random walk, 3 steps & the same, newer citers first\\\bottomrule
 \end{tabular}
 \column{.42\textwidth}\centering
 \begin{tikzpicture}[font=\scriptsize,
@@ -207,19 +207,19 @@ Random walk (P3) & the same, newer citers first\\\bottomrule
 \par\vspace{.2cm}\raggedright\scriptsize
 \begin{itemize}\setlength{\itemsep}{3pt}
 \item Trained on 2,006 tasks from snapshots of the graph cut between 2010 and 2018.
-\item A logistic regression reads each signal and its rank among the candidates: 18 inputs, one weight each.
+\item Each signal enters twice, as its value and as its rank among the candidates: $9 \times 2 =$ 18 inputs, one weight each, in a logistic regression.
 \end{itemize}
 \column{.53\textwidth}
 \scriptsize\renewcommand{\arraystretch}{1.18}\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}r@{\;\;}l@{\;\;}l@{}}\toprule
 \multicolumn{3}{@{}l}{\small\textbf{Nine signals of a candidate}}\\\midrule
 1 & Cocitation & cited along with a saved paper\\
-2 & Random walk (P3) & saved $\to$ citer $\to$ it, newer first\\
+2 & Random walk, 3 steps & saved $\to$ citer $\to$ it, newer first\\
 3 & Personalized PageRank & close to the library\\
 4 & Cited by saved & saved papers that cite it\\
 5 & Cites saved & saved papers that it cites\\
 6 & Shared references & cites what the library cites\\\midrule
-7 & Content (TF-IDF) & same words as the library\\\midrule
+7 & Text similarity & same words as the library\\\midrule
 8 & Citation count & times the corpus cites it\\
 9 & Age & years since publication\\\bottomrule
 \end{tabular}
@@ -229,73 +229,86 @@ Random walk (P3) & the same, newer citers first\\\bottomrule
 
 % ====================== Results ======================
 \begin{frame}{Evaluation: hide real citations, then find them}
-\begin{columns}[T,onlytextwidth]
-\column{.47\textwidth}
-\textbf{Four tests}\par\vspace{.1cm}\small
-\begin{itemize}\setlength{\itemsep}{4pt}
-\item \textbf{Test 1, later paper:} hide one third of the references of a paper written after 2020. {\color{muted}214 papers}
-\item \textbf{Test 2, author:} from what an author cited up to 2020, find what they cite next. {\color{muted}245 authors}
-\item \textbf{Test 3, random:} hide random citation links of a paper. {\color{muted}434 links}
-\item \textbf{2026 papers:} Test 1 on papers fetched after we published its protocol. {\color{muted}263 papers}
-\end{itemize}
-\column{.49\textwidth}
-\textbf{The score: nDCG@10}\par\vspace{.1cm}
-\scriptsize Two papers are hidden. Each row is a list of ten suggestions; blue marks a hidden paper.\par\vspace{.15cm}
-\centering
-\begin{tikzpicture}[font=\scriptsize,
-  slot/.style={draw=ink!35,minimum width=.36cm,minimum height=.36cm,inner sep=0pt,text=muted},
-  hit/.style={slot,fill=hustprimary,draw=hustprimary,text=white}]
-\foreach \y/\score/\say in {0/0.88/found early, -.6/0.36/found late, -1.2/0/not found} {
-  \foreach \i in {1,...,10} \node[slot] at (.4*\i,\y) {\i};
-  \node[anchor=west] at (4.35,\y) {\textbf{\score}\ \ {\color{muted}\say}};
-}
-\foreach \i in {1,4} \node[hit] at (.4*\i,0) {\i};
-\foreach \i in {9,10} \node[hit] at (.4*\i,-.6) {\i};
+\footnotesize Same trick as in training (slide 6), on new papers: hide some real citations, then check the top ten.
+\par\vspace{.15cm}\centering
+\begin{tikzpicture}[font=\scriptsize,node distance=.4cm,
+  box/.style={draw=hustprimary,rounded corners=2pt,fill=hustprimary!8,align=center,text width=2.2cm,minimum height=.85cm,inner sep=2pt},
+  arr/.style={-stealth,thick,color=muted}]
+\node[box] (r) {\textbf{Real citations}\\of a paper or author};
+\node[box,right=of r] (k) {\textbf{Kept}\\the library\\[-1pt]{\color{muted}input, slide 3}};
+\node[box,right=of k] (m) {\textbf{ResearchLens}\\{\color{muted}slides 5 and 6}};
+\node[box,right=of m] (t) {\textbf{Top ten}\\suggestions};
+\node[box,right=of t,fill=hustprimary,text=white] (s) {\textbf{Score}\\nDCG@10};
+\node[box,below=.25cm of m,dashed,fill=white,text width=4.6cm,minimum height=.5cm] (h) {\textbf{Hidden}: the answer, never shown to the ranker};
+\draw[arr] (r) -- (k); \draw[arr] (k) -- (m); \draw[arr] (m) -- (t); \draw[arr] (t) -- (s);
+\draw[arr] (r) |- (h); \draw[arr,dashed] (h) -| (s);
 \end{tikzpicture}
-\par\vspace{.15cm}\raggedright
-From 0 to 1, \textbf{higher is better}: 1 when every hidden paper sits at the top.\par\vspace{.08cm}
-\textbf{Hit@10}: the share of libraries with at least one hidden paper in the ten.
+\par\vspace{.2cm}
+\begin{tikzpicture}[font=\scriptsize,
+  card/.style={draw=ink!30,rounded corners=2pt,inner sep=3pt,anchor=north west}]
+\node[card] at (0,0) {\parbox[t][1.6cm][t]{3.05cm}{\raggedright \textbf{Test 1, later paper:} hide one third of the references of a paper written after 2020. {\color{muted}214 papers}}};
+\node[card] at (3.45,0) {\parbox[t][1.6cm][t]{3.05cm}{\raggedright \textbf{Test 2, author:} from what an author cited up to 2020, find what they cite next. {\color{muted}245 authors}}};
+\node[card] at (6.9,0) {\parbox[t][1.6cm][t]{3.05cm}{\raggedright \textbf{Test 3, random:} hide random citation links of a paper. {\color{muted}434 links}}};
+\node[card] at (10.35,0) {\parbox[t][1.6cm][t]{3.05cm}{\raggedright \textbf{2026 papers:} Test 1 on papers fetched after we published its protocol. {\color{muted}263 papers}}};
+\end{tikzpicture}
+\par\vspace{.12cm}\raggedright
+\begin{columns}[T,onlytextwidth]
+\column{.4\textwidth}
+\begin{tikzpicture}[font=\scriptsize,
+  slot/.style={draw=ink!35,minimum width=.27cm,minimum height=.27cm,inner sep=0pt,text=muted,font=\tiny},
+  hit/.style={slot,fill=hustprimary,draw=hustprimary,text=white}]
+\foreach \y/\score/\say in {0/0.88/found early, -.36/0.36/found late, -.72/0/not found} {
+  \foreach \i in {1,...,10} \node[slot] at (.29*\i,\y) {\i};
+  \node[anchor=west] at (3.1,\y) {\textbf{\score}\ {\color{muted}\say}};
+}
+\foreach \i in {1,4} \node[hit] at (.29*\i,0) {\i};
+\foreach \i in {9,10} \node[hit] at (.29*\i,-.36) {\i};
+\end{tikzpicture}
+\column{.58\textwidth}\scriptsize
+\textbf{nDCG@10 measures} how many hidden papers the top ten finds, and how high: a paper at rank 1 counts most, rank 10 least. 1 = all hidden papers at the top, 0 = none in the ten. In the example, two papers are hidden; blue = found.
 \end{columns}
 \end{frame}
 
 \begin{frame}{Results: nDCG@10, higher is better}
-\centering\footnotesize\setlength{\tabcolsep}{8pt}\renewcommand{\arraystretch}{1.0}
+\centering\footnotesize\setlength{\tabcolsep}{8pt}\renewcommand{\arraystretch}{0.95}
 \begin{tabular}{@{}lcccc@{}}\toprule
 {\color{muted}Single signals (RQ1)} & Test 1 & Test 2 & Test 3 & 2026 papers\\\midrule
 Popularity (PageRank) & 0.030 & 0.046 & 0.042 & 0.028 \\
-Content (TF-IDF) & 0.089 & 0.047 & 0.046 & 0.052 \\
+Text similarity & 0.089 & 0.047 & 0.046 & 0.052 \\
 Personalized PageRank & 0.141 & 0.050 & 0.171 & 0.112 \\
 Cocitation & 0.212 & 0.110 & \textbf{0.289} & 0.201 \\
-Random walk (P3, time weighted) & 0.256 & 0.135 & 0.236 & 0.195 \\\midrule
+Random walk, 3 steps, time weighted & 0.256 & 0.135 & 0.236 & 0.195 \\\midrule
 {\color{muted}Combinations (RQ2)} & & & & \\
-Hybrid (content + PPR) & 0.138 & 0.050 & 0.068 & 0.085 \\
+Text + personalized PageRank & 0.138 & 0.050 & 0.068 & 0.085 \\
 Rank fusion & 0.230 & 0.115 & 0.262 & 0.197 \\
 Learning to rank & \textbf{0.272} & \textbf{0.154} & 0.244 & \textbf{0.236} \\\bottomrule
 \end{tabular}
 \par\raggedright\vspace{.1cm}\footnotesize
 \begin{itemize}\setlength{\itemsep}{0pt}
-\item \textbf{RQ1:} citation signals beat popularity and text; cocitation and the walk lead.
-\item \textbf{RQ2:} learning to rank is best on Tests 1, 2 and 2026; cocitation on Test 3.
+\item \textbf{RQ1, best single signal:} the 3-step walk on Tests 1 and 2, cocitation on Test 3; both far above popularity and text.
+\item \textbf{RQ2, combining:} learning to rank is best on Tests 1, 2 and 2026; cocitation on Test 3.
 \item \textbf{In plain words:} on Test 1, learning to rank finds a hidden paper in the top ten for 71\% of the libraries (cocitation 59\%, popularity 15\%).
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Which differences are real?}
-\small We resample the tasks 2,000 times. A difference counts only when its 95\% interval stays on one side of zero.
-\par\vspace{.25cm}\centering\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.25}
+\begin{frame}{Are the gaps on slide 8 real, or luck?}
+\footnotesize
+\textbf{Each cell} is the score of the first method minus the second, from slide 8.
+Example: on Test 1 the walk scores 0.256 and cocitation 0.212, so the gap is +0.044.\par\vspace{.08cm}
+\textbf{Real or luck?} A test has only a few hundred tasks, so we draw them again at random 2,000 times and recompute the gap.
+A cell is colored only when nearly every draw gives the same sign.
+\par\vspace{.15cm}\centering\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.08}
 \begin{tabular}{@{}lcccc@{}}\toprule
 nDCG@10 difference & Test 1 & Test 2 & Test 3 & 2026 papers\\\midrule
 Random walk vs cocitation & \better{+0.044} & \better{+0.025} & \worse{$-$0.053} & \tie{$-$0.006} \\
-Rank fusion vs hybrid & \better{+0.092} & \better{+0.065} & \better{+0.194} & \better{+0.112} \\
+Rank fusion vs text + personalized PageRank & \better{+0.092} & \better{+0.065} & \better{+0.194} & \better{+0.112} \\
 Learning to rank vs random walk & \tie{+0.016} & \better{+0.018} & \tie{+0.008} & \better{+0.042} \\
 Learning to rank vs rank fusion & \better{+0.042} & \better{+0.038} & \tie{$-$0.018} & \better{+0.039} \\\bottomrule
 \end{tabular}
-\par\vspace{.2cm}\raggedright\small
-\better{better}\ \worse{worse}\ \tie{no clear difference}\ \ {\color{muted}for the first method of each row}
-\begin{itemize}\setlength{\itemsep}{2pt}
-\item Learning to rank is never clearly worse than the walk.
-\item On the papers of 2026, learning to rank beats both the walk and rank fusion.
-\end{itemize}
+\par\vspace{.15cm}\raggedright\footnotesize
+\better{better}\ \worse{worse}\ \tie{no clear difference}\ \ {\color{muted}for the first method of each row.}\par\vspace{.05cm}
+\textbf{So:} learning to rank is never clearly worse than the walk.
+On the papers of 2026, learning to rank beats both the walk and rank fusion.
 \end{frame}
 
 \begin{frame}{Can a language model rank better?}
@@ -305,16 +318,16 @@ nDCG@10 & Test 1 & Test 2 & Test 3 & Time per request\\\midrule
 Rank fusion order & 0.230 & 0.115 & 0.262 & 19 ms \\
 Learning to rank & 0.272 & 0.154 & 0.244 & 24 ms \\
 \midrule
-SLM, Qwen2.5 1.5B, one paper at a time & 0.119 & 0.059 & 0.078 & 25.84 s \\
-LLM, GLM 5.3 Flash, with citation evidence & 0.280 & 0.128 & 0.330 & 122.21 s \\
+Small language model (Qwen2.5 1.5B) & 0.119 & 0.059 & 0.078 & 25.84 s \\
+Large language model (GLM 5.3 Flash) & 0.280 & 0.128 & 0.330 & 122.21 s \\
 \midrule
-LLM vs learning to rank & \tie{+0.008} & \worse{$-$0.026} & \better{+0.086} & \\\bottomrule
+Large model vs learning to rank & \tie{+0.008} & \worse{$-$0.026} & \better{+0.086} & \\\bottomrule
 \end{tabular}
 \par\raggedright\vspace{.12cm}\small
 \begin{itemize}\setlength{\itemsep}{1pt}
-\item Top two rows as on slide 8; the language models reorder the first 100 candidates.
-\item The LLM sees the citation evidence of each candidate. It wins on Test 3 and loses on Test 2.
-\item Rule fixed in advance: clearly beat learning to rank on two of three tests. None did; the LLM is about 5,000 times slower.
+\item Top rows as on slide 8; the models reorder the first 100 candidates.
+\item The large model sees the citation evidence of each candidate. It wins on Test 3 and loses on Test 2.
+\item Rule fixed in advance: clearly beat learning to rank on two of three tests. None did, and the large model is about 5,000 times slower.
 \end{itemize}
 \end{frame}
 
@@ -362,7 +375,7 @@ LLM vs learning to rank & \tie{+0.008} & \worse{$-$0.026} & \better{+0.086} & \\
 \begin{frame}{Conclusion}
 \begin{itemize}\gap
 \item \textbf{RQ1:} citation links, not popularity or text, find what researchers read next.
-\item \textbf{RQ2:} Learning to rank beats rank fusion on Tests 1 and 2 in 24~ms, and the walk on Test 2 and on the papers of 2026. An LLM needs 122~s per request and does not beat it.
+\item \textbf{RQ2:} Learning to rank beats rank fusion on Tests 1 and 2 in 24~ms, and the walk on Test 2 and on the papers of 2026. A large language model needs 122~s per request and does not beat it.
 \item \textbf{System:} a web app on a laptop CPU that searches the corpus, the catalog and arXiv, recommends, explains each suggestion and draws the citation graph.
 \item \textbf{Limits:} no user study, so citations stand in for reading; a new paper that nobody cites yet ranks low.
 \item \textbf{Code and results:} \href{\RepoURL}{github.com/hungtrab/ResearchLens} and its \href{\ResultsURL}{RESULTS.md}

@@ -129,7 +129,7 @@ PAIRED = {
                        ("Learning to rank $-$ rank fusion", "ltr_minus_fusion"))
 }
 SLIDE_PAIRED = {"Random walk $-$ cocitation": ("Random walk vs cocitation", "walk_minus_cocitation"),
-                "Rank fusion $-$ hybrid": ("Rank fusion vs hybrid", "fusion_minus_hybrid"),
+                "Rank fusion $-$ hybrid": ("Rank fusion vs text + personalized PageRank", "fusion_minus_hybrid"),
                 "Learning to rank $-$ random walk": ("Learning to rank vs random walk", "ltr_minus_walk"),
                 "Learning to rank $-$ rank fusion": ("Learning to rank vs rank fusion", "ltr_minus_fusion")}
 
@@ -452,7 +452,8 @@ def test_training_setup_is_described():
     walk = load("ltr_learners.json")["walk_alone"]
     assert (f"On the {per_cut[str(LTR['validation_cutoff'])]} validation tasks of the cut year 2018 it beats the walk "
             f"alone by {span(negated(walk['validation_minus_app'])).lstrip('+')}") in REPORT
-    assert "Nine signals of a candidate" in SLIDES and "18 inputs, one weight each" in SLIDES
+    assert "Nine signals of a candidate" in SLIDES and "$9 \\times 2 =$ 18 inputs, one weight each" in SLIDES
+    assert "Five signals" not in SLIDES and "Nine signals}\\\\per candidate" in SLIDES
 
 
 # ---------- language models ----------
@@ -482,7 +483,7 @@ def test_ranker_table_row(cells):
         whole = [f3(LLM["baselines"][s]["ltr"]["ndcg"]) for s in SUITES]
         assert whole == [f3(TABLE["ltr"]["ndcg"][t]) for t in range(3)]
         cells = [cells[0], *whole, cells[-1]]
-    assert has_row(SLIDES, cells)
+    assert has_row(SLIDES, [SLIDE_RANKERS.get(cells[0], cells[0]), *cells[1:]])
 
 
 def test_rankers_saw_the_same_candidates_and_none_won():
@@ -501,12 +502,12 @@ def test_language_model_claims():
     seconds, ms = f"{LLM['seconds_per_request']['p50']:.0f}", f"{LATENCY['ltr']['p50_ms']:.0f}"
     assert f"takes about {seconds} seconds, against {ms} milliseconds" in REPORT
     assert f"needs {seconds} seconds per request instead of {ms} milliseconds" in REPORT
-    assert f"An LLM needs {seconds}~s per request and does not beat it." in SLIDES
+    assert f"A large language model needs {seconds}~s per request and does not beat it." in SLIDES
     whole = [LLM["suites"][s]["minus_ltr"] for s in SUITES]
-    assert has_row(SLIDES, ["LLM vs learning to rank", *map(verdict, whole), ""])
+    assert has_row(SLIDES, ["Large model vs learning to rank", *map(verdict, whole), ""])
     assert not LLM["beats_ltr"]["ltr"]
     slower = LLM["seconds_per_request"]["p50"] * 1000 / LATENCY["ltr"]["p50_ms"]
-    assert 4500 < slower < 5500 and "the LLM is about 5,000 times slower" in SLIDES
+    assert 4500 < slower < 5500 and "the large model is about 5,000 times slower" in SLIDES
     pool = [percent(LLM["baselines"][s]["pool_recall"]) for s in SUITES]
     assert f"The first 100 candidates of rank fusion hold {pool[0]}, {pool[1]} and {pool[2]} of the hidden papers" in REPORT
     over_fusion = [LLM["suites"][s]["minus_fusion"] for s in SUITES]
@@ -765,7 +766,9 @@ def slide_claims():
     top = sorted(classic, key=lambda m: -sum(ndcg[m]))[:2]
     assert sorted(top) == ["cocitation", "walk"]
     assert all(min(ndcg[m]) > max(ndcg["popular"] + ndcg["content"]) for m in top)
-    yield "citation signals beat popularity and text; cocitation and the walk lead."
+    best_single = [max(classic, key=lambda m: ndcg[m][t]) for t in range(3)]
+    assert best_single == ["walk", "walk", "cocitation"]
+    yield "the 3-step walk on Tests 1 and 2, cocitation on Test 3; both far above popularity and text."
     g, sources = RESULTS["graph"], g_sources()
     provenance = json.loads((ROOT / "data/provenance.json").read_text())
     assert len(provenance["topics"]) == 8 and provenance["selection"].startswith("First 400 ")
@@ -791,6 +794,13 @@ def g_sources():
     return RESULTS["graph"]["sources"]
 
 
+# The slides spell out what the report abbreviates.
+SLIDE_LABELS = {"content": "Text similarity", "walk": "Random walk, 3 steps, time weighted",
+                "hybrid": "Text + personalized PageRank"}
+SLIDE_RANKERS = {"SLM, Qwen2.5 1.5B, one paper at a time": "Small language model (Qwen2.5 1.5B)",
+                 "LLM, GLM 5.3 Flash, with citation evidence": "Large language model (GLM 5.3 Flash)"}
+
+
 @pytest.mark.parametrize("method", METHODS)
 def test_slide_results_table_row(method):
     """The slide table gives nDCG@10 on the three tests and the papers of 2026, the best of each column in bold."""
@@ -798,7 +808,7 @@ def test_slide_results_table_row(method):
     columns.append([FRESH["summary"][m]["ndcg"] for m in METHODS])
     i = list(METHODS).index(method)
     cells = [rf"\textbf{{{f3(c[i])}}}" if c[i] == max(c) else f3(c[i]) for c in columns]
-    assert has_row(SLIDES, [TABLE[method]["label"], *cells])
+    assert has_row(SLIDES, [SLIDE_LABELS.get(method, TABLE[method]["label"]), *cells])
 
 
 @pytest.mark.parametrize("claim", list(slide_claims()))
@@ -888,3 +898,15 @@ def test_slide_explains_ndcg_with_two_hidden_papers():
     assert [f"{x:.2f}" for x in scores[:2]] == ["0.88", "0.36"] and scores[2] == 0
     for score, say in (("0.88", "found early"), ("0.36", "found late"), ("0", "not found")):
         assert f"{score}/{say}" in SLIDES
+
+
+def test_slides_spell_out_abbreviations():
+    for short in ("P3", "PPR", "SLM", "LLM", "TF-IDF"):
+        assert not re.search(rf"\b{short}\b", SLIDES), f"the slides should spell out {short}"
+
+
+def test_slide_explains_a_gap_with_numbers_of_the_results_slide():
+    walk, coc = TABLE["walk"]["ndcg"][0], TABLE["cocitation"]["ndcg"][0]
+    gap = PAIRED["Random walk $-$ cocitation"][0]["mean"]
+    assert abs((walk - coc) - gap) < 1e-9
+    assert f"the walk scores {f3(walk)} and cocitation {f3(coc)}, so the gap is {signed(gap)}" in SLIDES
