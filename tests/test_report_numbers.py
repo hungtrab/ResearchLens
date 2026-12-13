@@ -17,7 +17,8 @@ from researchlens.mining import HALF_LIFE
 from scripts.results_md import render
 
 ROOT = Path(__file__).resolve().parents[1]
-REPORT = (ROOT / "report/main.tex").read_text()
+# Bold marks the best value of a column; the checks compare the numbers without it.
+REPORT = re.sub(r"\\textbf\{([^{}]*)\}", r"\1", (ROOT / "report/main.tex").read_text())
 SLIDES = (ROOT / "slides/main.tex").read_text()
 SUITES = ("test1", "test2", "test3")
 
