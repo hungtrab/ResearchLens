@@ -85,6 +85,11 @@ def main():
         name += "_" + variant
         if args.with_arxiv:
             result["abstracts_filled"] = len(filled)
+            inside = set(filled) & candidates
+            result["filled_in_cut_graph"] = len(inside)
+            result["tasks_with_filled_paper"] = sum(bool(inside & (set(t["seeds"]) | set(t["targets"])))
+                                                    for t in observations)
+            result["filled_targets"] = sum(len(inside & set(t["targets"])) for t in observations)
         key = "arxiv_minus_snapshot" if args.with_arxiv else "without_late_versions_minus_snapshot"
         result[key] = {}
         for method in observations[0]["methods"]:

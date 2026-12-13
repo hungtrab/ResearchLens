@@ -37295,6 +37295,9 @@
     }
   ],
   "abstracts_filled": 98,
+  "filled_in_cut_graph": 46,
+  "tasks_with_filled_paper": 44,
+  "filled_targets": 19,
   "arxiv_minus_snapshot": {
     "popular": {
       "mean": 0.0,

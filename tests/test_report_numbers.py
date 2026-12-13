@@ -707,18 +707,30 @@ def test_arxiv_results_agree():
 def arxiv_claims():
     check, missing = ARXIV["check_set"], ARXIV["without_abstract"]
     yield f"Atom XML & {ARXIV['matched']} papers"
-    yield (f"On a check set of {check['papers']} papers whose arXiv identifier OpenAlex gives, the crawler matched "
-           f"{check['matched']}, all to the right identifier, so precision is {f3(check['precision'])} and recall "
-           f"{f3(check['recall'])}")
-    yield (f"Among the {missing['papers']} papers without an abstract, it found {missing['matched']} on arXiv and "
-           "filled their abstracts")
+    yield (f"To measure the matching, we also searched the {check['papers']} papers for which OpenAlex records an "
+           "arXiv identifier")
+    yield (f"The crawler matched {check['matched']} of them, all to the reference identifier, an observed precision "
+           f"of {f3(check['precision'])} and recall of {f3(check['recall'])} on this set")
+    assert ARXIV["searched"] == check["papers"] + missing["papers"]
+    assert ARXIV["matched"] == check["matched"] + missing["matched"]
+    g = RESULTS["graph"]
+    before, after = g["abstracts"], g["abstracts"] + missing["abstracts_filled"]
+    yield (f"Of the {missing['papers']} papers without an abstract, {missing['matched']} were matched and received an "
+           f"abstract, which raises the share of papers with an abstract from {round(100 * before / g['papers'])}\\% "
+           f"to {round(100 * after / g['papers'])}\\%")
+    rest = missing["papers"] - missing["matched"]
+    assert rest == missing["no_result"] + missing["other_titles"] + missing["same_title_other_authors"]
+    yield (f"For the other {rest} the search returned no result for {missing['no_result']}, only other titles for "
+           f"{missing['other_titles']} and the same title by other authors for {missing['same_title_other_authors']}")
     yield f"of which the arXiv crawler finds {missing['abstracts_filled']}"
-    yield f"OpenAlex gave no abstract for {missing['papers']} papers of the corpus"
-    yield f"When we fill in the {ARXIV_TEST1['abstracts_filled']} abstracts and rerun Test 1"
-    deltas = ARXIV_TEST1["arxiv_minus_snapshot"]
-    assert all(within_noise(d) for d in deltas.values())
-    yield (f"no method changes by more than {f3(max(abs(d['mean']) for d in deltas.values()))} in nDCG@10, and no "
-           "change is beyond noise")
+    yield f"The OpenAlex snapshot has no abstract for {missing['papers']} of the {g['papers']:,} papers"
+    t = ARXIV_TEST1
+    yield (f"When we add the {t['abstracts_filled']} abstracts and rerun Test 1, {t['filled_in_cut_graph']} of them lie "
+           f"in the graph cut at 2020 and touch {t['tasks_with_filled_paper']} of the {t['tasks']} tasks, "
+           f"{t['filled_targets']} as hidden papers")
+    d = t["arxiv_minus_snapshot"]
+    yield f"Learning to rank changes by {span(d['ltr'])} and content similarity by {span(d['content'])}"
+    assert all(d[m]["mean"] == 0 and d[m]["ci95"] == [0, 0] for m in ("popular", "ppr", "cocitation", "walk"))
 
 
 @pytest.mark.parametrize("claim", [*result_claims(), *search_and_speed_claims(),
